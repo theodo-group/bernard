@@ -10,8 +10,8 @@ export const alive = (pid: number) => {
   }
 }
 
-export const gone = (pid: number): Promise<void> =>
-  heard(() => !alive(pid), {
+export function gone(pid: number): Promise<void> {
+  return heard(() => !alive(pid), {
     what: () => `the process ${pid} to end`,
     // WARNING: a poll, as no event tells the end of a process that is not a child of this one.
     subscribe: (changed) => {
@@ -19,8 +19,9 @@ export const gone = (pid: number): Promise<void> =>
       return () => clearInterval(poll)
     },
   })
+}
 
-export const killListed = (file: string) => {
+export function killListed(file: string): void {
   const pids = existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map(Number) : []
   for (const pid of pids.filter(alive)) {
     process.kill(pid, 'SIGKILL')

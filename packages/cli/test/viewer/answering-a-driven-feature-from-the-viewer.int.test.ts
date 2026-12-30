@@ -130,7 +130,7 @@ describe('the viewer answering a gate of a feature a process of this checkout dr
     expect(actions.launches([])).toEqual([])
   })
 
-  it('refuses a resume that is not a gate answer while a process drives the feature, starting no run session', async (context) => {
+  it('refuses an answer the inbox does not take while a process drives the feature, starting no run session', async (context) => {
     const project = await waitingWhileDriven(context)
     const { actions } = await viewerOn(project, context)
 
@@ -138,7 +138,7 @@ describe('the viewer answering a gate of a feature a process of this checkout dr
       launch: 'l1',
       feature: invoices,
       ticket: TicketId.parse('01'),
-      event: { type: 'retry' },
+      event: { type: 'decisions.confirmed' },
     })
 
     expect(refused).toEqual({ refused: expect.stringContaining('invoices'), why: 'driven' })

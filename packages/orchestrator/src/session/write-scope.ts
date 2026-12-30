@@ -33,26 +33,13 @@ export async function runSession(
   try {
     ran = await sessions.live(request, () => run(request, options))
   } catch (error) {
-    let unsaved: { error: unknown } | undefined
-    try {
-      const { found: outside } = await outsideOnceQuiet(request, {
-        sessions,
-        signal: options.signal,
-        outsideNow: () => outsideOf(request, { workingCopy, checkpoint }),
-      })
-      if (outside.length > 0) {
-        try {
-          await workingCopy.saveOutside(request, { checkpoint, paths: outside })
-        } catch (saveError) {
-          unsaved = { error: saveError }
-        }
-        await workingCopy.restore(request, { checkpoint, paths: outside })
-      }
-    } catch (restoreError) {
-      throw new Error(`${messageOf(error)}; restoring the working copy failed too: ${messageOf(restoreError)}`, {
-        cause: error,
-      })
-    }
+    const unsaved = await restoreOutside(request, { sessions, signal: options.signal, workingCopy, checkpoint }).catch(
+      (restoreError: unknown) => {
+        throw new Error(`${messageOf(error)}; restoring the working copy failed too: ${messageOf(restoreError)}`, {
+          cause: error,
+        })
+      },
+    )
     if (unsaved !== undefined) {
       throw new Error(
         `${messageOf(error)}; the files outside the write scope were restored, but saving their patch failed, so the changes are lost: ${messageOf(unsaved.error)}`,
@@ -62,6 +49,31 @@ export async function runSession(
     throw error
   }
   return { ...ran, outcome: { ...ran.outcome, scopeCheck: { checkpoint } } }
+}
+
+async function restoreOutside(
+  request: StepRequest,
+  {
+    sessions,
+    signal,
+    workingCopy,
+    checkpoint,
+  }: { sessions: LiveSessions; signal?: AbortSignal | undefined; workingCopy: WorkingCopy; checkpoint: string },
+): Promise<{ error: unknown } | undefined> {
+  const { found: outside } = await outsideOnceQuiet(request, {
+    sessions,
+    signal,
+    outsideNow: () => outsideOf(request, { workingCopy, checkpoint }),
+  })
+  if (outside.length === 0) {
+    return undefined
+  }
+  const unsaved = await workingCopy.saveOutside(request, { checkpoint, paths: outside }).then(
+    () => undefined,
+    (error: unknown) => ({ error }),
+  )
+  await workingCopy.restore(request, { checkpoint, paths: outside })
+  return unsaved
 }
 
 const outsideOf = async (

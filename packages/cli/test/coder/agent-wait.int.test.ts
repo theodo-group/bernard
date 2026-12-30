@@ -23,8 +23,15 @@ beforeEach(() => {
   env = { ...testEnv({ fakes: [dir] }), FAKE_DIR: dir }
 })
 
-const wait = (events: RunnerEvent[], { onFatal = vi.fn(), timeout = 300 } = {}) =>
-  waitForAgent('demo-plan', { emit: (event) => events.push(event), onFatal, env, timeout, every: 50, poll: 10 })
+const wait = (events: RunnerEvent[], options: { onFatal?: () => void; timeout?: number } = {}) =>
+  waitForAgent('demo-plan', {
+    emit: (event) => events.push(event),
+    onFatal: vi.fn(),
+    env,
+    every: 50,
+    poll: 10,
+    ...options,
+  })
 
 describe('waitForAgent', () => {
   it('returns once the agent is connected and its startup script is done', async () => {
@@ -39,7 +46,6 @@ describe('waitForAgent', () => {
       },
       onFatal: vi.fn(),
       env,
-      timeout: 5000,
       every: 50,
       poll: 10,
     })
@@ -51,7 +57,7 @@ describe('waitForAgent', () => {
     agent('connected starting')
     const onFatal = vi.fn()
 
-    await expect(wait([], { onFatal })).rejects.toThrow(
+    await expect(wait([], { onFatal, timeout: 300 })).rejects.toThrow(
       "demo-plan's agent is not ready within 0.005 min (connected, starting): coder restart demo-plan --yes",
     )
     expect(onFatal).toHaveBeenCalledOnce()
@@ -61,7 +67,7 @@ describe('waitForAgent', () => {
     agent('timeout created')
     const onFatal = vi.fn()
 
-    await expect(wait([], { onFatal, timeout: 5000 })).rejects.toThrow(
+    await expect(wait([], { onFatal })).rejects.toThrow(
       "demo-plan's agent did not connect within the Coder's connection timeout",
     )
     expect(onFatal).toHaveBeenCalledOnce()
@@ -76,8 +82,6 @@ describe('waitForAgent', () => {
   it('stops the run at once when the agent shut down', async () => {
     agent('disconnected off')
 
-    await expect(wait([], { timeout: 5000 })).rejects.toThrow(
-      "demo-plan's agent shut down (off): coder restart demo-plan --yes",
-    )
+    await expect(wait([])).rejects.toThrow("demo-plan's agent shut down (off): coder restart demo-plan --yes")
   })
 })

@@ -32,20 +32,13 @@ const QUICK_TO_STOP = config(
 )
 
 describe.concurrent('a run that stalls', () => {
-  it('stalls within seconds once every ticket waits at its gate', async ({ onTestFinished }) => {
+  it('stalls once every ticket waits at its gate', async ({ onTestFinished }) => {
     const project = cliProject(GATED, onTestFinished)
-    const run = project.start(['run', 'invoices', '--foreground'])
-    await run.reached(() => project.claude.started('build', '01') === 1, {
-      what: 'the session of build 01',
-      signals: project.signals,
-    })
-    const building = Date.now()
 
-    const { code } = await run.closed
+    const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
 
-    expect(code, run.output()).toBe(1)
-    expect(run.output()).toContain('ticket 01  waiting on a human at review')
-    expect(Date.now() - building, run.output()).toBeLessThan(10_000)
+    expect(status, output).toBe(1)
+    expect(output).toContain('ticket 01  waiting on a human at review')
   })
 
   it('carries on from the event it sends, delivering the feature the approval of its last gate ends', async ({

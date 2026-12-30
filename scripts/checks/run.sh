@@ -8,7 +8,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 2
 PATH="$PWD/node_modules/.bin:$PATH"
 
 LINT=(biome shell file-size)
-CHECK=(knip knip-baseline test-places file-prefixes folder-size demos dependencies config-docs image-pins records sync docs site)
+CHECK=(knip knip-baseline arrow-baseline test-places file-prefixes folder-size demos dependencies config-docs changelog image-pins records sync docs site)
 SYNCED=(. fixtures/claude-code fixtures/pi fixtures/copilot fixtures/starters/github fixtures/starters/gitlab fixtures/starters/azure-devops)
 BUDGET=10
 QUIET=30
@@ -22,6 +22,7 @@ run() {
     knip) both 'knip --production --include files,exports,types,dependencies,unlisted' \
       'knip -c knip.testing.json --workspace packages/testing --include files,exports,types' ;;
     knip-baseline) node scripts/checks/knip-baseline.ts "$since" ;;
+    arrow-baseline) node scripts/checks/arrow-baseline.ts "$since" ;;
     sync) both "${SYNCED[@]/#/node packages/cli/src/bin.ts sync --check --cwd }" ;;
     docs) node packages/docs/diagrams/pipeline-page.ts --check && node packages/docs/diagrams/draw.ts --check &&
       node packages/docs/diagrams/check-guides.ts ;;
@@ -91,7 +92,7 @@ fi
 # shellcheck disable=SC2046 # one variable per word
 unset $(git rev-parse --local-env-vars)
 since=''
-if [[ " ${names[*]} " =~ \ (file-size|folder-size|knip-baseline)\  ]]; then
+if [[ " ${names[*]} " =~ \ (file-size|folder-size|knip-baseline|arrow-baseline)\  ]]; then
   since="$(git merge-base "$base" HEAD 2>/dev/null)" || fail "no history shared with ${base}: fetch it before comparing with it"
 fi
 

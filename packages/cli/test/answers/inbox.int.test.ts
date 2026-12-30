@@ -166,8 +166,38 @@ describe.concurrent("a gate's answer to a feature another process drives", () =>
     expect(files).toEqual([])
   })
 
+  it('lets a retry run a parked ticket again while the step of another ticket goes on', async (context) => {
+    const project = cliProject(GATED, context.onTestFinished)
+    project.claude.answerTickets({ id: '01' }, { id: '02' })
+    project.claude.block('build')
+    project.claude.hang('build', '02')
+    const run = project.start(['run', 'invoices', '--foreground'])
+    await run.reached(
+      async () =>
+        project.claude.started('build', '02') === 1 &&
+        (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01  build waiting for a retry'),
+      { what: 'ticket 01 parked while build 02 runs', signals: project.signals },
+    )
+    project.claude.unblock('build')
+
+    const retried = await project.bernard(['resume', 'invoices', '-t', '01', '--retry'])
+
+    expect(retried.status, retried.output).toBe(0)
+    expect(retried.stdout).toContain(`✓ answer sent to process ${run.child.pid}, which drives feature invoices`)
+    await run.reached(
+      async () =>
+        (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01  waiting on a human at review'),
+      { what: 'ticket 01 past its retried build', signals: project.signals },
+    )
+    expect(run.output()).toContain('ticket 01: retry sent from the command line')
+    expect(project.claude.started('build', '02')).toBe(1)
+    expect(inboxFiles(project)).toEqual([])
+    expect(eventLines(project, '01')).toEqual([
+      { at: expect.any(String), kind: 'event', event: { type: 'retry', step: 'build' } },
+    ])
+  })
+
   it.for([
-    { flag: '--retry', args: ['--retry'] },
     { flag: '--allow', args: ['--allow', 'src/**'] },
     { flag: '--answer', args: ['--answer', 'q1=yes'] },
   ])('refuses $flag as long as the process drives the feature', async ({ args }, context) => {
@@ -221,7 +251,7 @@ describe.concurrent("a gate's answer to a feature another process drives", () =>
     const refused = await project.bernard(['resume', 'invoices', '--approve'])
 
     expect(refused.status, refused.output).toBe(1)
-    expect(refused.stderr).toContain('✗ feature invoices has no record yet: no gate waits on an answer')
+    expect(refused.stderr).toContain('✗ feature invoices has no record yet: nothing waits on an answer')
     expect(inboxFiles(project)).toEqual([])
   })
 })

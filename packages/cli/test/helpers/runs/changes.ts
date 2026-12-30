@@ -6,7 +6,9 @@ import { heard, type Subscribe } from '@bernard/testing/waits'
 // WARNING: on macOS, a folder's watcher misses the changes made while another watcher of the process opens or closes, and nothing tells which: without a check now and then, a wait on the last change of a test would hang.
 const MISSED_CHANGES_MS = 1_000
 
-const existing = (folder: string): string => (existsSync(folder) ? folder : existing(dirname(folder)))
+function existing(folder: string): string {
+  return existsSync(folder) ? folder : existing(dirname(folder))
+}
 
 function watchClosest(folder: string, { deep, changed }: { deep: boolean; changed: () => void }) {
   for (;;) {
@@ -22,9 +24,8 @@ function watchClosest(folder: string, { deep, changed }: { deep: boolean; change
   }
 }
 
-export const changesIn =
-  (folder: string, { deep = false }: { deep?: boolean } = {}): Subscribe =>
-  (changed) => {
+export function changesIn(folder: string, { deep = false }: { deep?: boolean } = {}): Subscribe {
+  return (changed) => {
     let { watched, watcher } = watchClosest(folder, { deep, changed: check })
     function check() {
       if (existing(folder) !== watched) {
@@ -39,10 +40,10 @@ export const changesIn =
       watcher.close()
     }
   }
+}
 
-export const outputOf =
-  (process: ChildProcess): Subscribe =>
-  (changed) => {
+export function outputOf(process: ChildProcess): Subscribe {
+  return (changed) => {
     process.stdout?.on('data', changed)
     process.stderr?.on('data', changed)
     process.once('close', changed)
@@ -52,10 +53,10 @@ export const outputOf =
       process.off('close', changed)
     }
   }
+}
 
-export const anyOf =
-  (...all: Subscribe[]): Subscribe =>
-  (changed) => {
+export function anyOf(...all: Subscribe[]): Subscribe {
+  return (changed) => {
     const unsubscribes = all.map((subscribe) => subscribe(changed))
     return () => {
       for (const unsubscribe of unsubscribes) {
@@ -63,9 +64,11 @@ export const anyOf =
       }
     }
   }
+}
 
-export const seen = (folder: string, condition: () => boolean | Promise<boolean>): Promise<void> =>
-  heard(condition, { what: () => `${condition} in ${folder}`, subscribe: changesIn(folder) })
+export function seen(folder: string, condition: () => boolean | Promise<boolean>): Promise<void> {
+  return heard(condition, { what: () => `${condition} in ${folder}`, subscribe: changesIn(folder) })
+}
 
 // WARNING: a file written in several times needs `whole`, or the text returned may be its first part only.
 export async function written(file: string, whole: (text: string) => boolean = (text) => text !== ''): Promise<string> {

@@ -1,36 +1,15 @@
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
-import { describe, expect, it, type TestContext } from 'vitest'
+import { it as base, describe, expect, type TestContext } from 'vitest'
 import { lockOf, takeFeature } from '#cli/processes/lock.ts'
 import type { CreateRecordReads } from '#cli/records/port.ts'
 import type { CreateRunHost } from '#cli/runners/run-host.ts'
-import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
+import { cliProject, generatedFeatureOverlay } from '#cli-test/helpers/projects/cli-project.ts'
 import { branchRecordReads } from '#cli-test/helpers/records/branch-records.ts'
 import { commitRecordsOnRemote } from '#cli-test/helpers/records/records-on-remote.ts'
 import { checkoutHost, killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
 import { actionsOn } from '#cli-test/helpers/runs/viewer-actions.ts'
-
-const PIPELINE = `{
-  upstream: { start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
-  downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
-  delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
-}`
-
-const OVERLAY = (defaultPipeline: string) => ({
-  config: `export default {
-  harness: 'claude-code',
-  project: { name: 'Acme' },
-  adapters: { forge: { type: 'github' }, runner: { type: 'local' } },
-  defaultPipeline: '${defaultPipeline}',
-}
-`,
-  pipelines: `export default { pipelines: {
-  feature: ${PIPELINE},
-  nightly: { feature: 'generated', ...${PIPELINE} },
-} }
-`,
-})
 
 const NOW = Date.parse('2026-12-23T23:30:00.000Z')
 
@@ -48,7 +27,7 @@ async function viewerOf(
     isRefusal?: (error: unknown) => error is Error
   } = {},
 ) {
-  const project = cliProject(OVERLAY(defaultPipeline), onTestFinished)
+  const project = cliProject(generatedFeatureOverlay(defaultPipeline), onTestFinished)
   onTestFinished(() => killRunServer(project.cwd))
   const started = join(project.root, 'started.txt')
   const bernard = join(project.root, 'bernard.sh')
@@ -69,10 +48,16 @@ async function viewerOf(
   return { project, actions, sessions }
 }
 
-describe.concurrent('a run launched from the viewer with no feature', () => {
-  it("lists the pipelines whose feature is generated, the project's and the core's", async (context) => {
-    const { actions } = await viewerOf(context)
+const it = base.extend<{ viewer: Awaited<ReturnType<typeof viewerOf>> }>({
+  viewer: async ({ onTestFinished }, use) => {
+    await use(await viewerOf({ onTestFinished }))
+  },
+})
 
+describe.concurrent('a run launched from the viewer with no feature', () => {
+  it("lists the pipelines whose feature is generated, the project's and the core's", async ({
+    viewer: { actions },
+  }) => {
     expect(actions.pipelines).toEqual({
       names: ['feature', 'nightly', 'optimise', 'maintenance'],
       defaultPipeline: 'feature',
@@ -80,9 +65,9 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
     })
   })
 
-  it('starts a generated pipeline under its name and the date, and lists the launch under it', async (context) => {
-    const { actions, sessions } = await viewerOf(context)
-
+  it('starts a generated pipeline under its name and the date, and lists the launch under it', async ({
+    viewer: { actions, sessions },
+  }) => {
     const result = await actions.run({ launch: 'nightly', pipeline: 'nightly', fresh: false })
 
     expect(result).toEqual({ started: 'nightly-2026-12-23' })
@@ -90,8 +75,9 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
     expect(sessions()).toEqual([expect.stringMatching(/^run nightly-2026-12-23 -p nightly --foreground/)])
   })
 
-  it('names the run -2 when the name of the day already has a record', async (context) => {
-    const { project, actions, sessions } = await viewerOf(context)
+  it('names the run -2 when the name of the day already has a record', async ({
+    viewer: { project, actions, sessions },
+  }) => {
     commitRecordsOnRemote(project.cwd, {
       files: { 'docs/features/nightly-2026-12-23/.pipeline/feature/log.jsonl': '{}\n' },
       message: 'the first run of the day',
@@ -103,9 +89,9 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
     expect(sessions()).toEqual([expect.stringMatching(/^run nightly-2026-12-23-2 -p nightly /)])
   })
 
-  it('names two launches sent at once -2 for the second, though neither has a record yet', async (context) => {
-    const { actions, sessions } = await viewerOf(context)
-
+  it('names two launches sent at once -2 for the second, though neither has a record yet', async ({
+    viewer: { actions, sessions },
+  }) => {
     const results = await Promise.all([
       actions.run({ launch: 'first', pipeline: 'nightly', fresh: false }),
       actions.run({ launch: 'second', pipeline: 'nightly', fresh: false }),
@@ -115,17 +101,22 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
     expect(sessions().map((line) => line.split(' ')[1])).toEqual(['nightly-2026-12-23', 'nightly-2026-12-23-2'])
   })
 
-  it('starts a launch with a given feature while a generated launch waits on its records', async (context) => {
+  it('starts a launch with a given feature while a generated launch waits on its records', async ({
+    onTestFinished,
+  }) => {
     let reads = 0
     const stalled = new Promise<never>(() => undefined)
-    const { actions, sessions } = await viewerOf(context, {
-      createRecordReads: (...args) => {
-        if (reads++ === 0) {
-          return { ...branchRecordReads(...args), read: () => stalled, tickets: () => stalled }
-        }
-        return branchRecordReads(...args)
+    const { actions, sessions } = await viewerOf(
+      { onTestFinished },
+      {
+        createRecordReads: (...args) => {
+          if (reads++ === 0) {
+            return { ...branchRecordReads(...args), read: () => stalled, tickets: () => stalled }
+          }
+          return branchRecordReads(...args)
+        },
       },
-    })
+    )
 
     void actions.run({ launch: 'stalled', pipeline: 'nightly', fresh: false })
     const result = await actions.run({
@@ -139,36 +130,44 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
     expect(sessions()).toEqual([expect.stringMatching(/^run invoices -p nightly /)])
   })
 
-  it('names the run -2 when the name of the day is held by a running process', async (context) => {
-    const { project, actions } = await viewerOf(context)
+  it('names the run -2 when the name of the day is held by a running process', async ({
+    viewer: { project, actions },
+    onTestFinished,
+  }) => {
     const lock = lockOf({ root: project.cwd, scratch: 'tmp/factory' }, FeatureName.parse('nightly-2026-12-23'))
-    context.onTestFinished(takeFeature(lock, { refused: () => 'taken' }))
+    onTestFinished(takeFeature(lock, { refused: () => 'taken' }))
 
     expect(await actions.run({ launch: 'second', pipeline: 'nightly', fresh: false })).toEqual({
       started: 'nightly-2026-12-23-2',
     })
   })
 
-  it('names the run -2 when the name of the day is held by a process on the run host', async (context) => {
+  it('names the run -2 when the name of the day is held by a process on the run host', async ({ onTestFinished }) => {
     const held = FeatureName.parse('nightly-2026-12-23')
-    const { project, actions } = await viewerOf(context, {
-      createRunHost: async (_, options) => ({
-        ...checkoutHost(project.cwd, { bernard: options.bernard, env: options.env }),
-        driver: async () => (options.feature === held ? { pid: 4242, since: '2026-12-23T09:00:00.000Z' } : undefined),
-      }),
-    })
+    const { project, actions } = await viewerOf(
+      { onTestFinished },
+      {
+        createRunHost: async (_, options) => ({
+          ...checkoutHost(project.cwd, { bernard: options.bernard, env: options.env }),
+          driver: async () => (options.feature === held ? { pid: 4242, since: '2026-12-23T09:00:00.000Z' } : undefined),
+        }),
+      },
+    )
 
     expect(await actions.run({ launch: 'second', pipeline: 'nightly', fresh: false })).toEqual({
       started: 'nightly-2026-12-23-2',
     })
   })
 
-  it('refuses it, with the reason, when the records cannot be read to name the run', async (context) => {
-    const { actions, sessions } = await viewerOf(context, {
-      createRecordReads: () => {
-        throw new Error('the records adapter `mongodb` needs a replica set')
+  it('refuses it, with the reason, when the records cannot be read to name the run', async ({ onTestFinished }) => {
+    const { actions, sessions } = await viewerOf(
+      { onTestFinished },
+      {
+        createRecordReads: () => {
+          throw new Error('the records adapter `mongodb` needs a replica set')
+        },
       },
-    })
+    )
 
     expect(await actions.run({ launch: 'broken', pipeline: 'nightly', fresh: false })).toEqual({
       refused: 'the records adapter `mongodb` needs a replica set',
@@ -177,16 +176,19 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
     expect(sessions()).toEqual([])
   })
 
-  it('names the next launch after a naming that failed, which fails nothing else', async (context) => {
+  it('names the next launch after a naming that failed, which fails nothing else', async ({ onTestFinished }) => {
     let reads = 0
-    const { actions } = await viewerOf(context, {
-      createRecordReads: (...args) => {
-        if (reads++ === 0) {
-          throw new Error('the records adapter `mongodb` needs a replica set')
-        }
-        return branchRecordReads(...args)
+    const { actions } = await viewerOf(
+      { onTestFinished },
+      {
+        createRecordReads: (...args) => {
+          if (reads++ === 0) {
+            throw new Error('the records adapter `mongodb` needs a replica set')
+          }
+          return branchRecordReads(...args)
+        },
       },
-    })
+    )
 
     const first = await actions.run({ launch: 'first', pipeline: 'nightly', fresh: false })
     const second = await actions.run({ launch: 'second', pipeline: 'nightly', fresh: false })
@@ -195,16 +197,19 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
     expect(second).toEqual({ started: 'nightly-2026-12-23' })
   })
 
-  it('names the next launch the same after a launch refused once it was named', async (context) => {
+  it('names the next launch the same after a launch refused once it was named', async ({ onTestFinished }) => {
     let reads = 0
-    const { actions } = await viewerOf(context, {
-      createRecordReads: (...args) => {
-        if (reads++ === 1) {
-          throw new Error('the records cannot be read to check the run')
-        }
-        return branchRecordReads(...args)
+    const { actions } = await viewerOf(
+      { onTestFinished },
+      {
+        createRecordReads: (...args) => {
+          if (reads++ === 1) {
+            throw new Error('the records cannot be read to check the run')
+          }
+          return branchRecordReads(...args)
+        },
       },
-    })
+    )
 
     const first = await actions.run({ launch: 'first', pipeline: 'nightly', fresh: false })
     const second = await actions.run({ launch: 'second', pipeline: 'nightly', fresh: false })
@@ -213,17 +218,22 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
     expect(second).toEqual({ started: 'nightly-2026-12-23' })
   })
 
-  it('names the next launch the same after a launch that failed with an error that is no refusal', async (context) => {
+  it('names the next launch the same after a launch that failed with an error that is no refusal', async ({
+    onTestFinished,
+  }) => {
     let reads = 0
-    const { actions } = await viewerOf(context, {
-      isRefusal: (_error): _error is Error => false,
-      createRecordReads: (...args) => {
-        if (reads++ === 1) {
-          throw new Error('git exploded')
-        }
-        return branchRecordReads(...args)
+    const { actions } = await viewerOf(
+      { onTestFinished },
+      {
+        isRefusal: (_error): _error is Error => false,
+        createRecordReads: (...args) => {
+          if (reads++ === 1) {
+            throw new Error('git exploded')
+          }
+          return branchRecordReads(...args)
+        },
       },
-    })
+    )
 
     await expect(actions.run({ launch: 'first', pipeline: 'nightly', fresh: false })).rejects.toThrow('git exploded')
     const second = await actions.run({ launch: 'second', pipeline: 'nightly', fresh: false })
@@ -231,20 +241,21 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
     expect(second).toEqual({ started: 'nightly-2026-12-23' })
   })
 
-  it('rethrows a naming that failed with an error that is no refusal', async (context) => {
-    const { actions } = await viewerOf(context, {
-      isRefusal: (_error): _error is Error => false,
-      createRecordReads: () => {
-        throw new Error('git exploded')
+  it('rethrows a naming that failed with an error that is no refusal', async ({ onTestFinished }) => {
+    const { actions } = await viewerOf(
+      { onTestFinished },
+      {
+        isRefusal: (_error): _error is Error => false,
+        createRecordReads: () => {
+          throw new Error('git exploded')
+        },
       },
-    })
+    )
 
     await expect(actions.run({ launch: 'first', pipeline: 'nightly', fresh: false })).rejects.toThrow('git exploded')
   })
 
-  it('keeps the name of a launch that started: the next launch is named -2', async (context) => {
-    const { actions } = await viewerOf(context)
-
+  it('keeps the name of a launch that started: the next launch is named -2', async ({ viewer: { actions } }) => {
     const first = await actions.run({ launch: 'first', pipeline: 'nightly', fresh: false })
     const second = await actions.run({ launch: 'second', pipeline: 'nightly', fresh: false })
 
@@ -252,15 +263,15 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
     expect(second).toEqual({ started: 'nightly-2026-12-23-2' })
   })
 
-  it('generates the name on the default pipeline when the request names none', async (context) => {
-    const { actions } = await viewerOf(context, { defaultPipeline: 'nightly' })
+  it('generates the name on the default pipeline when the request names none', async ({ onTestFinished }) => {
+    const { actions } = await viewerOf({ onTestFinished }, { defaultPipeline: 'nightly' })
 
     expect(await actions.run({ launch: 'default', fresh: false })).toEqual({ started: 'nightly-2026-12-23' })
   })
 
-  it('refuses it on a pipeline whose feature is required, starting nothing', async (context) => {
-    const { actions, sessions } = await viewerOf(context)
-
+  it('refuses it on a pipeline whose feature is required, starting nothing', async ({
+    viewer: { actions, sessions },
+  }) => {
     const result = await actions.run({ launch: 'required', pipeline: 'feature', fresh: false })
 
     expect(result).toEqual({ refused: 'pipeline feature needs a feature: name the feature to run', why: 'refused' })
@@ -268,9 +279,9 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
     expect(sessions()).toEqual([])
   })
 
-  it('refuses it on the default pipeline when its feature is required, whatever the client believes', async (context) => {
-    const { actions, sessions } = await viewerOf(context)
-
+  it('refuses it on the default pipeline when its feature is required, whatever the client believes', async ({
+    viewer: { actions, sessions },
+  }) => {
     expect(await actions.run({ launch: 'default', fresh: false })).toEqual({
       refused: 'pipeline feature needs a feature: name the feature to run',
       why: 'refused',
@@ -278,9 +289,9 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
     expect(sessions()).toEqual([])
   })
 
-  it('refuses it from scratch, on a generated pipeline too: there is nothing to restart', async (context) => {
-    const { actions, sessions } = await viewerOf(context)
-
+  it('refuses it from scratch, on a generated pipeline too: there is nothing to restart', async ({
+    viewer: { actions, sessions },
+  }) => {
     expect(await actions.run({ launch: 'fresh', pipeline: 'nightly', fresh: true })).toEqual({
       refused: 'nothing to restart: starting from scratch needs the feature to restart',
       why: 'refused',
@@ -288,9 +299,7 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
     expect(sessions()).toEqual([])
   })
 
-  it('refuses a pipeline the project does not declare', async (context) => {
-    const { actions } = await viewerOf(context)
-
+  it('refuses a pipeline the project does not declare', async ({ viewer: { actions } }) => {
     expect(await actions.run({ launch: 'unknown', pipeline: 'weekly', fresh: false })).toEqual({
       refused: expect.stringContaining('"weekly" is not a declared pipeline'),
       why: 'refused',
@@ -299,9 +308,7 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
 })
 
 describe('a run launched from the viewer with a feature', () => {
-  it('starts it under the name it is given, on a generated pipeline too', async (context) => {
-    const { actions, sessions } = await viewerOf(context)
-
+  it('starts it under the name it is given, on a generated pipeline too', async ({ viewer: { actions, sessions } }) => {
     const result = await actions.run({
       launch: 'given',
       feature: FeatureName.parse('nightly-fixes'),

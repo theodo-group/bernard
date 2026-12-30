@@ -3,7 +3,7 @@ import type { Diagram } from '../draw.ts'
 export const diagram = {
   name: 'harness-files',
   title: 'The files each harness gets',
-  desc: 'Claude Code gets .claude/ with skills, agents, the sync hook and settings. Pi gets .pi/ with skills, agents and settings. GitHub Copilot gets .github/ with skills and agents. All three also get .factory/factory.lock.json.',
+  desc: 'Claude Code gets .claude/ with skills, agents, the sync hook and settings. Pi gets .pi/ with skills, agents and settings. GitHub Copilot gets .github/ with skills and agents. All three also get .factory/README.md and .factory/factory.lock.json.',
   width: 900,
   height: 350,
   boxes: [
@@ -20,7 +20,14 @@ export const diagram = {
     },
     { x: 300, y: 120, w: 580, h: 70, lines: ['.pi/', 'skills/, agents/, settings.json'], tone: 'accent' },
     { x: 300, y: 210, w: 580, h: 70, lines: ['.github/', 'skills/, agents/ (*.agent.md)'], tone: 'accent' },
-    { x: 300, y: 300, w: 580, h: 40, lines: ['.factory/factory.lock.json, whichever the harness'], tone: 'muted' },
+    {
+      x: 300,
+      y: 300,
+      w: 580,
+      h: 40,
+      lines: ['.factory/README.md and factory.lock.json, whichever the harness'],
+      tone: 'muted',
+    },
   ],
   arrows: [
     {

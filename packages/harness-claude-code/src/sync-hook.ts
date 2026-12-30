@@ -71,6 +71,11 @@ export function editedFile(payload: string): { path: string; cwd: string | undef
   return path === undefined ? undefined : { path, cwd: parsed.data.cwd }
 }
 
+// Warning: Claude Code shows the session no other stdout of a PostToolUse hook that exits 0.
+export function editContext(text: string): string {
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: text } })
+}
+
 function record(value: unknown, what: string): Record<string, unknown> {
   if (!isRecord(value)) {
     throw new RenderError(`${what} must be a JSON object`)

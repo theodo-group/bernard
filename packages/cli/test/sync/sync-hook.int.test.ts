@@ -150,6 +150,22 @@ describe('the sync hook', () => {
     expect(review(root)).toContain('pnpm check:before')
   })
 
+  it('tells the session of the changelog on the first edit after an upgrade, and not on the next', () => {
+    const root = project()
+    install(root)
+    const lock = join(root, '.factory/factory.lock.json')
+    writeFileSync(lock, JSON.stringify({ ...JSON.parse(readFileSync(lock, 'utf8')), factoryVersion: '0.0.1' }))
+    const first = hook(root, { input: editPrompt(root, 'Run pnpm check:first.') })
+    expect(first.status, first.stderr).toBe(0)
+    expect(JSON.parse(first.stdout)).toEqual({
+      hookSpecificOutput: {
+        hookEventName: 'PostToolUse',
+        additionalContext: expect.stringContaining('.factory/node_modules/@theodo/bernard/CHANGELOG.md'),
+      },
+    })
+    expect(hook(root, { input: editPrompt(root, 'Run pnpm check:next.') }).stdout).not.toContain('CHANGELOG.md')
+  })
+
   it('leaves the generated files in step with the last of parallel edits', async () => {
     const root = project()
     install(root)

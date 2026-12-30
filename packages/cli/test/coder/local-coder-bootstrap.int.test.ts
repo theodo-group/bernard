@@ -100,7 +100,7 @@ afterEach(async () => {
 })
 
 const calls = () => (existsSync(join(dir, 'calls')) ? readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n') : [])
-const local = () => ({ say: () => undefined, env: {}, passwordFile: join(dir, 'password'), timeout: 5000, url })
+const local = () => ({ say: () => undefined, env: {}, passwordFile: join(dir, 'password'), url })
 
 describe('the local Coder', () => {
   it('starts the container, creates the admin and signs the CLI in, on a first run', async () => {

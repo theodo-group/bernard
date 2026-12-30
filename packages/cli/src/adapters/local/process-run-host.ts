@@ -96,8 +96,9 @@ function processIn(file: string): number | undefined {
 }
 
 // Warning: a run that ended is still running until its wrapper, which may be slow to, has written its exit code.
-const running = (files: Files): number | undefined =>
-  numberIn(files.exit) === undefined ? (processIn(files.pid) ?? processIn(files.wrapper)) : undefined
+function running(files: Files): number | undefined {
+  return numberIn(files.exit) === undefined ? (processIn(files.pid) ?? processIn(files.wrapper)) : undefined
+}
 
 // Warning: reading a start time runs a command, too slow to run at each poll: a process found once is followed by its pid alone, which nothing else takes between two polls.
 function follower(files: Files): () => boolean {

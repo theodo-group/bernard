@@ -36,8 +36,6 @@ Ask the user at each phase, and write the file as you go:
 
 An ADR that builds on an earlier one, or overturns a clause of it without reversing its decision, leaves it untouched: it changes the IDR.
 
-TODO: until each subject has its IDR, an older ADR still holds detail, "Amended by" sentences and an \`amended by\` status. Copy none of them.
-
 ## Template
 
 \`\`\`markdown

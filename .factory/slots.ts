@@ -6,7 +6,7 @@ const quoted = checks.map((check) => `\`${check}\``)
 export const slots = fillSlots({
   checks: {
     command: `${quoted.slice(0, -1).join(', ')} and ${quoted.at(-1)}.
-Only run the integration tests you touched or must fix, \`pnpm test:int <path>\`: the whole suite runs after you.`,
+Only run the integration tests you touched or must fix, \`pnpm test:int <path>\`, plus those that drive the commands or modules your diff changes (\`cliProject\` tests for a change under \`packages/cli\`): the whole suite runs after you, and a red file there costs a \`ci-fix\` round.`,
   },
   context: {
     sources: `- \`CLAUDE.md\`: the project stage and its principles.
@@ -15,7 +15,7 @@ Only run the integration tests you touched or must fix, \`pnpm test:int <path>\`
 - \`CONTEXT.md\`: the index of the vocabulary, with the terms to avoid. The terms live in \`docs/glossary/\`: read the section you need, and cite \`docs/glossary/<section>.md § <term>\`.
 - \`packages/contracts/src/core/slots/review.ts\`, the slot \`review.tests.criteria\`: what code review demands of a test: each branch of the code under test, a condition, an early return, a caught error or a refusal, reached by a scenario of its own, and assertions that prove all an acceptance criterion and a title promise.
 - \`docs/idr/\`: the rules of how the factory is built today, by subject. Code follows them.
-- \`docs/adr/\`: the decisions and their reasons, as a dated log. One that is \`Superseded\` no longer holds. Only the \`plan\` step writes an ADR: a decision that deserves one makes this step return \`blocked\`, naming the decision. TODO: until each subject has its IDR, its ADRs still hold the rules.
+- \`docs/adr/\`: the decisions and their reasons, as a dated log. One that is \`Superseded\` no longer holds. Only the \`plan\` step writes an ADR: a decision that deserves one makes this step return \`blocked\`, naming the decision.
 - \`core/README.md\`: the format and writing rules for core content.
 - \`SECTIONS\` in \`packages/docs/.vitepress/config.ts\`: the pages of the documentation site.`,
   },
@@ -25,7 +25,7 @@ Only run the integration tests you touched or must fix, \`pnpm test:int <path>\`
   },
   tickets: {
     documents: ({ paths }) =>
-      `Read the feature's documents in \`${paths.features}/<feature>/\`. This project declares several ticket graphs: name one in \`graph\` on every ticket, or the step fails.`,
+      `Read the feature's documents in \`${paths.features}/<feature>/\`. This project declares several ticket graphs: name one in \`graph\` on every ticket, or the step fails. Return every ticket you wrote in \`tickets\`, one entry each. A ticket's \`trackerKey\` is the key of the tracker issue created for that ticket, never the feature's own issue: leave it out when there is none.`,
   },
   tests: {
     writing: `Write tests that survive mutation testing: each plausible mutant of your code fails one.
@@ -35,7 +35,7 @@ Only run the integration tests you touched or must fix, \`pnpm test:int <path>\`
 - **BDD titles**: one behaviour per test, named in the glossary's words.
 - **Test pyramid**: the layer, real data and assertion style the testing strategy sets.
 
-Before the handoff, check the requirements traceability, from each acceptance criterion as the ticket words it, edge cases included, to the test that proves it. Then self-review your diff for null safety, off-by-one errors, time zones, rounding, stale state, swallowed errors, race conditions and sequential timeouts that overrun their budget.`,
+Before the handoff, check the requirements traceability, from each acceptance criterion as the ticket words it, edge cases included, to the test that proves it. Then self-review your diff for null safety, off-by-one errors, time zones, rounding, stale state, swallowed errors, race conditions and sequential timeouts that overrun their budget. For each test that orders or times events, find the code that emits them and when, a periodic tick included, and anchor the assertion on what that code does.`,
   },
   ticket: {
     format: ({ paths }) =>
