@@ -173,7 +173,7 @@ An event that sets none of the three is refused.
 
 ## Pick the issue in the viewer
 
-With a tracker, the *Feature* field of *Nouveau run* in `bernard view` lists the project's open issues, through the tracker's `open()`. Type to search, pick one, then *Lancer*: the run starts from its key, as `bernard run <key>` does.
+With a tracker, the *Feature* field of *New run* in `bernard view` lists the project's open issues, through the tracker's `open()`. Type to search, pick one, then *Start*: the run starts from its key, as `bernard run <key>` does.
 
 | Tracker | Listed, in this order | Status shown | The token must read |
 |---|---|---|---|

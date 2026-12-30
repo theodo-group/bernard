@@ -59,7 +59,7 @@ Run another step of the ticket's graph instead, on the same branch:
 bernard resume my-feature -t 02 --retry --from apply-review
 ```
 
-In the viewer, *Relancer* has a dropdown of the same steps.
+In the viewer, *Retry* has a dropdown of the same steps.
 
 <details>
 <summary>What <code>--from</code> does, and when it is refused</summary>
@@ -117,7 +117,7 @@ A step that writes outside its scope fails with the class `out-of-scope-write`, 
 bernard resume my-feature -t 02 --allow=.github/workflows/ci.yml
 ```
 
-`bernard status` prints this command with the paths filled in. The viewer's *Autoriser et relancer* button sends the same. To allow it for every ticket, change [`scopes`](graphs.md#restrict-what-a-step-may-write) instead.
+`bernard status` prints this command with the paths filled in. The viewer's *Allow and retry* button sends the same. To allow it for every ticket, change [`scopes`](graphs.md#restrict-what-a-step-may-write) instead.
 
 <details>
 <summary>What <code>--allow</code> does</summary>
