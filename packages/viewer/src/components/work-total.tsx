@@ -1,5 +1,6 @@
 import { Tooltip } from '@heroui/react'
 import { Fragment } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useFormat } from '#viewer/src/format.ts'
 import { spentMs, type Work, workResult, workTimes } from '#viewer/src/run/work.ts'
 
@@ -31,9 +32,10 @@ export function WorkTotal(props: {
 
 function WorkDetail(props: { before: Work[]; after: Work[]; now: number }) {
   const format = useFormat()
+  const { t } = useTranslation()
   const sides = [
-    { label: 'avant', pieces: props.before },
-    { label: 'après', pieces: props.after },
+    { label: t('common.work.before'), pieces: props.before },
+    { label: t('common.work.after'), pieces: props.after },
   ].filter((side) => side.pieces.length > 0)
   return (
     <div className="grid grid-cols-[auto_auto_auto_auto] gap-x-3 gap-y-0.5 font-mono text-xs">
@@ -42,7 +44,7 @@ function WorkDetail(props: { before: Work[]; after: Work[]; now: number }) {
           <Fragment key={piece.id}>
             <span className="text-muted">{index === 0 ? side.label : ''}</span>
             <span>{piece.kind}</span>
-            <span className="tabular-nums">{workTimes(piece, { now: props.now, format })}</span>
+            <span className="tabular-nums">{workTimes(piece, { now: props.now, format, t })}</span>
             <WorkResult piece={piece} />
           </Fragment>
         )),
@@ -52,6 +54,7 @@ function WorkDetail(props: { before: Work[]; after: Work[]; now: number }) {
 }
 
 function WorkResult({ piece }: { piece: Work }) {
-  const { label, ko } = workResult(piece)
+  const { t } = useTranslation()
+  const { label, ko } = workResult(piece, t)
   return <span className={ko ? 'text-danger' : 'text-success'}>{label}</span>
 }

@@ -120,6 +120,9 @@ describe('wording a usage', () => {
 
   it('words a usage in the language of the format it is given', () => {
     expect(usageLabel({ durationMs: 1, costUsd: 1.5, aiCredits: 1.234 }, fr)).toBe('1,50\u00a0$ · 1,23 AIC')
+    expect(usageLabel({ durationMs: 1, cpuMs: 42_000, peakMemoryBytes: 64_000_000, machine: LOCAL }, fr)).toBe(
+      '42 s CPU · pic 64 MB',
+    )
     expect(usageLabel({ durationMs: 1, costUsd: 1.5, aiCredits: 1.234 }, en)).toBe('$1.50 · 1.23 AIC')
   })
 })

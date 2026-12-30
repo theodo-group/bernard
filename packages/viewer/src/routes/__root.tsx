@@ -10,7 +10,7 @@ import {
   type ToOptions,
   useRouter,
 } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DevBar } from '#viewer/dev/bar.tsx'
 import { activeLaunch } from '#viewer/shared/actions.ts'
@@ -37,7 +37,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function Root() {
   const router = useRouter()
   const { t } = useTranslation()
-  useEffect(() => {
+  // Warning: a layout effect runs before the pages' effects, so a page's own title, such as a run's, wins.
+  useLayoutEffect(() => {
     document.title = t('root.title')
   }, [t])
   return (

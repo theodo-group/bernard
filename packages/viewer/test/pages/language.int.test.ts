@@ -1,6 +1,9 @@
+import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Browser, chromium, type Page } from 'playwright'
-import { afterEach, describe, expect, it } from 'vitest'
+import type { Waiting } from '@bernard/contracts/record/snapshot'
+import { tempFolder } from '@bernard/testing/temp-folder'
+import { type Browser, chromium, type Locator, type Page } from 'playwright'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { serveFixture } from '#viewer/screenshots/fixture-server.ts'
 import type { Actions } from '#viewer/shared/actions.ts'
 import { skipsBrowserTests } from '#viewer/test/browser.ts'
@@ -13,13 +16,47 @@ const TIMEOUT_MS = 15_000
 
 let browser: Browser | undefined
 let close: (() => void) | undefined
+const sources: string[] = []
+
+function copyOfFixture() {
+  const source = tempFolder('bernard-language-')
+  sources.push(source)
+  cpSync(FIXTURE, source, { recursive: true })
+  return source
+}
+
+function withRetryingTicket(waiting: Waiting) {
+  const source = copyOfFixture()
+  const file = join(source, '20261104-091500', 'snapshots', 'ticket-02.json')
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), waiting }))
+  return source
+}
 
 afterEach(async () => {
   await browser?.close()
   browser = undefined
   close?.()
   close = undefined
+  for (const source of sources.splice(0)) {
+    rmSync(source, { recursive: true, force: true })
+  }
 })
+
+/** The tooltip opens on a pointer moving over its trigger, not on one that lands there: leaves and enters again until it opens. */
+async function hoverUntilTooltip(trigger: Locator, tooltip: Locator) {
+  const page = trigger.page()
+  await trigger.scrollIntoViewIfNeeded()
+  await vi.waitFor(
+    async () => {
+      await page.mouse.move(0, 0)
+      const box = await trigger.boundingBox()
+      await page.mouse.move((box?.x ?? 0) + 3, (box?.y ?? 0) + 3)
+      await page.mouse.move((box?.x ?? 0) + 5, (box?.y ?? 0) + 4)
+      await tooltip.waitFor({ timeout: 1_000 })
+    },
+    { timeout: TIMEOUT_MS, interval: 200 },
+  )
+}
 
 async function open(
   path: string,
@@ -28,9 +65,26 @@ async function open(
     stored,
     blocked = false,
     actions,
-  }: { locale: string; stored?: string; blocked?: boolean; actions?: Partial<Actions> },
+    running = false,
+    waits,
+    source = FIXTURE,
+  }: {
+    locale: string
+    stored?: string
+    blocked?: boolean
+    actions?: Partial<Actions>
+    running?: boolean
+    waits?: Record<string, Waiting>
+    source?: string
+  },
 ): Promise<{ page: Page; url: string }> {
-  const served = await serveFixture({ source: FIXTURE, dist: DIST, ...(actions && { actions }) })
+  const served = await serveFixture({
+    source,
+    dist: DIST,
+    running,
+    ...(actions && { actions }),
+    ...(waits && { waits }),
+  })
   close = served.close
   browser = await chromium.launch()
   const page = await newPage(browser, { locale, viewport: { width: 1280, height: 500 } })
@@ -159,4 +213,404 @@ describe.skipIf(skipsBrowserTests)('the language of the viewer', () => {
 
     await page.getByRole('button', { name: 'Show suggestions' }).waitFor({ timeout: TIMEOUT_MS })
   }, 60_000)
+})
+
+// Warning: an open drawer is modal and hides the header, so the switch is pressed as assistive technology would, with a click event and no pointer.
+const switchUnderDrawer = (page: Page, name: 'English' | 'Français') =>
+  page.getByRole('radio', { name, includeHidden: true }).dispatchEvent('click')
+
+const LATER = '20261104-091500'
+const ATTEMPT = `${LATER}/ticket-01/implement-1`
+
+const headerStatValue = (page: Page, label: string) =>
+  page.locator('dl > div', { has: page.getByText(label, { exact: true }) }).locator('dd')
+
+const icons = (lane: Locator, step: string) =>
+  lane
+    .locator('div.font-medium', { has: lane.page().getByText(step, { exact: true }) })
+    .locator('[aria-label]')
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')))
+
+describe.skipIf(skipsBrowserTests)('the language of the feature page', () => {
+  it.each([
+    {
+      locale: 'fr-CA',
+      back: '← Fonctionnalités',
+      tabs: ['Pipeline', 'Tentatives', 'Machines'],
+      headings: ['Pipeline', 'Environnements'],
+      started: 'démarré',
+      startedAt: '03/11/2026 14:10',
+      usage: /^656k tok · 7,99\s\$ · 6 min 29 CPU$/,
+      peakLabel: 'pic mémoire',
+      machinePeak: '1,3 GB local · linux · pss-smaps',
+      peak: 'borne haute : les tentatives culminent rarement ensemble',
+      title: '■ à l’arrêt · expense-reports — Factory viewer',
+      delivered: 'tickets livrés',
+      stepLink: 'research : tentative #1, passé',
+      sessions: '4 sessions, 246k tok · 3,21\u00a0$ · 3 min 06 CPU',
+      depends: 'dépend de 01',
+      chip: 'human-review : attend un humain',
+      latest: 'dernier run',
+    },
+    {
+      locale: 'en',
+      back: '← Features',
+      tabs: ['Pipeline', 'Attempts', 'Machines'],
+      headings: ['Pipeline', 'Environments'],
+      started: 'started',
+      startedAt: '11/3/26, 2:10 PM',
+      usage: /^656k tok · \$7\.99 · 6 min 29 CPU$/,
+      peakLabel: 'peak memory',
+      machinePeak: '1.3 GB local · linux · pss-smaps',
+      peak: 'upper bound: attempts rarely peak together',
+      title: '■ stalled · expense-reports — Factory viewer',
+      delivered: 'tickets delivered',
+      stepLink: 'research: attempt #1, passed',
+      sessions: '4 sessions, 246k tok · $3.21 · 3 min 06 CPU',
+      depends: 'depends on 01',
+      chip: 'human-review: waits for a human',
+      latest: 'latest run',
+    },
+  ])(
+    'shows the run’s header, its tabs and its graph to a $locale browser in its language',
+    async (expected) => {
+      const { page } = await open('/features/expense-reports', { locale: expected.locale })
+      await page.getByRole('link', { name: expected.back }).waitFor({ timeout: TIMEOUT_MS })
+      expect(await page.getByRole('tab').allInnerTexts()).toEqual(expected.tabs)
+      for (const name of expected.headings) {
+        expect(await page.getByRole('heading', { name, exact: true }).count()).toBe(1)
+      }
+      expect(await headerStatValue(page, expected.started).innerText()).toBe(expected.startedAt)
+      expect(await headerStatValue(page, expected.delivered).innerText()).toMatch(/^1 \/ 2/)
+      expect(await headerStatValue(page, 'usage').innerText()).toMatch(expected.usage)
+      expect(await headerStatValue(page, expected.peakLabel).innerText()).toContain(expected.machinePeak)
+      expect(await page.getByText(expected.peak).count()).toBe(1)
+      expect(await page.getByLabel(expected.stepLink, { exact: true }).count()).toBe(1)
+      expect(await page.getByText(expected.sessions, { exact: true }).count()).toBe(1)
+      expect(await page.getByText(expected.depends, { exact: true }).count()).toBe(1)
+      expect(await page.getByText(expected.chip, { exact: true }).count()).toBe(1)
+      expect(await page.getByRole('button', { name: /Run/ }).innerText()).toContain(expected.latest)
+    },
+    60_000,
+  )
+
+  it.each([
+    {
+      locale: 'fr-CA',
+
+      kinds: { research: ['IA'], 'spec-review': ['humain'], validate: ['commande'] },
+      tooltips: [
+        { lane: 0, step: 'research', label: 'IA', description: 'une IA exécute l’étape' },
+        { lane: 1, step: 'validate', label: 'commande', description: 'une commande ou un script, sans IA' },
+        { lane: 0, step: 'spec-review', label: 'humain', description: 'un humain valide ou mène l’étape' },
+      ],
+    },
+    {
+      locale: 'en',
+
+      kinds: { research: ['AI'], 'spec-review': ['human'], validate: ['command'] },
+      tooltips: [
+        { lane: 0, step: 'research', label: 'AI', description: 'an AI runs the step' },
+        { lane: 1, step: 'validate', label: 'command', description: 'a command or a script, with no AI' },
+        { lane: 0, step: 'spec-review', label: 'human', description: 'a human approves or leads the step' },
+      ],
+    },
+  ])(
+    'labels the kind of each step to a $locale browser in its language',
+    async (expected) => {
+      const { page } = await open(`/features/expense-reports?run=${LATER}`, { locale: expected.locale })
+      await page.locator('section.lane').nth(1).getByText('validate', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
+      const lanes = page.locator('section.lane')
+      expect(await icons(lanes.first(), 'research')).toEqual(expected.kinds.research)
+      expect(await icons(lanes.first(), 'spec-review')).toEqual(expected.kinds['spec-review'])
+      expect(await icons(lanes.nth(1), 'validate')).toEqual(expected.kinds.validate)
+      for (const { lane, step, label, description } of expected.tooltips) {
+        await hoverUntilTooltip(
+          lanes
+            .nth(lane)
+            .locator('div.font-medium', { has: page.getByText(step, { exact: true }) })
+            .getByLabel(label),
+          page.getByRole('tooltip').filter({ hasText: description }).getByText(label, { exact: true }),
+        )
+      }
+    },
+    60_000,
+  )
+
+  it.each([
+    { locale: 'fr-CA', title: 'Machine XState', snapshot: 'Snapshot brut', actor: 'Acteur' },
+    { locale: 'en', title: 'XState machine', snapshot: 'Raw snapshot', actor: 'Actor' },
+  ])(
+    'shows the machines tab to a $locale browser in its language',
+    async ({ locale, title, snapshot, actor }) => {
+      const { page } = await open(`/features/expense-reports/machines?run=${LATER}`, { locale })
+      await page.getByRole('heading', { name: title }).waitFor({ timeout: TIMEOUT_MS })
+      expect(await page.getByRole('heading', { name: snapshot }).count()).toBe(1)
+      expect(await page.getByRole('radiogroup', { name: actor }).count()).toBe(1)
+    },
+    60_000,
+  )
+
+  it.each([
+    {
+      locale: 'fr-CA',
+      answer: 'Répondre',
+      heading: 'Décisions de research',
+      buttons: ['Annuler', 'Tout confirmer', 'Envoyer les réponses'],
+      other: 'Autre réponse',
+    },
+    {
+      locale: 'en',
+      answer: 'Answer',
+      heading: 'Decisions of research',
+      buttons: ['Cancel', 'Confirm all', 'Send the answers'],
+      other: 'Other answer',
+    },
+  ])(
+    'shows the answers’ dialog to a $locale browser in its language',
+    async (expected) => {
+      const { page } = await open('/features/fuel-cards', { locale: expected.locale })
+      await page.getByRole('button', { name: expected.answer, exact: true }).click({ timeout: TIMEOUT_MS })
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('heading', { name: expected.heading }).waitFor({ timeout: TIMEOUT_MS })
+      for (const name of expected.buttons) {
+        expect(await dialog.getByRole('button', { name, exact: true }).count()).toBe(1)
+      }
+      expect(await dialog.getByRole('radio', { name: expected.other }).count()).toBe(1)
+    },
+    60_000,
+  )
+
+  it.each([
+    { locale: 'fr-CA', clear: 'Effacer les filtres' },
+    { locale: 'en', clear: 'Clear filters' },
+  ])(
+    'offers to clear the filters to a $locale browser in its language',
+    async ({ locale, clear }) => {
+      const { page } = await open('/features/vat-rates?decisions=feature/spec', { locale })
+      await page.getByRole('dialog').getByRole('button', { name: clear }).waitFor({ timeout: TIMEOUT_MS })
+    },
+    60_000,
+  )
+
+  it.each([
+    { locale: 'fr-CA', title: '■ à l’arrêt · expense-reports — Factory viewer' },
+    { locale: 'en', title: '■ stalled · expense-reports — Factory viewer' },
+  ])(
+    'words the title of an ended run in $locale',
+    async ({ locale, title }) => {
+      const { page } = await open('/features/expense-reports', { locale })
+      await expect.poll(() => page.title(), { timeout: TIMEOUT_MS }).toBe(title)
+    },
+    60_000,
+  )
+
+  it.each([
+    {
+      locale: 'en',
+      from: '● starting · payroll-export — Factory viewer',
+      to: 'Français' as const,
+      after: '● démarrage · payroll-export — Factory viewer',
+    },
+    {
+      locale: 'fr-CA',
+      from: '● démarrage · payroll-export — Factory viewer',
+      to: 'English' as const,
+      after: '● starting · payroll-export — Factory viewer',
+    },
+  ])(
+    'words the title of a live run in $locale, and again on a switch to $to',
+    async ({ locale, from, to, after }) => {
+      const { page } = await open('/features/payroll-export', { locale, running: true })
+      await expect.poll(() => page.title(), { timeout: TIMEOUT_MS }).toBe(from)
+
+      await switchTo(page, to)
+
+      await expect.poll(() => page.title(), { timeout: TIMEOUT_MS }).toBe(after)
+    },
+    60_000,
+  )
+
+  it('keeps the route and the open drawer on a switch of the language', async () => {
+    const { page } = await open(`/features/expense-reports?run=${LATER}&attempt=${ATTEMPT}`, { locale: 'en' })
+    const dialog = page.getByRole('dialog')
+    await dialog.getByText('I read the ticket and the plan').waitFor({ timeout: TIMEOUT_MS })
+    const route = page.url()
+
+    await switchUnderDrawer(page, 'Français')
+
+    await expect.poll(() => htmlLang(page), { timeout: TIMEOUT_MS }).toBe('fr')
+    await page.locator('[role="tab"]', { hasText: 'Tentatives' }).waitFor({ state: 'attached', timeout: TIMEOUT_MS })
+    expect(await dialog.getByText('I read the ticket and the plan').count()).toBe(1)
+    expect(page.url()).toBe(route)
+  }, 60_000)
+
+  it('keeps the decisions’ filters, picked and typed, on a switch of the language', async () => {
+    const { page } = await open('/features/vat-rates?decisions=feature/spec', { locale: 'en' })
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'Clear filters' }).waitFor({ timeout: TIMEOUT_MS })
+    await dialog.getByRole('searchbox').fill('rates')
+    const route = page.url()
+
+    await switchUnderDrawer(page, 'Français')
+
+    await dialog.getByRole('button', { name: 'Effacer les filtres' }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await dialog.getByRole('searchbox').inputValue()).toBe('rates')
+    expect(page.url()).toBe(route)
+  }, 60_000)
+})
+
+describe.skipIf(skipsBrowserTests)('the language of the run’s actions', () => {
+  const Gate = {
+    on: 'human' as const,
+    step: 'spec-review',
+    accepts: ['gate.approved' as const, 'gate.changesRequested' as const, 'pr.merged' as const],
+  }
+  const Retry = { on: 'retry' as const, step: 'spec', error: 'tests red' }
+  const driver = { feature: 'payroll-export', driver: { pid: 2, since: '2026-11-04T10:00:00.000Z' }, inbox: true }
+
+  it.each([
+    { locale: 'fr-CA', stop: 'Arrêter' },
+    { locale: 'en', stop: 'Stop' },
+  ])(
+    'shows Stop to a $locale browser on a live run its process drives',
+    async ({ locale, stop }) => {
+      const { page } = await open('/features/payroll-export', {
+        locale,
+        running: true,
+        actions: { driven: async () => [driver] },
+      })
+      await page.getByRole('button', { name: stop, exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    },
+    60_000,
+  )
+
+  it.each([
+    {
+      locale: 'fr-CA',
+      buttons: ['Approuver', 'Demander des changements', 'Marquer comme fusionnée'],
+      heading: 'Demander des changements sur spec-review',
+      feedback: 'Retour',
+      send: 'Renvoyer avec ce retour',
+    },
+    {
+      locale: 'en',
+      buttons: ['Approve', 'Request changes', 'Mark as merged'],
+      heading: 'Request changes on spec-review',
+      feedback: 'Feedback',
+      send: 'Send back with this feedback',
+    },
+  ])(
+    'shows the gate’s buttons and the request-changes dialog to a $locale browser in its language',
+    async (expected) => {
+      const { page } = await open('/features/payroll-export', {
+        locale: expected.locale,
+        running: true,
+        waits: { feature: Gate },
+        actions: { driven: async () => [driver] },
+      })
+      for (const name of expected.buttons) {
+        await page.getByRole('button', { name, exact: true }).waitFor({ timeout: TIMEOUT_MS })
+      }
+      const request = page.getByRole('button', { name: expected.buttons[1] ?? '', exact: true })
+      await expect.poll(() => request.isEnabled(), { timeout: TIMEOUT_MS }).toBe(true)
+      await request.click()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('heading', { name: expected.heading }).waitFor({ timeout: TIMEOUT_MS })
+      expect(await dialog.getByRole('textbox', { name: expected.feedback }).count()).toBe(1)
+      expect(await dialog.getByRole('button', { name: expected.send, exact: true }).count()).toBe(1)
+    },
+    60_000,
+  )
+
+  const ticketRetry = {
+    on: 'retry' as const,
+    step: 'implement',
+    error: 'tests red',
+    retrySteps: ['plan', 'implement'],
+    restored: ['src/payroll.ts'],
+  }
+
+  it.each([
+    { locale: 'fr-CA', retry: 'Relancer', from: 'Relancer depuis…' },
+    { locale: 'en', retry: 'Retry', from: 'Retry from…' },
+  ])(
+    'shows Retry and Retry from… to a $locale browser on a ticket waiting on a retry',
+    async ({ locale, retry, from }) => {
+      const { page } = await open('/features/expense-reports', { locale, source: withRetryingTicket(ticketRetry) })
+      await page.getByRole('button', { name: retry, exact: true }).waitFor({ timeout: TIMEOUT_MS })
+      await page.getByRole('button', { name: from, exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    },
+    60_000,
+  )
+
+  it.each([
+    {
+      locale: 'fr-CA',
+      button: 'Autoriser et relancer',
+      heading: 'Autoriser implement à écrire hors de son scope',
+    },
+    { locale: 'en', button: 'Allow and retry', heading: 'Allow implement to write outside its scope' },
+  ])(
+    'shows the allow dialog to a $locale browser on a ticket waiting on a retry that restored files',
+    async ({ locale, button, heading }) => {
+      const { page } = await open('/features/expense-reports', { locale, source: withRetryingTicket(ticketRetry) })
+      const trigger = page.getByRole('button', { name: button, exact: true })
+      await expect.poll(() => trigger.isEnabled(), { timeout: TIMEOUT_MS }).toBe(true)
+      await trigger.click()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('heading', { name: heading }).waitFor({ timeout: TIMEOUT_MS })
+      expect(await dialog.getByText('src/payroll.ts', { exact: true }).count()).toBe(1)
+      expect(await dialog.getByRole('button', { name: button, exact: true }).count()).toBe(1)
+    },
+    60_000,
+  )
+
+  it.each([
+    { locale: 'fr-CA', retry: 'Relancer' },
+    { locale: 'en', retry: 'Retry' },
+  ])(
+    'shows Retry to a $locale browser on the feature’s wait on a retry',
+    async ({ locale, retry }) => {
+      const { page } = await open('/features/payroll-export', {
+        locale,
+        running: true,
+        waits: { feature: Retry },
+      })
+      await page.getByRole('button', { name: retry, exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    },
+    60_000,
+  )
+
+  it.each([
+    { locale: 'fr-CA', resume: 'Reprendre' },
+    { locale: 'en', resume: 'Resume' },
+  ])(
+    'shows Resume to a $locale browser on the stalled head of the newest chain',
+    async ({ locale, resume }) => {
+      const source = copyOfFixture()
+      const second = join(source, '20261105-100000')
+      cpSync(join(source, '20261103-141000'), second, { recursive: true })
+      writeFileSync(
+        join(second, 'run.json'),
+        JSON.stringify({ feature: 'expense-reports', command: 'run', pid: 4, startedAt: '2026-11-05T10:00:00.000Z' }),
+      )
+      const { page } = await open('/features/expense-reports?run=20261105-100000', { locale, source })
+      await page.getByRole('button', { name: resume, exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    },
+    60_000,
+  )
+
+  it.each([
+    { locale: 'fr-CA', title: 'Run introuvable', back: 'Retour aux fonctionnalités' },
+    { locale: 'en', title: 'Run not found', back: 'Back to features' },
+  ])(
+    'says $title to a $locale browser at an unknown feature’s URL',
+    async ({ locale, title, back }) => {
+      const { page } = await open('/features/no-such-feature', { locale })
+      await page.getByText(title).waitFor({ timeout: TIMEOUT_MS })
+      expect(await page.getByRole('link', { name: back }).count()).toBe(1)
+    },
+    60_000,
+  )
 })

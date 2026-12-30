@@ -212,9 +212,9 @@ export function RecentFeatures({ features }: { features: FeatureSummary[] }) {
 
 function UpstreamProgress({ feature, steps }: { feature: string; steps: FeatureSummary['steps'] }) {
   const { t } = useTranslation()
-  const marks = { ...STATUS, waiting: { label: t('home.step.waiting'), tone: 'warning' } } as const
+  const marks = { ...STATUS, waiting: { labelKey: 'home.step.waiting', tone: 'warning' } } as const
   const where = (name: string, status: keyof typeof marks | undefined) =>
-    t('home.step.where', { step: name, label: status ? marks[status].label : t('home.step.notStarted') })
+    t('home.step.where', { step: name, label: t(status ? marks[status].labelKey : 'home.step.notStarted') })
   return (
     <ProgressDots
       of="steps"

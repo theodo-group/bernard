@@ -1,4 +1,5 @@
 import { type ReactNode, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export interface TextAndKinds {
   query: string
@@ -26,6 +27,7 @@ export function FilterBar({
   wrap?: boolean
   children?: ReactNode
 }) {
+  const { t } = useTranslation()
   const search = useRef<HTMLInputElement>(null)
   const { query, kinds: picked } = filter
   const toggle = (kind: string) =>
@@ -79,7 +81,7 @@ export function FilterBar({
             }}
             type="button"
           >
-            Effacer les filtres
+            {t('filters.clear')}
           </button>
         )}
       </div>

@@ -236,7 +236,7 @@ describe.skipIf(skipsBrowserTests)('the upstream of a feature, on the home page'
     const marks = recentRow(page, 'invoices').getByRole('cell').nth(1).getByRole('link')
     await marks.first().waitFor({ timeout: TIMEOUT_MS })
     expect(await marks.evaluateAll((links) => links.map((link) => link.getAttribute('aria-label')))).toEqual([
-      'plan: passé',
+      'plan: passed',
       'adr: waiting on a human',
       'tickets: not started',
     ])

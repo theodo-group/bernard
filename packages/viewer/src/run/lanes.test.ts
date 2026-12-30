@@ -2,40 +2,46 @@ import { StepId } from '@bernard/contracts/ids'
 import type { ActorView } from '@bernard/orchestrator/status/standing'
 import { laneOf, ticketLane } from '@bernard/telemetry/runs/lanes'
 import { describe, expect, it } from 'vitest'
+import { i18n } from '#viewer/src/i18n/i18n.ts'
 import { deriveRun } from './derive.ts'
 import { laneChip, laneLabel } from './lanes.ts'
 
 const step = StepId.parse('implement')
 const attempt = { step, attempt: 2, crashes: 0 }
 
-const labelOf = (view: ActorView) => {
+const labelOf = (view: ActorView, language: 'en' | 'fr' = 'en') => {
   const lane = laneOf(view)
-  return lane && laneLabel(lane)
+  return lane && laneLabel(lane, i18n.getFixedT(language))
 }
 
+const RUNNING: ActorView = { state: 'running', ...attempt }
+const LEFT: ActorView = { state: 'left', ...attempt }
+const FAILING: ActorView = { state: 'waiting', step, on: 'retry', error: 'tests red' }
+const BLOCKED: ActorView = { state: 'waiting', step, on: 'retry', reason: 'wait for the key' }
+const ANSWERS: ActorView = { state: 'waiting', step, on: 'answers', decisions: [] }
+const GATE: ActorView = { state: 'waiting', step, on: 'human', accepts: ['gate.approved'] }
+
 describe('the label of a ticket lane', () => {
-  it('reads en cours for a running step', () => {
-    expect(labelOf({ state: 'running', ...attempt })).toBe('en cours')
-  })
-
-  it('reads laissé par le run arrêté for a ticket left by a stopped run', () => {
-    expect(labelOf({ state: 'left', ...attempt })).toBe('laissé par le run arrêté')
-  })
-
-  it('reads en échec for a retry with no reason', () => {
-    expect(labelOf({ state: 'waiting', step, on: 'retry', error: 'tests red' })).toBe('en échec, attend un RETRY')
-  })
-
-  it('reads bloqué for a retry a reason holds', () => {
-    expect(labelOf({ state: 'waiting', step, on: 'retry', reason: 'wait for the key' })).toBe('bloqué')
-  })
-
-  it('reads question ouverte for answers', () => {
-    expect(labelOf({ state: 'waiting', step, on: 'answers', decisions: [] })).toBe('question ouverte')
-  })
-
-  it('reads attend un humain at a gate', () => {
-    expect(labelOf({ state: 'waiting', step, on: 'human', accepts: ['gate.approved'] })).toBe('attend un humain')
+  it.each([
+    { lane: 'a running step', view: RUNNING, en: 'running', fr: 'en cours' },
+    {
+      lane: 'a ticket left by a stopped run',
+      view: LEFT,
+      en: 'left by the stopped run',
+      fr: 'laissé par le run arrêté',
+    },
+    {
+      lane: 'a retry with no reason',
+      view: FAILING,
+      en: 'failing, waits for a RETRY',
+      fr: 'en échec, attend un RETRY',
+    },
+    { lane: 'a retry a reason holds', view: BLOCKED, en: 'blocked', fr: 'bloqué' },
+    { lane: 'answers', view: ANSWERS, en: 'open question', fr: 'question ouverte' },
+    { lane: 'a gate', view: GATE, en: 'waits for a human', fr: 'attend un humain' },
+  ])('reads $en for $lane, $fr in French', ({ view, en, fr }) => {
+    expect(labelOf(view)).toBe(en)
+    expect(labelOf(view, 'fr')).toBe(fr)
   })
 })
 
@@ -78,12 +84,12 @@ describe('a stalled run whose ticket was last running', () => {
   it('is left, with no live dot', () => {
     const lane = ticketLane(run.views['ticket-01'], { driven: false })
     expect(lane).toEqual({ tone: 'left', step })
-    expect(lane && laneLabel(lane)).toBe('laissé par le run arrêté')
+    expect(lane && laneLabel(lane, i18n.getFixedT('en'))).toBe('left by the stopped run')
   })
 
   it('is running while a process drives the run', () => {
     const lane = ticketLane(run.views['ticket-01'], { driven: true })
     expect(lane).toEqual({ tone: 'running', step })
-    expect(lane && laneLabel(lane)).toBe('en cours')
+    expect(lane && laneLabel(lane, i18n.getFixedT('en'))).toBe('running')
   })
 })

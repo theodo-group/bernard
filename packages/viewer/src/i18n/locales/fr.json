@@ -12,11 +12,40 @@
       "kiloTokens": "{{value}}k tok",
       "cpuTime": "{{duration}} CPU",
       "megabytes": "{{value}} MB",
-      "gigabytes": "{{value}} GB"
+      "gigabytes": "{{value}} GB",
+      "peakMemory": "pic {{value}}"
     },
     "activity": {
       "waiting": "attend {{tool}} · {{ago}}",
       "idle": "dernière activité il y a {{ago}}"
+    },
+    "pipeline": "pipeline",
+    "status": {
+      "preparing": "préparation",
+      "running": "en cours",
+      "passed": "passé",
+      "failed": "échoué",
+      "blocked": "bloqué",
+      "crashed": "crash",
+      "done": "livré",
+      "stalled": "à l’arrêt",
+      "interrupted": "interrompu"
+    },
+    "slow": {
+      "badge": "lent · {{elapsed}} min (habituel {{usual}})",
+      "baseline_one": "médiane {{median}} · p90 {{p90}} · {{count}} tentative réussie",
+      "baseline_many": "médiane {{median}} · p90 {{p90}} · {{count}} tentatives réussies",
+      "baseline_other": "médiane {{median}} · p90 {{p90}} · {{count}} tentatives réussies"
+    },
+    "work": {
+      "before": "avant",
+      "after": "après",
+      "queued": "en file {{queued}}",
+      "queuedThenRan": "en file {{queued}}, {{running}}",
+      "label": "{{kind}} {{where}}, {{times}}",
+      "ok": "ok",
+      "ko": "ko",
+      "timedOut": "ko, expiré"
     }
   },
   "root": {
@@ -185,6 +214,156 @@
       "heading": "{{feature}} a déjà un record",
       "body": "Reprends-la là où elle s’est arrêtée, ou repars de zéro.",
       "resume": "Reprendre"
+    }
+  },
+  "filters": {
+    "clear": "Effacer les filtres"
+  },
+  "feature": {
+    "notFound": {
+      "title": "Run introuvable",
+      "newest": "Voir le dernier run de {{feature}} : {{run}}",
+      "back": "Retour aux fonctionnalités"
+    },
+    "header": {
+      "back": "← Fonctionnalités",
+      "resuming": "reprise en cours · process {{pid}}",
+      "supersededBy": "Repris par {{run}} →",
+      "stats": {
+        "started": "démarré",
+        "duration": "durée",
+        "usage": "usage",
+        "peakMemory": "pic mémoire",
+        "peakBound": "borne haute : les tentatives culminent rarement ensemble",
+        "ticketsDelivered": "tickets livrés"
+      }
+    },
+    "runSelect": {
+      "label": "Run",
+      "latest": "dernier run",
+      "resume": "reprise"
+    },
+    "tabs": {
+      "label": "Vues du run",
+      "pipeline": "Pipeline",
+      "attempts": "Tentatives",
+      "machines": "Machines"
+    },
+    "pipeline": {
+      "title": "Pipeline",
+      "stalled": "Le run s’est arrêté sans livrer la feature",
+      "failed": "Le run a échoué",
+      "noWork": "L’étape tickets n’a trouvé aucun travail à faire.",
+      "ticketsLater": "Les tickets apparaissent une fois l’étape tickets passée.",
+      "unreadable": "La trace du run est illisible",
+      "waiting": "En attente du démarrage du run…",
+      "preparing": "Bernard prépare ses outils : le pipeline s’affiche dès le départ."
+    },
+    "resumes": {
+      "title": "Reprises",
+      "description": "Le run a repris là où les précédents s’étaient arrêtés.",
+      "started": "démarré {{day}}"
+    },
+    "environments": {
+      "title": "Environnements",
+      "description": "Ce que le runner en a fait en dernier dans ce run.",
+      "none": "Aucun environnement.",
+      "failed": "{{action}} en échec",
+      "at": "{{action}} à {{time}}",
+      "atWithError": "{{action}} à {{time}} : {{error}}"
+    },
+    "machines": {
+      "title": "Machine XState",
+      "active": "État actif : {{paths}}",
+      "notStarted": "Acteur pas encore démarré.",
+      "actor": "Acteur",
+      "unavailable": "Machines indisponibles : ce run date d’avant leur trace, <code>machines.json</code>.",
+      "snapshot": {
+        "title": "Snapshot brut",
+        "description": "Le dernier état de l’acteur, tel que <code>bernard run</code> l’écrit.",
+        "none": "Pas de snapshot pour cet acteur : seuls ses états actifs, dans la trace, sont connus."
+      },
+      "definition": "Définition XState de la machine"
+    },
+    "graph": {
+      "done": "DONE",
+      "kinds": {
+        "ai": {
+          "label": "IA",
+          "description": "une IA exécute l’étape"
+        },
+        "command": {
+          "label": "commande",
+          "description": "une commande ou un script, sans IA"
+        },
+        "human": {
+          "label": "humain",
+          "description": "un humain valide ou mène l’étape"
+        }
+      },
+      "attempt": "{{step}} : tentative #{{attempt}}, {{status}}",
+      "attempts_one": "{{step}} : tentative #{{attempt}}, {{status}} ({{count}} tentative)",
+      "attempts_many": "{{step}} : tentative #{{attempt}}, {{status}} ({{count}} tentatives)",
+      "attempts_other": "{{step}} : tentative #{{attempt}}, {{status}} ({{count}} tentatives)",
+      "dependsOn": "dépend de {{tickets}}",
+      "sessions_one": "{{count}} session",
+      "sessions_many": "{{count}} sessions",
+      "sessions_other": "{{count}} sessions",
+      "detours": "détours",
+      "untaken_one": "+{{count}} non emprunté",
+      "untaken_many": "+{{count}} non empruntés",
+      "untaken_other": "+{{count}} non empruntés",
+      "waitsFor": "attend {{tickets}}",
+      "queued": "en file",
+      "where": "{{step}} : {{label}}",
+      "downstream": "aval, une fois les tickets terminés"
+    },
+    "lane": {
+      "running": "en cours",
+      "left": "laissé par le run arrêté",
+      "failed": "en échec, attend un RETRY",
+      "blocked": "bloqué",
+      "answers": "question ouverte",
+      "human": "attend un humain"
+    },
+    "tabTitle": {
+      "ended": "{{symbol}} {{status}} · {{feature}}",
+      "live": "● {{where}} · {{feature}}",
+      "starting": "démarrage"
+    }
+  },
+  "actions": {
+    "cancel": "Annuler",
+    "resume": "Reprendre",
+    "stop": "Arrêter",
+    "approve": "Approuver",
+    "requestChanges": "Demander des changements",
+    "merged": "Marquer comme fusionnée",
+    "retry": "Relancer",
+    "retryFrom": "Relancer depuis…",
+    "retryFromLabel": "Relancer depuis une étape",
+    "answer": "Répondre",
+    "starting": "Démarrage en cours…",
+    "driven": "Un process pilote la feature : les actions reviennent quand il s’arrête.",
+    "inbox": "Un process pilote la feature : la réponse à la gate lui est transmise, les autres actions reviennent quand il s’arrête.",
+    "resuming": "Un process reprend la feature : la page passe à son run dès qu’il démarre.",
+    "allow": {
+      "button": "Autoriser et relancer",
+      "heading": "Autoriser {{step}} à écrire hors de son scope",
+      "body": "Ces fichiers sont remis dans la copie de travail du ticket, puis l’étape repart avec ce droit :"
+    },
+    "answers": {
+      "heading": "Décisions de {{step}}",
+      "other": "Autre réponse",
+      "otherOf": "Autre réponse à {{question}}",
+      "confirmAll": "Tout confirmer",
+      "send": "Envoyer les réponses"
+    },
+    "changes": {
+      "heading": "Demander des changements sur {{step}}",
+      "feedback": "Retour",
+      "description": "L’étape le reçoit à sa prochaine tentative.",
+      "send": "Renvoyer avec ce retour"
     }
   }
 }

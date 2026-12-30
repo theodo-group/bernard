@@ -1,6 +1,7 @@
 import { Alert, Drawer, Tabs } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { attemptLogUrl, subagentsQuery } from '#viewer/src/api.ts'
 import { DecisionsList } from '#viewer/src/components/decisions/list.tsx'
 import { LaneBadge } from '#viewer/src/components/graph/pipeline.tsx'
@@ -134,6 +135,7 @@ const TONE_TEXT: Record<Tone, string> = {
 }
 
 function AttemptTabs(props: { attempts: Attempt[]; selected: Attempt; onSelect: (attemptKey: string) => void }) {
+  const { t } = useTranslation()
   return (
     <Tabs
       className="text-sm"
@@ -143,7 +145,8 @@ function AttemptTabs(props: { attempts: Attempt[]; selected: Attempt; onSelect: 
       <Tabs.ListContainer className="max-w-full overflow-x-auto">
         <Tabs.List aria-label="Tentatives de l’étape" className="w-max">
           {props.attempts.map((attempt, index) => {
-            const { symbol, tone, label } = STATUS[attempt.status]
+            const { symbol, tone, labelKey } = STATUS[attempt.status]
+            const label = t(labelKey)
             const resumed = index > 0 && props.attempts[index - 1]?.run !== attempt.run
             return (
               <Tabs.Tab

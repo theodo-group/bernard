@@ -144,10 +144,10 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     await selectTrigger(page).click()
     const options = await page.getByRole('option').allInnerTexts()
     expect(options).toHaveLength(4)
-    expect(options[0]).toContain('dernier run')
+    expect(options[0]).toContain('latest run')
     expect(options[1]).toContain('20261105-100000')
     expect(options[2]).toContain('20261104-091500')
-    expect(options[2]).toContain('reprise')
+    expect(options[2]).toContain('resume')
     expect(options[3]).toContain(EARLIER)
     expect(options.join(' ')).not.toContain(OTHER_FEATURE_RUN)
   }, 60_000)
@@ -168,10 +168,10 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
 
   it('shows a picked run alone at its own URL, with a banner leading to the feature’s page', async () => {
     const page = await open(FIXTURE, `/features/expense-reports?run=${EARLIER}`)
-    const banner = page.getByRole('link', { name: `Repris par ${LATER} →` })
+    const banner = page.getByRole('link', { name: `Resumed by ${LATER} →` })
     await banner.waitFor({ timeout: TIMEOUT_MS })
     expect(new URL(page.url()).search).toBe(`?run=${EARLIER}`)
-    await page.getByText('Les tickets apparaissent une fois l’étape tickets passée.').waitFor()
+    await page.getByText('Tickets show once the tickets step has passed.').waitFor()
     expect(await page.getByText('Create and list expense reports').count()).toBe(0)
     await banner.click()
     await page.getByText('Create and list expense reports').waitFor({ timeout: TIMEOUT_MS })
@@ -185,7 +185,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
 
   it('shows the run’s peak of memory in its header, with its method, as an upper bound', async () => {
     const page = await open(FIXTURE, '/features/expense-reports')
-    const peak = headerStat(page, 'pic mémoire')
+    const peak = headerStat(page, 'peak memory')
     await expect
       .poll(() => peak.locator('dd').textContent(), { timeout: TIMEOUT_MS })
       .toBe('1.3 GB local · linux · pss-smapsupper bound: attempts rarely peak together')
@@ -193,17 +193,17 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
 
   it('words the peak of memory only under its own stat in the header of a measured run, not in its usage', async () => {
     const page = await open(FIXTURE, '/features/expense-reports')
-    await headerStat(page, 'pic mémoire').waitFor({ timeout: TIMEOUT_MS })
+    await headerStat(page, 'peak memory').waitFor({ timeout: TIMEOUT_MS })
     expect(await headerStat(page, 'usage').locator('dd').textContent()).not.toContain('peak')
   }, 60_000)
 
   it('shows no peak of memory in the header of a run recorded before machine usage, and its usage as before', async () => {
     const page = await open(FIXTURE, `/features/expense-reports?run=${EARLIER}`)
-    await page.getByText('Le run s’est arrêté sans livrer la feature').waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('The run stopped without delivering the feature').waitFor({ timeout: TIMEOUT_MS })
     await expect
       .poll(() => headerStat(page, 'usage').locator('dd').textContent(), { timeout: TIMEOUT_MS })
       .toBe('63k tok · $0.86')
-    expect(await headerStat(page, 'pic mémoire').count()).toBe(0)
+    expect(await headerStat(page, 'peak memory').count()).toBe(0)
     expect(await page.getByText('upper bound: attempts rarely peak together').count()).toBe(0)
   }, 60_000)
 
@@ -227,28 +227,28 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     return { page, resumes }
   }
 
-  it('sends a plain retry when Relancer is pressed alone on a ticket that can be retried from steps', async () => {
+  it('sends a plain retry when Retry is pressed alone on a ticket that can be retried from steps', async () => {
     const { page, resumes } = await retryingTicket()
-    await page.getByRole('button', { name: 'Relancer', exact: true }).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('button', { name: 'Retry', exact: true }).click({ timeout: TIMEOUT_MS })
     await expect.poll(() => resumes, { timeout: TIMEOUT_MS }).toEqual([{ ticket: '02', event: { type: 'retry' } }])
   }, 60_000)
 
-  it('sends a retry from the step picked in Relancer depuis…', async () => {
+  it('sends a retry from the step picked in Retry from…', async () => {
     const { page, resumes } = await retryingTicket()
-    await page.getByRole('button', { name: 'Relancer depuis…' }).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('button', { name: 'Retry from…' }).click({ timeout: TIMEOUT_MS })
     await page.getByRole('menuitem', { name: 'plan' }).click({ timeout: TIMEOUT_MS })
     await expect
       .poll(() => resumes, { timeout: TIMEOUT_MS })
       .toEqual([{ ticket: '02', event: { type: 'retry', from: 'plan' } }])
   }, 60_000)
 
-  it('offers no Relancer depuis… on a ticket waiting on a retry with no step to retry from', async () => {
+  it('offers no Retry from… on a ticket waiting on a retry with no step to retry from', async () => {
     const page = await openWith({ source: withRetryingTicket({}), path: '/features/expense-reports' })
-    await page.getByRole('button', { name: 'Relancer', exact: true }).waitFor({ timeout: TIMEOUT_MS })
-    expect(await page.getByRole('button', { name: 'Relancer depuis…' }).count()).toBe(0)
+    await page.getByRole('button', { name: 'Retry', exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByRole('button', { name: 'Retry from…' }).count()).toBe(0)
   }, 60_000)
 
-  it('offers no Relancer depuis… on the feature’s own wait on a retry', async () => {
+  it('offers no Retry from… on the feature’s own wait on a retry', async () => {
     const copy = copyOfFixture('feature-retry')
     const file = join(copy, LATER, 'snapshots', 'feature.json')
     const feature = JSON.parse(readFileSync(file, 'utf8'))
@@ -257,8 +257,8 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       JSON.stringify({ ...feature, waiting: { on: 'retry', step: 'tickets', reason: 'down', retrySteps: ['plan'] } }),
     )
     const page = await openWith({ source: copy, path: '/features/expense-reports' })
-    await page.getByRole('button', { name: 'Relancer', exact: true }).waitFor({ timeout: TIMEOUT_MS })
-    expect(await page.getByRole('button', { name: 'Relancer depuis…' }).count()).toBe(0)
+    await page.getByRole('button', { name: 'Retry', exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByRole('button', { name: 'Retry from…' }).count()).toBe(0)
   }, 60_000)
 
   it('draws a parallel step as one box, its lanes side by side', async () => {
@@ -286,26 +286,26 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     const featureLane = page.locator('section.lane').first()
     const ticketLane = page.locator('section.lane').nth(1)
     await ticketLane.getByText('validate', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
-    expect(await icons(featureLane, 'research')).toEqual(['IA'])
-    expect(await icons(featureLane, 'spec')).toEqual(['IA'])
-    expect(await icons(featureLane, 'spec-review')).toEqual(['humain'])
-    expect(await icons(featureLane, 'plan')).toEqual(['humain'])
-    expect(await icons(featureLane, 'tickets')).toEqual(['IA'])
-    expect(await icons(ticketLane, 'validate')).toEqual(['commande'])
-    expect(await icons(ticketLane, 'human-review')).toEqual(['humain'])
+    expect(await icons(featureLane, 'research')).toEqual(['AI'])
+    expect(await icons(featureLane, 'spec')).toEqual(['AI'])
+    expect(await icons(featureLane, 'spec-review')).toEqual(['human'])
+    expect(await icons(featureLane, 'plan')).toEqual(['human'])
+    expect(await icons(featureLane, 'tickets')).toEqual(['AI'])
+    expect(await icons(ticketLane, 'validate')).toEqual(['command'])
+    expect(await icons(ticketLane, 'human-review')).toEqual(['human'])
     const tooltipOf = (icon: Locator, { label, description }: { label: string; description: string }) =>
       hoverUntilTooltip(
         icon,
         page.getByRole('tooltip').filter({ hasText: description }).getByText(label, { exact: true }),
       )
-    await tooltipOf(featureLane.getByLabel('IA').first(), { label: 'IA', description: 'une IA exécute l’étape' })
-    await tooltipOf(ticketLane.getByLabel('commande').first(), {
-      label: 'commande',
-      description: 'une commande ou un script, sans IA',
+    await tooltipOf(featureLane.getByLabel('AI').first(), { label: 'AI', description: 'an AI runs the step' })
+    await tooltipOf(ticketLane.getByLabel('command').first(), {
+      label: 'command',
+      description: 'a command or a script, with no AI',
     })
     await tooltipOf(
-      featureLane.locator('div.font-medium', { has: page.getByText('plan', { exact: true }) }).getByLabel('humain'),
-      { label: 'humain', description: 'un humain valide ou mène l’étape' },
+      featureLane.locator('div.font-medium', { has: page.getByText('plan', { exact: true }) }).getByLabel('human'),
+      { label: 'human', description: 'a human approves or leads the step' },
     )
   }, 60_000)
 
@@ -380,7 +380,8 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(text.indexOf('tickets')).toBeLessThan(text.indexOf('ready-for-review--describe'))
     expect(text.indexOf('ready-for-review--describe')).toBeLessThan(text.indexOf('ready-for-review--publish'))
     expect(text.indexOf('ready-for-review--publish')).toBeLessThan(text.indexOf('DONE'))
-    expect(text.indexOf('détours')).toBeLessThan(text.indexOf('ready-for-review--ci-fix'))
+    expect(text).toContain('detours')
+    expect(text.indexOf('detours')).toBeLessThan(text.indexOf('ready-for-review--ci-fix'))
     expect(await featureLane.getByText('ready-for-review--publish', { exact: true }).getAttribute('class')).toContain(
       'font-mono',
     )
@@ -391,7 +392,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     ]) {
       expect(await featureLane.getByLabel(dot).count()).toBe(1)
     }
-    expect(await featureLane.getByLabel(/^ready-for-review--publish : tentative #2.*\(2 tentatives\)/).count()).toBe(1)
+    expect(await featureLane.getByLabel(/^ready-for-review--publish: attempt #2.*\(2 attempts\)/).count()).toBe(1)
     expect(await featureLane.getByText('DONE', { exact: true }).getAttribute('class')).toContain('text-success')
   }, 60_000)
 
@@ -405,7 +406,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     const featureLane = page.locator('section.lane').first()
     await featureLane.getByText('tickets', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
     expect(await featureLane.getByText('tickets', { exact: true }).count()).toBe(1)
-    expect(await icons(featureLane, 'tickets')).toEqual(['commande'])
+    expect(await icons(featureLane, 'tickets')).toEqual(['command'])
     expect(await featureLane.getByText('tickets', { exact: true }).getAttribute('class')).toContain('font-mono')
   }, 60_000)
 
@@ -427,7 +428,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     const box = page.locator('[data-parallel="checks"]').first()
     await box.waitFor({ timeout: TIMEOUT_MS })
     expect(await box.locator('[data-lanes="checks"] > div').count()).toBe(2)
-    expect(await page.getByText('détours').count()).toBeGreaterThan(0)
+    expect(await page.getByText('detours').count()).toBeGreaterThan(0)
   }, 60_000)
 
   it('draws a step only an upstream gate’s onChanges leads to as a detour of the feature, after the main path', async () => {
@@ -446,7 +447,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     })
     const page = await open(copy, `/features/expense-reports?run=${LATER}`)
     const featureLane = page.locator('section.lane').first()
-    await featureLane.getByText('détours').waitFor({ timeout: TIMEOUT_MS })
+    await featureLane.getByText('detours').waitFor({ timeout: TIMEOUT_MS })
     const [, , current, ...drawn] = (await featureLane.innerText()).split('\n')
     expect(current).toBe('rework')
     expect(drawn).toEqual([
@@ -455,97 +456,97 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       'spec-review',
       'plan',
       'tickets',
-      'détours',
+      'detours',
       'rework',
-      'aval, une fois les tickets terminés',
+      'downstream, once the tickets are done',
       'ready-for-review--describe',
       'ready-for-review--publish',
       'DONE',
     ])
   }, 60_000)
 
-  it('shows no Reprises card and no banner for a picked run that is its feature’s newest, and keeps its URL', async () => {
+  it('shows no Resumes card and no banner for a picked run that is its feature’s newest, and keeps its URL', async () => {
     const page = await open(FIXTURE, `/features/expense-reports?run=${LATER}`)
     await selectTrigger(page).filter({ hasText: LATER }).waitFor({ timeout: TIMEOUT_MS })
     await page.getByText('Create and list expense reports').waitFor({ timeout: TIMEOUT_MS })
-    expect(await page.getByText('Reprises').count()).toBe(0)
-    expect(await page.getByText(/Repris par/).count()).toBe(0)
+    expect(await page.getByText('Resumes').count()).toBe(0)
+    expect(await page.getByText(/Resumed by/).count()).toBe(0)
     expect(new URL(page.url()).search).toBe(`?run=${LATER}`)
   }, 60_000)
 
   it('shows the banner, leading to the newest chain’s head, on the head of an older chain', async () => {
     const page = await open(withSecondChain(), `/features/expense-reports?run=${LATER}`)
-    await page.getByRole('link', { name: 'Repris par 20261105-100000 →' }).waitFor({ timeout: TIMEOUT_MS })
-    expect(await page.getByRole('button', { name: /Reprendre/ }).count()).toBe(0)
+    await page.getByRole('link', { name: 'Resumed by 20261105-100000 →' }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByRole('button', { name: /Resume/ }).count()).toBe(0)
   }, 60_000)
 
-  it('offers Reprendre, and no Arrêter, on the interrupted head of the newest chain with no process driving it', async () => {
+  it('offers Resume, and no Stop, on the interrupted head of the newest chain with no process driving it', async () => {
     const page = await open(withInterruptedHead(), `/features/expense-reports?run=${INTERRUPTED}`)
-    await page.getByText('interrompu').first().waitFor({ timeout: TIMEOUT_MS })
-    await page.getByRole('button', { name: /Reprendre/ }).waitFor({ timeout: TIMEOUT_MS })
-    expect(await page.getByRole('button', { name: 'Arrêter' }).count()).toBe(0)
+    await page.getByText('interrupted').first().waitFor({ timeout: TIMEOUT_MS })
+    await page.getByRole('button', { name: /Resume/ }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByRole('button', { name: 'Stop' }).count()).toBe(0)
   }, 60_000)
 
-  it('offers Reprendre, and no Arrêter, on the stalled head of the newest chain with no process driving it', async () => {
+  it('offers Resume, and no Stop, on the stalled head of the newest chain with no process driving it', async () => {
     const page = await open(withSecondChain(), `/features/expense-reports?run=${INTERRUPTED}`)
-    await page.getByRole('button', { name: /Reprendre/ }).waitFor({ timeout: TIMEOUT_MS })
-    expect(await page.getByRole('button', { name: 'Arrêter' }).count()).toBe(0)
+    await page.getByRole('button', { name: /Resume/ }).waitFor({ timeout: TIMEOUT_MS })
+    expect(await page.getByRole('button', { name: 'Stop' }).count()).toBe(0)
   }, 60_000)
 
-  it('shows Arrêter on a live run its process drives', async () => {
+  it('shows Stop on a live run its process drives', async () => {
     const page = await openWith({ source: FIXTURE, path: '/features/payroll-export', running: true })
-    await page.getByRole('button', { name: 'Arrêter' }).waitFor({ timeout: TIMEOUT_MS })
+    await page.getByRole('button', { name: 'Stop' }).waitFor({ timeout: TIMEOUT_MS })
   }, 60_000)
 
-  const stopButton = (page: Page) => page.getByRole('button', { name: 'Arrêter' })
+  const stopButton = (page: Page) => page.getByRole('button', { name: 'Stop' })
   const payrollDriver = {
     feature: 'payroll-export',
     driver: { pid: 2, since: '2026-11-04T10:00:00.000Z' },
     inbox: true,
   }
 
-  it('shows no Arrêter on a live run no process drives', async () => {
+  it('shows no Stop on a live run no process drives', async () => {
     const page = await openWith({
       source: FIXTURE,
       path: '/features/payroll-export',
       actions: { driven: async () => [] },
       running: true,
     })
-    await page.getByText('en cours', { exact: true }).first().waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('running', { exact: true }).first().waitFor({ timeout: TIMEOUT_MS })
     await page.waitForLoadState('networkidle')
     expect(await stopButton(page).count()).toBe(0)
   }, 60_000)
 
-  it('shows no Arrêter on an interrupted run, though a process drives its feature', async () => {
+  it('shows no Stop on an interrupted run, though a process drives its feature', async () => {
     const page = await openWith({
       source: withInterruptedHead(),
       path: `/features/expense-reports?run=${INTERRUPTED}`,
       actions: { driven: async () => [{ ...payrollDriver, feature: 'expense-reports' }] },
     })
-    await page.getByText('interrompu').first().waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('interrupted').first().waitFor({ timeout: TIMEOUT_MS })
     await page.waitForLoadState('networkidle')
     expect(await stopButton(page).count()).toBe(0)
   }, 60_000)
 
-  it('shows no Arrêter on an ended run, though a process drives its feature', async () => {
+  it('shows no Stop on an ended run, though a process drives its feature', async () => {
     const page = await openWith({
       source: FIXTURE,
       path: `/features/expense-reports?run=${EARLIER}`,
       actions: { driven: async () => [{ ...payrollDriver, feature: 'expense-reports' }] },
     })
-    await page.getByRole('link', { name: `Repris par ${LATER} →` }).waitFor({ timeout: TIMEOUT_MS })
+    await page.getByRole('link', { name: `Resumed by ${LATER} →` }).waitFor({ timeout: TIMEOUT_MS })
     await page.waitForLoadState('networkidle')
     expect(await stopButton(page).count()).toBe(0)
   }, 60_000)
 
-  it('shows no Arrêter when the viewer has no actions', async () => {
+  it('shows no Stop when the viewer has no actions', async () => {
     const page = await openWith({ source: FIXTURE, path: '/features/payroll-export', actions: 'none', running: true })
     await selectTrigger(page).waitFor({ timeout: TIMEOUT_MS })
     await page.waitForLoadState('networkidle')
     expect(await stopButton(page).count()).toBe(0)
   }, 60_000)
 
-  it('keeps Arrêter pending once pressed, and posts the stop of its feature', async () => {
+  it('keeps Stop pending once pressed, and posts the stop of its feature', async () => {
     const stops: string[] = []
     const page = await openWith({
       source: FIXTURE,
@@ -558,11 +559,11 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       },
     })
     await stopButton(page).click({ timeout: TIMEOUT_MS })
-    await page.locator('button[data-pending="true"]', { hasText: 'Arrêter' }).waitFor({ timeout: TIMEOUT_MS })
+    await page.locator('button[data-pending="true"]', { hasText: 'Stop' }).waitFor({ timeout: TIMEOUT_MS })
     expect(stops).toEqual(['payroll-export'])
   }, 60_000)
 
-  it('shows the refusal of a stop, and lets Arrêter be pressed again', async () => {
+  it('shows the refusal of a stop, and lets Stop be pressed again', async () => {
     const page = await openWith({
       source: FIXTURE,
       path: '/features/payroll-export',
@@ -575,7 +576,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(await page.locator('button[data-pending="true"]').count()).toBe(0)
   }, 60_000)
 
-  it('keeps Arrêter in line with the run select when its stop is refused', async () => {
+  it('keeps Stop in line with the run select when its stop is refused', async () => {
     const page = await openWith({
       source: FIXTURE,
       path: '/features/payroll-export',
@@ -592,7 +593,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     await expect.poll(distance, { timeout: TIMEOUT_MS }).toBeLessThan(1)
   }, 60_000)
 
-  it('shows a refusal, and lets Arrêter be pressed again, when the stop request fails', async () => {
+  it('shows a refusal, and lets Stop be pressed again, when the stop request fails', async () => {
     const page = await open(FIXTURE, '/features/payroll-export')
     await page.route('**/api/stop', (route) => route.abort())
     await stopButton(page).click({ timeout: TIMEOUT_MS })
@@ -600,7 +601,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(await page.locator('button[data-pending="true"]').count()).toBe(0)
   }, 60_000)
 
-  it('offers Arrêter again, not pending, on the run that resumes one it stopped', async () => {
+  it('offers Stop again, not pending, on the run that resumes one it stopped', async () => {
     const telemetryDir = join(dir, 'runs')
     const telemetry = jsonlTelemetry(telemetryDir)
     const pipeline = readFileSync(join(FIXTURE, LATER, 'events.jsonl'), 'utf8')
@@ -634,16 +635,16 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     const page = await newPage(browser)
     await page.goto(`${served.url}/features/expense-reports`)
     await stopButton(page).click({ timeout: TIMEOUT_MS })
-    await page.locator('button[data-pending="true"]', { hasText: 'Arrêter' }).waitFor({ timeout: TIMEOUT_MS })
+    await page.locator('button[data-pending="true"]', { hasText: 'Stop' }).waitFor({ timeout: TIMEOUT_MS })
     driven = []
     await stopButton(page).waitFor({ state: 'detached', timeout: TIMEOUT_MS })
     startLive('resume', 42)
     driven = [{ feature, driver: { pid: 42, since: new Date().toISOString() }, inbox: false }]
     await stopButton(page).waitFor({ timeout: 30_000 })
-    expect(await page.locator('button[data-pending="true"]', { hasText: 'Arrêter' }).count()).toBe(0)
+    expect(await page.locator('button[data-pending="true"]', { hasText: 'Stop' }).count()).toBe(0)
   }, 90_000)
 
-  const GateButtons = ['Approuver', 'Demander des changements', 'Marquer comme fusionnée']
+  const GateButtons = ['Approve', 'Request changes', 'Mark as merged']
   const GateWait = {
     on: 'human' as const,
     step: 'spec-review',
@@ -668,38 +669,36 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     const page = await liveWait({ inbox: true })
     await page
       .getByText(
-        'Un process pilote la feature : la réponse à la gate lui est transmise, les autres actions reviennent quand il s’arrête.',
+        'A process drives the feature: the gate’s answer goes to it, the other actions come back when it stops.',
       )
       .first()
       .waitFor({ timeout: TIMEOUT_MS })
     await expect
       .poll(() => Promise.all(GateButtons.map((name) => isEnabled(page, name))), { timeout: TIMEOUT_MS })
       .toEqual([true, true, true])
-    expect(
-      await page.getByText('Un process pilote la feature : les actions reviennent quand il s’arrête.').count(),
-    ).toBe(0)
+    expect(await page.getByText('A process drives the feature: the actions come back when it stops.').count()).toBe(0)
   }, 60_000)
 
   it('keeps the gate’s buttons disabled on a live run whose process takes no answer, saying the actions come back when it stops', async () => {
     const page = await liveWait({ inbox: false })
     await page
-      .getByText('Un process pilote la feature : les actions reviennent quand il s’arrête.')
+      .getByText('A process drives the feature: the actions come back when it stops.')
       .first()
       .waitFor({ timeout: TIMEOUT_MS })
     await page.waitForLoadState('networkidle')
     expect(await Promise.all(GateButtons.map((name) => isEnabled(page, name)))).toEqual([false, false, false])
   }, 60_000)
 
-  it('keeps Relancer disabled on a live run though its process takes a gate’s answer through its inbox', async () => {
+  it('keeps Retry disabled on a live run though its process takes a gate’s answer through its inbox', async () => {
     const page = await liveWait({ inbox: true, waiting: RetryWait })
     await page
       .getByText(
-        'Un process pilote la feature : la réponse à la gate lui est transmise, les autres actions reviennent quand il s’arrête.',
+        'A process drives the feature: the gate’s answer goes to it, the other actions come back when it stops.',
       )
       .first()
       .waitFor({ timeout: TIMEOUT_MS })
     await page.waitForLoadState('networkidle')
-    expect(await isEnabled(page, 'Relancer')).toBe(false)
+    expect(await isEnabled(page, 'Retry')).toBe(false)
   }, 60_000)
 
   it('sends an approval to the inbox from a live run and opens no launch', async () => {
@@ -711,8 +710,8 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
         return Promise.resolve({ answered: feature })
       },
     })
-    await expect.poll(() => isEnabled(page, 'Approuver'), { timeout: TIMEOUT_MS }).toBe(true)
-    await page.getByRole('button', { name: 'Approuver', exact: true }).click()
+    await expect.poll(() => isEnabled(page, 'Approve'), { timeout: TIMEOUT_MS }).toBe(true)
+    await page.getByRole('button', { name: 'Approve', exact: true }).click()
     await page.getByText('Réponse transmise au process qui pilote payroll-export').waitFor({ timeout: TIMEOUT_MS })
     expect(resumes).toEqual([{ ticket: undefined, event: { type: 'gate.approved' } }])
     expect(new URL(page.url()).pathname).toBe('/features/payroll-export')
@@ -723,21 +722,21 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       inbox: true,
       resume: () => Promise.resolve({ refused: 'ticket 01 waits on no human', why: 'refused' }),
     })
-    await expect.poll(() => isEnabled(page, 'Approuver'), { timeout: TIMEOUT_MS }).toBe(true)
-    await page.getByRole('button', { name: 'Approuver', exact: true }).click()
+    await expect.poll(() => isEnabled(page, 'Approve'), { timeout: TIMEOUT_MS }).toBe(true)
+    await page.getByRole('button', { name: 'Approve', exact: true }).click()
     await page.getByText('ticket 01 waits on no human').waitFor({ timeout: TIMEOUT_MS })
     expect(new URL(page.url()).pathname).toBe('/features/payroll-export')
   }, 60_000)
 
   it('refetches the run’s snapshots once the inbox takes the answer', async () => {
     const page = await liveWait({ inbox: true, resume: ({ feature }) => Promise.resolve({ answered: feature }) })
-    await expect.poll(() => isEnabled(page, 'Approuver'), { timeout: TIMEOUT_MS }).toBe(true)
+    await expect.poll(() => isEnabled(page, 'Approve'), { timeout: TIMEOUT_MS }).toBe(true)
     const held: string[] = []
     await page.route('**/api/runs/*/snapshots', (route) => {
       held.push(route.request().url())
     })
     await expect.poll(() => held.length, { timeout: TIMEOUT_MS }).toBe(1)
-    await page.getByRole('button', { name: 'Approuver', exact: true }).click()
+    await page.getByRole('button', { name: 'Approve', exact: true }).click()
     await page.getByText('Réponse transmise au process qui pilote payroll-export').waitFor({ timeout: TIMEOUT_MS })
     await expect.poll(() => held.length, { timeout: TIMEOUT_MS }).toBe(2)
     expect(held[1]).toBe(held[0])
@@ -748,12 +747,12 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     await selectTrigger(page).waitFor({ timeout: TIMEOUT_MS })
     await selectTrigger(page).click()
     await page.getByRole('option', { name: new RegExp(EARLIER) }).click()
-    await page.getByRole('link', { name: `Repris par ${LATER} →` }).waitFor({ timeout: TIMEOUT_MS })
+    await page.getByRole('link', { name: `Resumed by ${LATER} →` }).waitFor({ timeout: TIMEOUT_MS })
     expect(new URL(page.url()).pathname).toBe('/features/expense-reports/machines')
     expect(new URL(page.url()).search).toBe(`?run=${EARLIER}`)
     await selectTrigger(page).click()
-    await page.getByRole('option', { name: /dernier run/ }).click()
-    await selectTrigger(page).filter({ hasText: 'dernier run' }).waitFor({ timeout: TIMEOUT_MS })
+    await page.getByRole('option', { name: /latest run/ }).click()
+    await selectTrigger(page).filter({ hasText: 'latest run' }).waitFor({ timeout: TIMEOUT_MS })
     expect(new URL(page.url()).pathname).toBe('/features/expense-reports/machines')
     expect(new URL(page.url()).search).toBe('')
   }, 60_000)
@@ -784,25 +783,25 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
 
   it('leads back to the home page and its card with the back arrow', async () => {
     const page = await open(FIXTURE, '/features/expense-reports')
-    await page.getByRole('link', { name: '← Fonctionnalités' }).click()
+    await page.getByRole('link', { name: '← Features' }).click()
     await page.getByRole('link', { name: 'expense-reports' }).waitFor({ timeout: TIMEOUT_MS })
     expect(new URL(page.url()).pathname).toBe('/')
   }, 60_000)
 
-  it('says Run introuvable at an unknown run’s URL, and links to the feature’s newest run', async () => {
+  it('says Run not found at an unknown run’s URL, and links to the feature’s newest run', async () => {
     const page = await open(FIXTURE, '/features/expense-reports?run=nope')
-    await page.getByText('Run introuvable').waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('Run not found').waitFor({ timeout: TIMEOUT_MS })
     expect(new URL(page.url()).search).toBe('?run=nope')
     await page.getByRole('link', { name: new RegExp(LATER) }).click()
     await selectTrigger(page).filter({ hasText: LATER }).waitFor({ timeout: TIMEOUT_MS })
     expect(new URL(page.url()).search).toBe('')
   }, 60_000)
 
-  it('says Run introuvable for a feature without runs, and links to the home page', async () => {
+  it('says Run not found for a feature without runs, and links to the home page', async () => {
     const page = await open(FIXTURE, '/features/no-such-feature')
-    await page.getByText('Run introuvable').waitFor({ timeout: TIMEOUT_MS })
+    await page.getByText('Run not found').waitFor({ timeout: TIMEOUT_MS })
     expect(new URL(page.url()).pathname).toBe('/features/no-such-feature')
-    await page.getByRole('link', { name: 'Retour aux fonctionnalités' }).click()
+    await page.getByRole('link', { name: 'Back to features' }).click()
     await page.getByRole('link', { name: 'expense-reports' }).waitFor({ timeout: TIMEOUT_MS })
     expect(new URL(page.url()).pathname).toBe('/')
   }, 60_000)
@@ -919,14 +918,14 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     const card = page.getByRole('link', { name: /implement #1/ })
     await card.getByText(/waiting on Bash · \d+ min/).waitFor({ timeout: TIMEOUT_MS })
     expect(await card.innerText()).not.toContain('→')
-    const badge = card.getByText(/lent · \d+ min \(habituel 5\)/)
-    await hoverUntilTooltip(badge, page.getByText(/médiane 5 min 00 · p90 6 min 52 · 7 tentatives réussies/))
+    const badge = card.getByText(/slow · \d+ min \(usual 5\)/)
+    await hoverUntilTooltip(badge, page.getByText(/median 5 min 00 · p90 6 min 52 · 7 successful attempts/))
 
     await card.click()
     const dialog = page.getByRole('dialog')
     await dialog.getByText('dernière activité', { exact: true }).waitFor({ timeout: TIMEOUT_MS })
     await dialog.getByText(/waiting on Bash · \d+ min/).waitFor({ timeout: TIMEOUT_MS })
-    await dialog.getByText(/lent · \d+ min \(habituel 5\)/).waitFor({ timeout: TIMEOUT_MS })
+    await dialog.getByText(/slow · \d+ min \(usual 5\)/).waitFor({ timeout: TIMEOUT_MS })
   }, 60_000)
   const Deciding = '20261102-160000'
   const card = (page: Page) =>
@@ -1018,7 +1017,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(new URL(page.url()).searchParams.get('decisions')).toBe('feature/spec')
     expect(await panel(page).getByRole('combobox', { name: 'Étape' }).inputValue()).toBe('feature/spec')
     expect(await row(page, 'The EU TEDB database').count()).toBe(0)
-    await panel(page).getByRole('button', { name: 'Effacer les filtres' }).click()
+    await panel(page).getByRole('button', { name: 'Clear filters' }).click()
     await row(page, 'The EU TEDB database').waitFor({ timeout: TIMEOUT_MS })
     expect(new URL(page.url()).searchParams.get('decisions')).toBe('true')
   }, 60_000)
@@ -1040,7 +1039,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     const select = panel(page).getByRole('combobox', { name: 'Étape' })
     await select.waitFor({ timeout: TIMEOUT_MS })
     expect(await select.locator('option:checked').innerText()).toBe('09 · implement (0)')
-    await panel(page).getByRole('button', { name: 'Effacer les filtres' }).click()
+    await panel(page).getByRole('button', { name: 'Clear filters' }).click()
     await row(page, 'The EU TEDB database').waitFor({ timeout: TIMEOUT_MS })
   }, 60_000)
 
@@ -1112,7 +1111,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(await row(page, 'When are fuel card charges billed?').innerText()).toContain('en attente')
     await page.keyboard.press('Escape')
     await panel(page).waitFor({ state: 'detached', timeout: TIMEOUT_MS })
-    await page.getByRole('button', { name: 'Répondre', exact: true }).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('button', { name: 'Answer', exact: true }).click({ timeout: TIMEOUT_MS })
     const billing = page.getByRole('dialog').getByRole('radiogroup', { name: 'When are fuel card charges billed?' })
     await billing.waitFor({ timeout: TIMEOUT_MS })
     expect(await billing.getByRole('radio', { name: 'At the end of each month' }).isChecked()).toBe(true)
@@ -1125,7 +1124,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(await asked.innerText()).toContain('question ouverte')
     expect(await asked.innerText()).not.toContain('Réponse')
     expect(await card(page).getByText('…', { exact: true }).count()).toBe(0)
-    expect(await page.getByText('La trace du run est illisible').count()).toBe(0)
+    expect(await page.getByText('The run’s trace is unreadable').count()).toBe(0)
   }, 60_000)
 
   it('says the run took no decision on a run that took none, with no panel to open', async () => {
@@ -1156,7 +1155,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), value: 'spec', waiting }))
     const { resumes, actions } = recordingResume()
     const page = await openWith({ source: copy, path: '/features/vat-rates', actions })
-    await page.getByRole('button', { name: 'Répondre', exact: true }).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('button', { name: 'Answer', exact: true }).click({ timeout: TIMEOUT_MS })
     return { dialog: page.getByRole('dialog'), resumes }
   }
 
@@ -1166,14 +1165,14 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     await rounding.waitFor({ timeout: TIMEOUT_MS })
     expect(
       await rounding.getByRole('radio').evaluateAll((radios: HTMLInputElement[]) => radios.map((r) => r.value)),
-    ).toEqual(['Half up, per line', 'Half even, per invoice', '#autre-réponse'])
+    ).toEqual(['Half up, per line', 'Half even, per invoice', '#other-answer'])
     expect(await rounding.getByRole('radio', { name: 'Half up, per line' }).isChecked()).toBe(true)
     expect(await dialog.getByText('The accounting team rounds each invoice line.').count()).toBe(1)
   }, 60_000)
 
-  it('confirms every choice once with Tout confirmer', async () => {
+  it('confirms every choice once with Confirm all', async () => {
     const { dialog, resumes } = await answering()
-    await dialog.getByRole('button', { name: 'Tout confirmer' }).click({ timeout: TIMEOUT_MS })
+    await dialog.getByRole('button', { name: 'Confirm all' }).click({ timeout: TIMEOUT_MS })
     await expect
       .poll(() => resumes, { timeout: TIMEOUT_MS })
       .toEqual([{ ticket: undefined, event: { type: 'decisions.confirmed' } }])
@@ -1182,7 +1181,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   it('sends every answer once one decision is changed to another option', async () => {
     const { dialog, resumes } = await answering()
     await dialog.getByText('Half even, per invoice', { exact: true }).click({ timeout: TIMEOUT_MS })
-    await dialog.getByRole('button', { name: 'Envoyer les réponses' }).click()
+    await dialog.getByRole('button', { name: 'Send the answers' }).click()
     await expect
       .poll(() => resumes, { timeout: TIMEOUT_MS })
       .toEqual([
@@ -1196,14 +1195,14 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       ])
   }, 60_000)
 
-  it('sends a free answer typed under Autre réponse', async () => {
+  it('sends a free answer typed under Other answer', async () => {
     const { dialog, resumes } = await answering()
     const reduced = dialog.getByRole('radiogroup', { name: 'Are reduced rates in scope?' })
-    await reduced.getByText('Autre réponse', { exact: true }).click({ timeout: TIMEOUT_MS })
-    const send = dialog.getByRole('button', { name: 'Envoyer les réponses' })
+    await reduced.getByText('Other answer', { exact: true }).click({ timeout: TIMEOUT_MS })
+    const send = dialog.getByRole('button', { name: 'Send the answers' })
     expect(await send.isDisabled()).toBe(true)
     await dialog
-      .getByRole('textbox', { name: 'Autre réponse à Are reduced rates in scope?' })
+      .getByRole('textbox', { name: 'Other answer to Are reduced rates in scope?' })
       .fill('Only the 5.5% rate')
     await send.click()
     await expect
@@ -1222,10 +1221,10 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   it('keeps the field of a free answer open while it starts with the agent’s choice', async () => {
     const { dialog } = await answering()
     const reduced = dialog.getByRole('radiogroup', { name: 'Are reduced rates in scope?' })
-    await reduced.getByText('Autre réponse', { exact: true }).click({ timeout: TIMEOUT_MS })
-    const field = dialog.getByRole('textbox', { name: 'Autre réponse à Are reduced rates in scope?' })
+    await reduced.getByText('Other answer', { exact: true }).click({ timeout: TIMEOUT_MS })
+    const field = dialog.getByRole('textbox', { name: 'Other answer to Are reduced rates in scope?' })
     await field.pressSequentially('Standard rates only, plus 5.5%')
     expect(await field.inputValue()).toBe('Standard rates only, plus 5.5%')
-    expect(await reduced.getByRole('radio', { name: 'Autre réponse' }).isChecked()).toBe(true)
+    expect(await reduced.getByRole('radio', { name: 'Other answer' }).isChecked()).toBe(true)
   }, 60_000)
 })

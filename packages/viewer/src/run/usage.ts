@@ -50,8 +50,6 @@ export function usageLabel(usage: Usage | undefined, format: Format): string {
     .join(' · ')
 }
 
-export function machineUsageLabel(usage: Usage | undefined, { cpuTime, memory }: Format): string {
-  return [cpuTime(usage?.cpuMs), usage?.peakMemoryBytes === undefined ? '' : `peak ${memory(usage.peakMemoryBytes)}`]
-    .filter(Boolean)
-    .join(' · ')
+export function machineUsageLabel(usage: Usage | undefined, { cpuTime, peakMemory }: Format): string {
+  return [cpuTime(usage?.cpuMs), peakMemory(usage?.peakMemoryBytes)].filter(Boolean).join(' · ')
 }

@@ -1,20 +1,21 @@
 import type { LaneTone, TicketStanding } from '@bernard/telemetry/runs/lanes'
+import type { TFunction } from 'i18next'
 
 export const isInLane = (paths: string[], { parallelStep, lane }: { parallelStep: string; lane: string }) =>
   paths.some((p) => p.startsWith(`${parallelStep}.${lane}.`) || p === `${parallelStep}.${lane}`)
 
-const labels = {
-  running: 'en cours',
-  left: 'laissé par le run arrêté',
-  failed: 'en échec, attend un RETRY',
-  blocked: 'bloqué',
+const labelKeys = {
+  running: 'feature.lane.running',
+  left: 'feature.lane.left',
+  failed: 'feature.lane.failed',
+  blocked: 'feature.lane.blocked',
 } as const satisfies Record<Exclude<LaneTone, 'waiting'>, string>
 
-export const laneLabel = (lane: TicketStanding): string => {
+export const laneLabel = (lane: TicketStanding, t: TFunction): string => {
   if (lane.tone === 'waiting') {
-    return lane.waitingOn === 'answers' ? 'question ouverte' : 'attend un humain'
+    return lane.waitingOn === 'answers' ? t('feature.lane.answers') : t('feature.lane.human')
   }
-  return labels[lane.tone]
+  return t(labelKeys[lane.tone])
 }
 
 const chipColors = {

@@ -38,12 +38,12 @@ How the run viewer keeps its texts in English and French, picks the language of 
 - A language the reader never picked is not remembered: the browser's still decides.
 - `I18nProvider locale={language}` of `react-aria-components` wraps the app, so HeroUI's own texts follow.
 - The language is not in the URL.
-- `document.title` comes from `root.title`.
+- `document.title` comes from `root.title`, set in a layout effect so that a page's own title wins: a run's page names its status or its steps in flight, in the page's language.
 
 ## Dates, numbers and units
 
 - No locale is written in the code: `Intl` objects take the page's language.
-- `formatFor(language)` returns, built once per language, the formats of a language: `clock`, `day`, `duration`, `durationOfMs`, `percent`, `money`, `aiCredits`, `tokens`, `cpuTime`, `memory`, `activityLabel`. Units and labels come from `common.units.*` and `common.activity.*`.
+- `formatFor(language)` returns, built once per language, the formats of a language: `clock`, `day`, `duration`, `durationOfMs`, `percent`, `money`, `aiCredits`, `tokens`, `cpuTime`, `memory`, `peakMemory`, `activityLabel`. Units and labels come from `common.units.*` and `common.activity.*`.
 - A component calls `useFormat()`, which renders it again when the language changes.
 - `NONE`, `orNone`, `utcDayOf`, `utcMinuteOf` and `useNow` are the same in every language.
 

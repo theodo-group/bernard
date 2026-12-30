@@ -1,7 +1,9 @@
 import type { StepKind } from '@bernard/contracts/step/step'
 import { Person, Sparkles, Terminal } from '@gravity-ui/icons'
 import { Link, Tooltip } from '@heroui/react'
+import type { TFunction } from 'i18next'
 import { type ComponentType, Fragment, type ReactNode, type SVGProps } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AttemptDot, attemptHref } from '#viewer/src/components/attempt/attempt.tsx'
 import { Peek, type Peeking } from '#viewer/src/components/bernard/peek.tsx'
 import { DecisionsCounter } from '#viewer/src/components/decisions/counter.tsx'
@@ -14,21 +16,35 @@ import { WorkMarkers } from './work-markers.tsx'
 
 type Icon = ComponentType<SVGProps<SVGSVGElement> & { 'aria-label'?: string }>
 
-const KINDS: Record<StepKind, { Icon: Icon; label: string; description: string }> = {
-  ai: { Icon: Sparkles, label: 'IA', description: 'une IA exécute l’étape' },
-  command: { Icon: Terminal, label: 'commande', description: 'une commande ou un script, sans IA' },
-  human: { Icon: Person, label: 'humain', description: 'un humain valide ou mène l’étape' },
-}
+const KINDS = {
+  ai: {
+    Icon: Sparkles,
+    labelKey: 'feature.graph.kinds.ai.label',
+    descriptionKey: 'feature.graph.kinds.ai.description',
+  },
+  command: {
+    Icon: Terminal,
+    labelKey: 'feature.graph.kinds.command.label',
+    descriptionKey: 'feature.graph.kinds.command.description',
+  },
+  human: {
+    Icon: Person,
+    labelKey: 'feature.graph.kinds.human.label',
+    descriptionKey: 'feature.graph.kinds.human.description',
+  },
+} as const satisfies Record<StepKind, { Icon: Icon; labelKey: string; descriptionKey: string }>
 
 function KindIcon({ kind }: { kind: StepKind }) {
-  const { Icon, label, description } = KINDS[kind]
+  const { t } = useTranslation()
+  const { Icon, labelKey, descriptionKey } = KINDS[kind]
+  const label = t(labelKey)
   return (
     <Tooltip delay={150}>
       <Tooltip.Trigger className="pointer-events-auto">
         <Icon aria-label={label} className="size-3.5 text-muted" />
       </Tooltip.Trigger>
       <Tooltip.Content>
-        <span className="font-medium">{label}</span> {description}
+        <span className="font-medium">{label}</span> {t(descriptionKey)}
       </Tooltip.Content>
     </Tooltip>
   )
@@ -69,8 +85,14 @@ function AttemptDots({ attempts }: { attempts: Attempt[] }) {
   ))
 }
 
+function attemptLabel({ name, last, count }: { name: string; last: Attempt; count: number }, t: TFunction) {
+  const fields = { step: name, attempt: last.attempt, status: t(STATUS[last.status].labelKey) }
+  return count > 1 ? t('feature.graph.attempts', { ...fields, count }) : t('feature.graph.attempt', fields)
+}
+
 /** A step of a lane: its attempts with the subagents each launched, and how many decisions it took. */
 export function StepNode({ name, attempts, decisions, current, standing = 'live', kind, detour, work }: StepNodeProps) {
+  const { t } = useTranslation()
   const touched = current || attempts.length > 0 || decisions.length > 0
   const last = attempts.at(-1)
   const look = CURRENT[standing]
@@ -90,7 +112,7 @@ export function StepNode({ name, attempts, decisions, current, standing = 'live'
     >
       {last && (
         <Link
-          aria-label={`${name} : tentative #${last.attempt}, ${STATUS[last.status].label}${attempts.length > 1 ? ` (${attempts.length} tentatives)` : ''}`}
+          aria-label={attemptLabel({ name, last, count: attempts.length }, t)}
           className="absolute inset-0 size-auto rounded-xl focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2"
           href={attemptHref(last)}
         />

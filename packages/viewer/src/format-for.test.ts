@@ -93,12 +93,18 @@ describe('formatting a run for the viewer', () => {
     expect(fr.memory(1_500_000_000)).toBe('1,5 GB')
   })
 
+  it('words a peak of memory as peak in English, pic in French', () => {
+    expect(en.peakMemory(512_000_000)).toBe('peak 512 MB')
+    expect(fr.peakMemory(1_500_000_000)).toBe('pic 1,5 GB')
+  })
+
   it('words nothing for a cost, a token count, credits, CPU time or memory that is absent', () => {
     expect(en.money(undefined)).toBe('')
     expect(en.tokens(undefined)).toBe('')
     expect(en.aiCredits(undefined)).toBe('')
     expect(en.cpuTime(undefined)).toBe('')
     expect(en.memory(undefined)).toBe('')
+    expect(en.peakMemory(undefined)).toBe('')
   })
 })
 

@@ -1,12 +1,13 @@
 import type { Waiting } from '@bernard/contracts/record/snapshot'
 import { Button, Description, Label, Radio, RadioGroup, TextArea, TextField } from '@heroui/react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { resumeRun } from '#viewer/src/api.ts'
 import { Dialog } from '#viewer/src/components/dialog.tsx'
 import { type AnswersWait, answersEvent } from '#viewer/src/run/waits.ts'
 import { Allowance } from './allowance.tsx'
 
-const OTHER = '#autre-réponse'
+const OTHER = '#other-answer'
 
 function DecisionField(props: {
   decision: AnswersWait['decisions'][number]
@@ -16,6 +17,7 @@ function DecisionField(props: {
   const { decision, answer, onChange } = props
   const choices = [decision.choice, ...(decision.options ?? [])]
   const [other, setOther] = useState(false)
+  const { t } = useTranslation()
   const picked = other ? OTHER : answer
   return (
     <div className="flex flex-col gap-2">
@@ -35,13 +37,18 @@ function DecisionField(props: {
               <Radio.Indicator />
             </Radio.Control>
             <Radio.Content>
-              <Label>{choice === OTHER ? 'Autre réponse' : choice}</Label>
+              <Label>{choice === OTHER ? t('actions.answers.other') : choice}</Label>
             </Radio.Content>
           </Radio>
         ))}
       </RadioGroup>
       {other && (
-        <TextField aria-label={`Autre réponse à ${decision.question}`} isRequired onChange={onChange} value={answer}>
+        <TextField
+          aria-label={t('actions.answers.otherOf', { question: decision.question })}
+          isRequired
+          onChange={onChange}
+          value={answer}
+        >
           <TextArea />
         </TextField>
       )}
@@ -58,23 +65,24 @@ function Answers(props: {
   const [answers, setAnswers] = useState<Record<string, string>>(() =>
     Object.fromEntries(props.waiting.decisions.map(({ id, choice }) => [id, choice])),
   )
+  const { t } = useTranslation()
   const complete = props.waiting.decisions.every(({ id }) => (answers[id] ?? '').trim() !== '')
   return (
     <Dialog
       footer={
         <>
           <Button onPress={props.onClose} variant="secondary">
-            Annuler
+            {t('actions.cancel')}
           </Button>
           <Button onPress={() => props.onSend({ type: 'decisions.confirmed' })} variant="secondary">
-            Tout confirmer
+            {t('actions.answers.confirmAll')}
           </Button>
           <Button isDisabled={!complete} onPress={() => props.onSend(answersEvent(props.waiting, answers))}>
-            Envoyer les réponses
+            {t('actions.answers.send')}
           </Button>
         </>
       }
-      heading={`Décisions de ${props.waiting.step}`}
+      heading={t('actions.answers.heading', { step: props.waiting.step })}
       onClose={props.onClose}
       open={props.open}
     >
@@ -97,25 +105,26 @@ function ChangesRequest(props: {
   onSend: (feedback: string) => void
 }) {
   const [feedback, setFeedback] = useState('')
+  const { t } = useTranslation()
   return (
     <Dialog
       footer={
         <>
           <Button onPress={props.onClose} variant="secondary">
-            Annuler
+            {t('actions.cancel')}
           </Button>
           <Button isDisabled={feedback.trim() === ''} onPress={() => props.onSend(feedback)}>
-            Renvoyer avec ce retour
+            {t('actions.changes.send')}
           </Button>
         </>
       }
-      heading={`Demander des changements sur ${props.step}`}
+      heading={t('actions.changes.heading', { step: props.step })}
       onClose={props.onClose}
       open={props.open}
     >
       <TextField isRequired onChange={setFeedback} value={feedback}>
-        <Label>Retour</Label>
-        <Description>L’étape le reçoit à sa prochaine tentative.</Description>
+        <Label>{t('actions.changes.feedback')}</Label>
+        <Description>{t('actions.changes.description')}</Description>
         <TextArea rows={5} />
       </TextField>
     </Dialog>

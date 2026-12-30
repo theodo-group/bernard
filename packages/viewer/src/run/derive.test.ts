@@ -5,6 +5,7 @@ import { laneOf } from '@bernard/telemetry/runs/lanes'
 import { aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { PAST_TRACES } from '@bernard/testing/past-traces'
 import { describe, expect, it } from 'vitest'
+import { i18n } from '#viewer/src/i18n/i18n.ts'
 import { deriveRun, featureGraphs, graphLayout, type RunTrace, supervisorLabel } from './derive.ts'
 import { isInLane, laneLabel } from './lanes.ts'
 import type { TraceEvent } from './trace.ts'
@@ -32,7 +33,7 @@ describe('a ticket blocked by a human', () => {
     expect(view.actors['ticket-02']).toEqual(['BLOCK'])
     const lane = laneOf(view.views['ticket-02'] ?? { state: 'tracking' })
     expect(lane).toEqual({ tone: 'blocked', step: 'BLOCK' })
-    expect(lane && laneLabel(lane)).toBe('bloqué')
+    expect(lane && laneLabel(lane, i18n.getFixedT('en'))).toBe('blocked')
   })
 
   it('shows the reason and the retry command in the waiting lines', () => {

@@ -56,6 +56,16 @@ function buildFormat(language: Language) {
       : t('common.units.hours', { hours: Math.floor(seconds / 3600) })
   }
 
+  const memory = (bytes: number | undefined) => {
+    if (bytes === undefined) {
+      return ''
+    }
+    const megabytes = Math.round(bytes / 1_000_000)
+    return megabytes < 1000
+      ? t('common.units.megabytes', { value: integer.format(megabytes) })
+      : t('common.units.gigabytes', { value: oneDecimal.format(bytes / 1_000_000_000) })
+  }
+
   /** How long from `from` to `to`, or to `now` while it goes on. */
   const duration = ({ from, to }: { from: string | undefined; to: string | undefined }, now: number) =>
     from ? elapsed(secondsBetween(from, to ? new Date(to).getTime() : now)) : ''
@@ -76,15 +86,9 @@ function buildFormat(language: Language) {
       value === undefined ? '' : t('common.units.kiloTokens', { value: integer.format(Math.round(value / 1000)) }),
     cpuTime: (ms: number | undefined) =>
       ms === undefined ? '' : t('common.units.cpuTime', { duration: durationOfMs(ms) }),
-    memory: (bytes: number | undefined) => {
-      if (bytes === undefined) {
-        return ''
-      }
-      const megabytes = Math.round(bytes / 1_000_000)
-      return megabytes < 1000
-        ? t('common.units.megabytes', { value: integer.format(megabytes) })
-        : t('common.units.gigabytes', { value: oneDecimal.format(bytes / 1_000_000_000) })
-    },
+    memory,
+    peakMemory: (bytes: number | undefined) =>
+      bytes === undefined ? '' : t('common.units.peakMemory', { value: memory(bytes) }),
     activityLabel: (attempt: NonNullable<ActorSummary['attempt']>, now: number) => {
       const { waitingOn, lastActivityAt } = attempt
       if (waitingOn) {

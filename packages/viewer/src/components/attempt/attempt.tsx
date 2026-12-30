@@ -1,6 +1,7 @@
 import { Tooltip } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import type { ToOptions } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import type { Subagent } from '#viewer/shared/api.ts'
 import { subagentsQuery } from '#viewer/src/api.ts'
 import { STATUS } from '#viewer/src/components/status.tsx'
@@ -36,12 +37,14 @@ const subagentTone = (subagent: Subagent): Tone =>
 const SYMBOL: Record<Tone, string> = { success: '✓', accent: '…', danger: '✗', default: '', warning: '' }
 
 export function AttemptDot({ attempt }: { attempt: Attempt }) {
+  const { t } = useTranslation()
   const { live } = useRun()
   const running = attempt.status === 'running'
   const now = useNow(running)
   const format = useFormat()
   const machineUsage = machineUsageLabel(attempt.usage, format)
-  const { tone, label } = STATUS[attempt.status]
+  const { tone, labelKey } = STATUS[attempt.status]
+  const label = t(labelKey)
   const failure = attempt.outcome?.failureClass ?? attempt.error?.split('\n')[0]?.slice(0, 80)
   const { data: subagents = [] } = useQuery(
     subagentsQuery({ runId: attempt.run, attempt: attempt.id }, { running, enabled: attempt.kind === 'agent' }),

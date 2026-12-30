@@ -2,7 +2,9 @@ import type { AttemptId } from '@bernard/contracts/ids'
 import { ticketLane } from '@bernard/telemetry/runs/lanes'
 import { toast } from '@heroui/react'
 import { useRouter } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { featureLabel } from '#viewer/shared/labels.ts'
 import { STATUS } from '#viewer/src/components/status.tsx'
 import type { Run } from './current-run.ts'
@@ -10,28 +12,34 @@ import { doneToast } from './done-toast.ts'
 import type { RunEndEvent, StepEndEvent, TicketRef, TraceEvent } from './trace.ts'
 
 /** Where a live run stands, for the tab's title: the step each ticket in flight is at. */
-function runTitle({ view, status, live }: Run): string {
+function runTitle({ view, status, live }: Run, t: TFunction): string {
   const feature = view.feature ? featureLabel(view.feature, view.slug).name : ''
   if (!live) {
-    return `${STATUS[status].symbol} ${STATUS[status].label} · ${feature}`
+    return t('feature.tabTitle.ended', { symbol: STATUS[status].symbol, status: t(STATUS[status].labelKey), feature })
   }
   const inFlight = view.tickets.flatMap((ticket) => {
     const lane = ticketLane(view.views[`ticket-${ticket.id}`], { driven: live })
     return lane ? [`${ticket.id} ${lane.step}`] : []
   })
   const featureStep = view.actors.feature?.[0]?.split('.')[0]
-  return `● ${inFlight.length > 0 ? inFlight.join(', ') : (featureStep ?? 'démarrage')} · ${feature}`
+  const where = inFlight.length > 0 ? inFlight.join(', ') : (featureStep ?? t('feature.tabTitle.starting'))
+  return t('feature.tabTitle.live', { where, feature })
 }
 
 /** The tab says where the run stands, so it can be followed from another tab. */
 export function useDocumentTitle(run: Run): void {
-  const title = `${runTitle(run)} — Factory viewer`
+  const { t, i18n } = useTranslation()
+  const viewer = t('root.title')
+  const title = `${runTitle(run, t)} — ${viewer}`
+  const { language } = i18n
+  // Warning: Root resets the title on a language change, so the page applies its own again then.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the language only re-runs the effect
   useEffect(() => {
     document.title = title
     return () => {
-      document.title = 'Factory viewer'
+      document.title = viewer
     }
-  }, [title])
+  }, [title, viewer, language])
 }
 
 const who = (event: StepEndEvent) => (event.ticket ? `ticket ${event.ticket}` : 'feature')

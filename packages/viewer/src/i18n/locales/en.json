@@ -12,11 +12,39 @@
       "kiloTokens": "{{value}}k tok",
       "cpuTime": "{{duration}} CPU",
       "megabytes": "{{value}} MB",
-      "gigabytes": "{{value}} GB"
+      "gigabytes": "{{value}} GB",
+      "peakMemory": "peak {{value}}"
     },
     "activity": {
       "waiting": "waiting on {{tool}} · {{ago}}",
       "idle": "last activity {{ago}} ago"
+    },
+    "pipeline": "pipeline",
+    "status": {
+      "preparing": "preparing",
+      "running": "running",
+      "passed": "passed",
+      "failed": "failed",
+      "blocked": "blocked",
+      "crashed": "crashed",
+      "done": "delivered",
+      "stalled": "stalled",
+      "interrupted": "interrupted"
+    },
+    "slow": {
+      "badge": "slow · {{elapsed}} min (usual {{usual}})",
+      "baseline_one": "median {{median}} · p90 {{p90}} · {{count}} successful attempt",
+      "baseline_other": "median {{median}} · p90 {{p90}} · {{count}} successful attempts"
+    },
+    "work": {
+      "before": "before",
+      "after": "after",
+      "queued": "queued {{queued}}",
+      "queuedThenRan": "queued {{queued}}, {{running}}",
+      "label": "{{kind}} {{where}}, {{times}}",
+      "ok": "ok",
+      "ko": "ko",
+      "timedOut": "ko, timed out"
     }
   },
   "root": {
@@ -184,6 +212,153 @@
       "heading": "{{feature}} already has a record",
       "body": "Resume it where it stopped, or start from scratch.",
       "resume": "Resume"
+    }
+  },
+  "filters": {
+    "clear": "Clear filters"
+  },
+  "feature": {
+    "notFound": {
+      "title": "Run not found",
+      "newest": "See the latest run of {{feature}}: {{run}}",
+      "back": "Back to features"
+    },
+    "header": {
+      "back": "← Features",
+      "resuming": "resuming · process {{pid}}",
+      "supersededBy": "Resumed by {{run}} →",
+      "stats": {
+        "started": "started",
+        "duration": "duration",
+        "usage": "usage",
+        "peakMemory": "peak memory",
+        "peakBound": "upper bound: attempts rarely peak together",
+        "ticketsDelivered": "tickets delivered"
+      }
+    },
+    "runSelect": {
+      "label": "Run",
+      "latest": "latest run",
+      "resume": "resume"
+    },
+    "tabs": {
+      "label": "Run views",
+      "pipeline": "Pipeline",
+      "attempts": "Attempts",
+      "machines": "Machines"
+    },
+    "pipeline": {
+      "title": "Pipeline",
+      "stalled": "The run stopped without delivering the feature",
+      "failed": "The run failed",
+      "noWork": "The tickets step found no work to do.",
+      "ticketsLater": "Tickets show once the tickets step has passed.",
+      "unreadable": "The run’s trace is unreadable",
+      "waiting": "Waiting for the run to start…",
+      "preparing": "Bernard gets the tools ready: the pipeline shows as soon as the run starts."
+    },
+    "resumes": {
+      "title": "Resumes",
+      "description": "The run picked up where the previous ones stopped.",
+      "started": "started {{day}}"
+    },
+    "environments": {
+      "title": "Environments",
+      "description": "What the runner last did to them in this run.",
+      "none": "No environment.",
+      "failed": "{{action}} failed",
+      "at": "{{action}} at {{time}}",
+      "atWithError": "{{action}} at {{time}}: {{error}}"
+    },
+    "machines": {
+      "title": "XState machine",
+      "active": "Active state: {{paths}}",
+      "notStarted": "Actor not started yet.",
+      "actor": "Actor",
+      "unavailable": "Machines unavailable: this run predates their trace, <code>machines.json</code>.",
+      "snapshot": {
+        "title": "Raw snapshot",
+        "description": "The actor’s last state, as <code>bernard run</code> writes it.",
+        "none": "No snapshot for this actor: only its active states, in the trace, are known."
+      },
+      "definition": "The machine’s XState definition"
+    },
+    "graph": {
+      "done": "DONE",
+      "kinds": {
+        "ai": {
+          "label": "AI",
+          "description": "an AI runs the step"
+        },
+        "command": {
+          "label": "command",
+          "description": "a command or a script, with no AI"
+        },
+        "human": {
+          "label": "human",
+          "description": "a human approves or leads the step"
+        }
+      },
+      "attempt": "{{step}}: attempt #{{attempt}}, {{status}}",
+      "attempts_one": "{{step}}: attempt #{{attempt}}, {{status}} ({{count}} attempt)",
+      "attempts_other": "{{step}}: attempt #{{attempt}}, {{status}} ({{count}} attempts)",
+      "dependsOn": "depends on {{tickets}}",
+      "sessions_one": "{{count}} session",
+      "sessions_other": "{{count}} sessions",
+      "detours": "detours",
+      "untaken_one": "+{{count}} not taken",
+      "untaken_other": "+{{count}} not taken",
+      "waitsFor": "waits for {{tickets}}",
+      "queued": "queued",
+      "where": "{{step}}: {{label}}",
+      "downstream": "downstream, once the tickets are done"
+    },
+    "lane": {
+      "running": "running",
+      "left": "left by the stopped run",
+      "failed": "failing, waits for a RETRY",
+      "blocked": "blocked",
+      "answers": "open question",
+      "human": "waits for a human"
+    },
+    "tabTitle": {
+      "ended": "{{symbol}} {{status}} · {{feature}}",
+      "live": "● {{where}} · {{feature}}",
+      "starting": "starting"
+    }
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "resume": "Resume",
+    "stop": "Stop",
+    "approve": "Approve",
+    "requestChanges": "Request changes",
+    "merged": "Mark as merged",
+    "retry": "Retry",
+    "retryFrom": "Retry from…",
+    "retryFromLabel": "Retry from a step",
+    "answer": "Answer",
+    "starting": "Starting…",
+    "driven": "A process drives the feature: the actions come back when it stops.",
+    "inbox": "A process drives the feature: the gate’s answer goes to it, the other actions come back when it stops.",
+    "resuming": "A process resumes the feature: the page moves to its run as soon as it starts.",
+    "allow": {
+      "button": "Allow and retry",
+      "heading": "Allow {{step}} to write outside its scope",
+      "body": "These files are put back in the ticket’s working copy, then the step starts again with this right:"
+    },
+    "answers": {
+      "heading": "Decisions of {{step}}",
+      "other": "Other answer",
+      "otherOf": "Other answer to {{question}}",
+      "confirmAll": "Confirm all",
+      "send": "Send the answers"
+    },
+    "changes": {
+      "heading": "Request changes on {{step}}",
+      "feedback": "Feedback",
+      "description": "The step receives it at its next attempt.",
+      "send": "Send back with this feedback"
     }
   }
 }

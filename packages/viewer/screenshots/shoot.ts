@@ -28,7 +28,7 @@ export const SHOT_LAUNCH: Launch = {
 
 const EARLIER_RUN = '20261103-141000'
 // Warning: the page draws a trace as it reads it, so a shot waits for the run before it and for its last line, not for the first step.
-const WHOLE_RUN = ['Reprises', 'ticket-02: human-review']
+const WHOLE_RUN = ['Resumes', 'ticket-02: human-review']
 
 export const docShots = ({ run, feature }: { run: string; feature: string }): Shot[] => [
   { name: 'home', route: '/', ready: ['expense-reports'] },
@@ -64,7 +64,7 @@ export const docShots = ({ run, feature }: { run: string; feature: string }): Sh
   {
     name: 'earlier',
     route: `/features/${feature}?run=${EARLIER_RUN}`,
-    ready: ['Le run s’est arrêté sans livrer la feature'],
+    ready: ['The run stopped without delivering the feature'],
   },
   {
     name: 'project',

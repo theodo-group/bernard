@@ -1,5 +1,6 @@
 import { Button } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { actionsQuery, resumeRun, snapshotsQuery } from '#viewer/src/api.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { useAct } from '#viewer/src/run/launch.tsx'
@@ -11,6 +12,7 @@ export function ResumeAction() {
   const { data: snapshots = {} } = useQuery(snapshotsQuery(id, live))
   const feature = view.feature
   const { act, pending } = useAct(feature)
+  const { t } = useTranslation()
   if (
     pipelines === undefined ||
     feature === undefined ||
@@ -34,7 +36,7 @@ export function ResumeAction() {
         }
         size="sm"
       >
-        Reprendre
+        {t('actions.resume')}
       </Button>
     </div>
   )
