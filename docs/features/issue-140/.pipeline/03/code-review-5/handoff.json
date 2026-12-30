@@ -1,0 +1,128 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 40,
+      "reviewed": 40
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 40,
+      "reviewed": 40
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 40,
+      "reviewed": 38
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/i18n/i18n.test.ts",
+      "line": 50,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises a step's last attempt worded 'in either language'. The single-attempt key `feature.graph.attempt` is asserted only in English, and only the plural `feature.graph.attempts` is asserted in French. A French `attempt` text that dropped `{{status}}` would leave this test green.",
+      "fix": "Add `expect(fr('feature.graph.attempt', { ...fields, status: 'passé' })).toBe('implement : tentative #2, passé')`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/src/run/notify.ts",
+      "line": 35,
+      "rule": null,
+      "finding": "Two modules now write `document.title`, and the page's title survives a language switch only because `useDocumentTitle` knows that Root's layout effect overwrites it, hence the extra `language` dependency and its biome-ignore. The ordering between the two modules is information leakage (Ousterhout, ch. 5). Concretely: a second page that sets its own title with a plain `useEffect(..., [title])`, as this hook did before the change, shows `Factory viewer` after a language switch whenever its title string does not change with the language (e.g. `● 01 implement · payroll-export`).",
+      "fix": "Make one module own `document.title`. For example, Root renders `pageTitle ?? t('root.title')` from a small context that `useDocumentTitle` sets. Then neither the language dependency nor the two Warning comments are needed.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/run/work.test.ts",
+      "line": 12,
+      "rule": null,
+      "finding": "In this file `t` is the timestamp builder (`t(second)`, line 15), while the new `en.t` / `fr.t` fields are i18next translate functions. Two unrelated meanings now share one name in the same file, and `t` conventionally means translate in the viewer.",
+      "fix": "Rename the timestamp helper `const t = (second: number) => …` to `at`, and keep `t` for the translate function.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/run/work.ts",
+      "line": 93,
+      "rule": null,
+      "finding": "`WorkWhen` now holds the formats and the translate function as well as `now`, so it is how to word a piece of work, not when. A reader of `workLabel(work, when)` expects a time, not the wording context.",
+      "fix": "Rename the interface to `WorkWording` (and the `when` parameter of `workLabel` to `wording`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/feature-page.int.test.ts",
+      "line": 383,
+      "rule": null,
+      "finding": "`expect(text.indexOf('detours')).toBeLessThan(text.indexOf('ready-for-review--ci-fix'))` cannot fail when the label is missing. If the lane renders no `detours` label, or renders the French `détours` (en.json and fr.json differ only by the accent), `indexOf` returns -1 and -1 is less than any index, so the test stays green. The test claims to check the English label's place, and that check proves nothing.",
+      "fix": "Assert the label is there before comparing positions, e.g. `expect(text).toContain('detours')`, or compare the lines as the onChanges test does at line 452: `expect(text.split('\\n')).toEqual([...])`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "major",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 431,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "Acceptance criterion 1 of ticket 03 requires the stop, resume and wait dialogs in English with `en` and in French with `fr`, tested in a browser. 'the language of the run’s actions' covers Stop, the gate's buttons, the request-changes dialog, Retry and the answers dialog. No test, in this file or in feature-page.int.test.ts, renders Resume in French (`Reprendre`). No test renders the allow dialog (`actions.allow.*`) in either language, and none renders `Retry from…` in French. The suite claims coverage for actions it never shows.",
+      "fix": "Add one `it.each` over `fr-CA` and `en` that opens the interrupted head (`withInterruptedHead`-style fixture) and waits for `Reprendre` / `Resume`. Add another that serves a retry wait whose actions include `allow` and checks the allow dialog's heading, body and buttons in each language. Add `Relancer depuis…` / `Retry from…` to the Retry case through a wait with `retrySteps`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 498,
+      "rule": null,
+      "finding": "The title says 'on a ticket waiting on a retry', but the scenario serves `waits: { feature: Retry }` with the feature step `spec`: the feature actor waits, and no ticket does. If Retry on a ticket's lane rendered untranslated, this test would stay green while its title claims that case.",
+      "fix": "Either retitle it 'shows Retry to a $locale browser on the feature’s wait on a retry', or serve the wait on a ticket actor (`waits: { 'ticket-01': { on: 'retry', step: 'implement', error: 'tests red' } }`).",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 26,
+      "rule": null,
+      "finding": "`hoverUntilTooltip` (lines 25-39) and `icons` (lines 206-210) are copied word for word from `feature-page.int.test.ts` (lines 79-93 and 278-282). If HeroUI changes its tooltip delay or the step title's markup, whoever fixes the flaky or failing hover in one file leaves the other copy still broken.",
+      "fix": "Move `hoverUntilTooltip` and `icons` into `packages/viewer/test/helpers.ts` beside `newPage`, and import them from both test files.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 413,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "`expect(route.startsWith(url)).toBe(true)` is always true: `route` is `page.url()` read after `page.goto(`${url}${path}`)`, so it starts with `url` by construction. Line 412 already proves the route survives.",
+      "fix": "Drop the assertion.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 253,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title names the header, the tabs and the graph. The test also asserts the run select's `latest run` (line 270) and the document title of an ended run (line 271), so a failure there is not where the title points.",
+      "fix": "Move the document-title assertion into its own `it.each` ('words the title of an ended run in $locale'), next to the live-run title test at line 389.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 2,
+    "minor": 2,
+    "nit": 6
+  }
+}
