@@ -90,9 +90,9 @@ export const COMMANDS = {
   },
   'optimise digest': {
     synopsis: ['bernard optimise digest [-C <project>]'],
-    summary: 'digest the records of the features merged since the last one',
+    summary: 'digest the records of the features that ended and are not yet analysed',
     description:
-      'Replay the records of the features merged and not yet analysed into one bounded digest of what went wrong: the causes across features, each with its key, failed attempts by the reviewer, category and rule of their blocking and major findings, the others by failure class, crashes, steps out of failures and change requests, the most costly first, each dated by its last occurrence and with samples of its errors, findings and feedback: an excerpt, and the record that holds it whole. It also follows up the causes the optimise.json of the analysed features left changed or unproven: resolved, recurred, pending or expired. Written as the handoff of result.json in $BERNARD_HANDOFF_DIR, or printed without it. A feature whose folder holds optimise.json, one still in flight and the features of the optimise pipeline are left out.',
+      'Replay the records of the features that ended and are not yet analysed into one bounded digest of what went wrong: the causes across features, each with its key, failed attempts by the reviewer, category and rule of their blocking and major findings, the others by failure class, crashes, steps out of failures and change requests, the most costly first, each dated by its last occurrence and with samples of its errors, findings and feedback: an excerpt, and the record that holds it whole. It also follows up the causes the optimise.json of the analysed features left changed or unproven: resolved, recurred, pending or expired. Written as the handoff of result.json in $BERNARD_HANDOFF_DIR, or printed without it. A feature whose folder holds optimise.json, one still in flight and the features of the optimise pipeline are left out.',
     options: ['cwd'],
   },
   'optimise scope': {

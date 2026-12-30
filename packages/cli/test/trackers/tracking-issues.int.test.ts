@@ -93,7 +93,7 @@ function memoryRunner({ events = [], held }: { events?: string[]; held?: string 
     features: async () => [],
     all: async () => [],
     readAttempt: async (_owner, { step }) => (step === 'tickets' || step.endsWith('report') ? '{}' : ''),
-    copyOf: () => undefined,
+    copyOf: async () => undefined,
     clear: done,
     close: done,
     settled: done,
@@ -176,7 +176,7 @@ function traceOf(scratch: ScratchProject): Record<string, unknown>[] {
 
 const logged = (log: ReturnType<typeof vi.fn>) => log.mock.calls.map((call) => String(call[0]))
 
-describe('a run that creates the issues of its tickets', { timeout: 60_000 }, () => {
+describe('a run that creates the issues of its tickets', () => {
   it('creates an issue per ticket and links them before the tickets start, and the tickets follow their issue in their requests', async () => {
     const events: string[] = []
     const { runner, recordsPort, requests, records } = memoryRunner({ events })

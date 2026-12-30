@@ -18,7 +18,7 @@ const PIPELINES = `export default { pipelines: {
 } }
 `
 
-describe('a run on Google Vertex AI', { timeout: 120_000 }, () => {
+describe('a run on Google Vertex AI', () => {
   it('gives the step sessions the Vertex settings set, and none of the token and API key also set', async ({
     onTestFinished,
   }) => {

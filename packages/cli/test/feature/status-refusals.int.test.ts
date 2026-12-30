@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { recordLog } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
@@ -40,6 +41,32 @@ describe.concurrent('a feature whose status cannot be read', () => {
     await expect(refused).rejects.toBeInstanceOf(ReplayError)
     await expect(refused).rejects.toThrow(
       `its line 1 already holds the result of implement #1: a resume that had not read line 1 ran the step again. Remove line 1 of ${log} on origin/bernard/records, push, then \`bernard resume invoices\` carries the run on`,
+    )
+  })
+
+  it.each([
+    { given: 'with a remote', detach: () => {}, save: 'commit, rebase on the remote and push' },
+    {
+      given: 'with no remote',
+      detach: (dir: string) => git(dir, 'remote', 'remove', 'origin'),
+      save: 'commit',
+    },
+  ])('names the clone of this machine when the line to remove is only there, $given', async ({ detach, save }) => {
+    const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
+    const log = recordLog('docs/features', { feature: id.FEATURE, ticket: id.FIRST_TICKET })
+    const [first = '', ...rest] = (recordFile(cwd, log) ?? '').split('\n')
+    const crash = { kind: 'crash', step: 'implement', attempt: 1, error: 'the run stopped while the step ran' }
+    commitRecordsOnRemote(cwd, { files: { [log]: `${first}\n` }, message: 'the lines pushed so far' })
+    const clone = join(cwd, 'tmp/factory/records', id.FEATURE)
+    git(cwd, 'clone', '-q', '-b', 'bernard/records', git(cwd, 'remote', 'get-url', 'origin'), clone)
+    writeFileSync(join(clone, log), `${[first, JSON.stringify(crash), ...rest].join('\n')}\n`)
+    git(clone, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qam', 'lines not pushed')
+    detach(clone)
+    detach(cwd)
+
+    const refused = featureStatus({ cwd, feature: id.FEATURE, createRecordReads: branchRecordReads, env: {} })
+    await expect(refused).rejects.toThrow(
+      `Remove line 1 of ${log} in ${clone}, ${save}, then \`bernard resume invoices\` carries the run on`,
     )
   })
 

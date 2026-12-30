@@ -19,7 +19,7 @@ let databases = 0
 
 beforeAll(async () => {
   replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } })
-}, 120_000)
+})
 
 afterAll(async () => {
   await replSet.stop()
@@ -90,7 +90,7 @@ const firstStepRead = ({ first, project, read }: { first: FirstStep; project: Cl
       ? readFileSync(join(read, 'build-01.json'), 'utf8')
       : undefined
 
-describe.concurrent('the tickets handoff a ticket’s first step reads', { timeout: 120_000 }, () => {
+describe.concurrent('the tickets handoff a ticket’s first step reads', () => {
   it.for(
     (['agent', 'command'] as const).flatMap((first) =>
       (['per-feature', 'per-ticket'] as const).flatMap((pullRequests) =>
@@ -142,9 +142,9 @@ async function stoppedWhileBuilding(context: TestContext) {
   project.claude.handOff('tickets', TICKETS_HANDOFF)
   project.claude.hang('build', '01')
   const run = project.start(['run', 'invoices', '--foreground'])
-  await run.until(() => project.claude.started('build', '01') === 1, {
+  await run.reached(() => project.claude.started('build', '01') === 1, {
     what: 'the session of build 01',
-    timeout: 60_000,
+    signals: project.signals,
   })
   await project.crash(run)
   project.claude.release('build', '01')
@@ -153,7 +153,7 @@ async function stoppedWhileBuilding(context: TestContext) {
 
 const copyIn = (project: CliProject) => join(project.cwd, WORKTREE, COPY)
 
-describe.concurrent('the tickets handoff a ticket’s step is given', { timeout: 120_000 }, () => {
+describe.concurrent('the tickets handoff a ticket’s step is given', () => {
   it('is copied again into the ticket’s working copy by `bernard resume`', async (context) => {
     const project = await stoppedWhileBuilding(context)
     rmSync(copyIn(project))
@@ -225,9 +225,9 @@ describe.concurrent('the tickets handoff a ticket’s step is given', { timeout:
     project.claude.handOff('tickets', TICKETS_HANDOFF)
     project.claude.hang('build', '01')
     const run = project.start(['run', 'invoices', '--foreground'])
-    await run.until(() => project.claude.started('build', '01') === 1, {
+    await run.reached(() => project.claude.started('build', '01') === 1, {
       what: 'the session of build 01',
-      timeout: 60_000,
+      signals: project.signals,
     })
     changeRecords(project, (clone) => {
       const log = join(clone, FEATURE_LOG)
@@ -251,7 +251,7 @@ describe.concurrent('the tickets handoff a ticket’s step is given', { timeout:
   })
 })
 
-describe.concurrent('the code branch of a ticket that read its tickets handoff', { timeout: 120_000 }, () => {
+describe.concurrent('the code branch of a ticket that read its tickets handoff', () => {
   it.for(['per-feature', 'per-ticket'] as const)(
     'holds no .pipeline path once pushed, %s',
     async (pullRequests, context) => {

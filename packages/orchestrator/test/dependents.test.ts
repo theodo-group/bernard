@@ -3,8 +3,9 @@ import { TicketId } from '@bernard/contracts/ids'
 import { fakeRunner, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { idle, snapshotWhen } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { createActor, waitFor } from 'xstate'
+import { createActor } from 'xstate'
 import { createFeatureMachine } from '#orchestrator/feature/feature.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'
 import { at, start, TWO_TICKETS, ticketAt } from './helpers.ts'
@@ -148,7 +149,7 @@ describe('the branch a ticket starts from', () => {
     await ticketAt(actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
     expect(baseOf(calls, id.SECOND_TICKET)).toEqual(new Set(['feat/invoices']))
     actor.send({ type: 'ticket', ticket: id.SECOND_TICKET, event: { type: 'pr.merged' } })
-    const done = await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    const done = await snapshotWhen(actor, (s) => s.status === 'done')
     expect(done.context.done).toEqual(['01', '02'])
   })
 
@@ -176,7 +177,7 @@ describe('the branch a ticket starts from', () => {
   it('starts the dependent of a ticket that ends on report from the feature branch, with its report', async () => {
     const { runner, calls } = fakeRunner(tickets(['01', []], ['02', ['01']]))
     const actor = start(aPipeline(noMerge), runner)
-    const done = await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    const done = await snapshotWhen(actor, (s) => s.status === 'done')
     expect(done.context.done).toEqual(['01', '02'])
     expect(
       calls
@@ -191,7 +192,7 @@ describe('the branch a ticket starts from', () => {
   it('starts a ticket with two dependencies that end on report once both are done, with no error', async () => {
     const { runner, calls } = fakeRunner(tickets(['01', []], ['02', []], ['03', ['01', '02']]))
     const actor = start(aPipeline(noMerge), runner)
-    const done = await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    const done = await snapshotWhen(actor, (s) => s.status === 'done')
     expect(done.context).toMatchObject({ started: ['01', '02', '03'], done: ['01', '02', '03'] })
     expect(done.context.error).toBeUndefined()
     const firstOfThird = calls.findIndex((call) => call.ticket === '03')
@@ -206,7 +207,7 @@ describe('the branch a ticket starts from', () => {
   it('gives a ticket with two dependencies that end on report the report of each, from the feature branch', async () => {
     const { runner, calls } = fakeRunner(tickets(['01', []], ['02', []], ['03', ['01', '02']]))
     const actor = start(aPipeline(noMerge), runner)
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await snapshotWhen(actor, (s) => s.status === 'done')
     const implement = calls.find((call) => call.ticket === id.THIRD_TICKET && call.step === 'implement')
     expect(implement?.baseBranch).toBe('feat/invoices')
     expect(implement?.reports).toEqual([
@@ -260,10 +261,10 @@ describe('tickets that end on merge', () => {
 
   it('gives a ticket that merges itself the feature branch to land on, and its feature tracker key', async () => {
     const { actor, calls } = run({ plan: [{ slug: 'pay-invoices' }], ...graphed(['01', 'storage', []]) })
-    await waitFor(actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+    await snapshotWhen(actor, (s) => s.context.done.includes(id.FIRST_TICKET))
     expect(actor.getSnapshot().status).not.toBe('done')
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
-    await waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+    await snapshotWhen(actor, (s) => s.status === 'done')
     const [prepare] = calls.filter((call) => call.step === 'merge--prepare')
     expect(prepare).toMatchObject({
       featureBranch: 'feat/invoices-pay-invoices',
@@ -284,7 +285,7 @@ describe('tickets that end on merge', () => {
     const actor = createActor(createFeatureMachine(perTicket, { runner }), {
       input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline: perTicket },
     }).start()
-    await waitFor(actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+    await snapshotWhen(actor, (s) => s.context.done.includes(id.FIRST_TICKET))
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
     await ticketAt(actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
     expect(calls.find((call) => call.step === 'merge--prepare')).toMatchObject({
@@ -299,9 +300,9 @@ describe('tickets that end on merge', () => {
       plan: [{ slug: 'pay-invoices' }],
       ...graphed(['01', 'storage', []], ['02', 'api', ['01']]),
     })
-    await waitFor(actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+    await snapshotWhen(actor, (s) => s.context.done.includes(id.FIRST_TICKET))
     // The landing has not run: the dependent waits for the feature's branch to hold the ticket's commits.
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await idle()
     expect(calls.some((call) => call.ticket === '02')).toBe(false)
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
     await ticketAt(actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
@@ -316,14 +317,15 @@ describe('tickets that end on merge', () => {
       plan: [{ slug: 'pay-invoices' }],
       ...graphed(['01', 'storage', []], ['02', 'storage', []], ['03', 'storage', ['01', '02']]),
     })
-    await waitFor(actor, (s) => s.context.done.includes(id.FIRST_TICKET) && s.context.done.includes(id.SECOND_TICKET), {
-      timeout: 2000,
-    })
+    await snapshotWhen(
+      actor,
+      (s) => s.context.done.includes(id.FIRST_TICKET) && s.context.done.includes(id.SECOND_TICKET),
+    )
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await idle()
     expect(calls.some((call) => call.ticket === third)).toBe(false)
     actor.send({ type: 'ticket.landed', ticket: id.SECOND_TICKET })
-    await waitFor(actor, (s) => s.context.done.includes(third), { timeout: 2000 })
+    await snapshotWhen(actor, (s) => s.context.done.includes(third))
     expect(actor.getSnapshot().context.error).toBeUndefined()
     expect(baseOf(calls, third)).toEqual(new Set(['feat/invoices-pay-invoices']))
   })
@@ -352,7 +354,7 @@ describe('tickets that end on merge', () => {
     })
     await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     actor.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } })
-    await waitFor(actor, (s) => s.context.done.includes(id.SECOND_TICKET), { timeout: 2000 })
+    await snapshotWhen(actor, (s) => s.context.done.includes(id.SECOND_TICKET))
     expect(actor.getSnapshot().context.error).toBeUndefined()
     expect(baseOf(calls, id.SECOND_TICKET)).toEqual(new Set(['feat/invoices-pay-invoices']))
   })
@@ -362,7 +364,7 @@ describe('tickets that end on merge', () => {
       plan: [{ slug: 'pay-invoices' }],
       ...graphed(['01', 'storage', []], ['02', 'api', []], ['03', 'api', ['01', '02']]),
     })
-    await waitFor(actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+    await snapshotWhen(actor, (s) => s.context.done.includes(id.FIRST_TICKET))
     actor.send({ type: 'ticket.landed', ticket: id.FIRST_TICKET })
     await ticketAt(actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
     actor.send({ type: 'ticket', ticket: id.SECOND_TICKET, event: { type: 'gate.approved' } })

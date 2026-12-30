@@ -20,7 +20,7 @@ const CONFIG = {
 `,
 }
 
-describe.runIf(process.platform === 'linux')('the machine usage bernard run records', { timeout: 180_000 }, () => {
+describe.runIf(process.platform === 'linux')('the machine usage bernard run records', () => {
   it('holds the same machine usage in an attempt’s record line as on its step.end', async ({ onTestFinished }) => {
     const project = cliProject(CONFIG, onTestFinished)
 

@@ -24,6 +24,8 @@ The slug is the current branch name with every `/` replaced by `-`, or the short
 
 Done when you have stated the scope and the slug.
 
+A review that stops before its reviewers, on a scope, checks or files it cannot review, still hands off: `reviewers` and `findings` empty, every count 0, and `bundle` only when you built one.
+
 ## 2. Checks
 
 The reviewers leave to the checks what a tool proves, so the checks must be green first. Run:

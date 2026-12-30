@@ -9,7 +9,8 @@ import { fakeRecords, fakeRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { describe, expect, it, vi } from 'vitest'
+import { untilInMemory } from '@bernard/testing/waits'
+import { describe, expect, it } from 'vitest'
 import type { SentEvent } from '#cli/session/pulse.ts'
 import type { Inbox } from './inbox.ts'
 import { type Drain, drainInbox } from './inbox-drain.ts'
@@ -35,9 +36,7 @@ async function atItsGate() {
     append: fakeRecords().append,
   })
   run.actor.start()
-  await vi.waitFor(() => {
-    expect(stepWaitingOn(featureView(id.FEATURE, run.actor.getSnapshot()), approval)).toBe(humanReview)
-  })
+  await untilInMemory(() => stepWaitingOn(featureView(id.FEATURE, run.actor.getSnapshot()), approval) === humanReview)
   return run
 }
 
@@ -62,9 +61,7 @@ async function parkedAtImplement() {
     append: fakeRecords().append,
   })
   run.actor.start()
-  await vi.waitFor(() => {
-    expect(stepWaitingOn(featureView(id.FEATURE, run.actor.getSnapshot()), retry)).toBe('implement')
-  })
+  await untilInMemory(() => stepWaitingOn(featureView(id.FEATURE, run.actor.getSnapshot()), retry) === 'implement')
   return run
 }
 
@@ -88,9 +85,9 @@ async function atItsUpstreamGate() {
     append: fakeRecords().append,
   })
   run.actor.start()
-  await vi.waitFor(() => {
-    expect(stepWaitingOn(featureView(id.FEATURE, run.actor.getSnapshot()), { event: approval.event })).toBe('spec')
-  })
+  await untilInMemory(
+    () => stepWaitingOn(featureView(id.FEATURE, run.actor.getSnapshot()), { event: approval.event }) === 'spec',
+  )
   return run
 }
 

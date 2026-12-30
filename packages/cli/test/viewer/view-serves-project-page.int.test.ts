@@ -73,7 +73,7 @@ async function serve(
   return served
 }
 
-describe('bernard view serving the project page from the records branch', { timeout: 120_000 }, () => {
+describe('bernard view serving the project page from the records branch', () => {
   it('answers the features the records hold, and the config, on /api/project', async (context) => {
     const project = cliProject(CONFIG, context.onTestFinished)
     project.claude.answerTickets({ id: '01' })

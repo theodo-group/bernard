@@ -114,6 +114,7 @@ interface BaseRequest {
    * sets `handoffDir`, where, in the working copy, it copied the `handoff.json` of that step's last passed attempt.
    */
   reports?: DependencyReport[]
+  ticketStepHandoffs?: string[]
 }
 
 export interface DependencyReport {

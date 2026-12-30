@@ -1,15 +1,17 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { heard } from '@bernard/testing/waits'
 import { quote } from '#cli/runners/shell.ts'
 import { Tmux } from '#cli-test/helpers/machine/tmux.ts'
 import { bin } from '#cli-test/helpers/projects/bin-fixtures.ts'
+import { changesIn } from './changes.ts'
 
 export interface Terminal {
   screen: () => string
-  until: (text: string, { timeout }?: { timeout?: number }) => Promise<void>
+  until: (text: string) => Promise<void>
   type: (line: string) => void
-  exited: ({ timeout }?: { timeout?: number }) => Promise<number>
+  exited: () => Promise<number>
   close: () => void
 }
 
@@ -27,36 +29,35 @@ export function atTerminal({ cwd, env }: { cwd: string; env: Record<string, stri
     '200',
     '-y',
     '50',
-    `${command}; echo $? > ${quote(exit)}; sleep 600`,
+    `${command}; echo $? > ${quote(exit)}; sleep 3600`,
   )
   const screen = () => tmux.capturePane()
-  const exitCode = () => {
-    const written = existsSync(exit) ? readFileSync(exit, 'utf8').trim() : ''
-    return written === '' ? undefined : Number(written)
-  }
-  const poll = async <Value>(found: () => Value | undefined, { what, timeout }: { what: string; timeout: number }) => {
-    const deadline = Date.now() + timeout
-    for (;;) {
-      const value = found()
-      if (value !== undefined) {
-        return value
-      }
-      if (Date.now() > deadline) {
-        throw new Error(`bernard ${args.join(' ')} did not reach ${what} within ${timeout} ms:\n${screen()}`)
-      }
-      await new Promise((resolve) => setTimeout(resolve, 100))
-    }
-  }
+  tmux.exec('pipe-pane', '-t', 'bernard', `cat > ${quote(join(dir, 'printed'))}`)
+  const reached = (done: () => boolean, what: string) =>
+    heard(done, {
+      what: () => `bernard ${args.join(' ')} to reach ${what}:\n${screen()}`,
+      subscribe: changesIn(dir),
+    })
+  const code = () => (existsSync(exit) ? readFileSync(exit, 'utf8').trim() : '')
   return {
     screen,
-    until: async (text, { timeout = 30_000 } = {}) => {
-      await poll(() => (screen().includes(text) ? true : undefined), { what: text, timeout })
-    },
+    until: (text) =>
+      reached(() => {
+        const ended = code() !== ''
+        const shown = screen().includes(text)
+        if (!shown && ended) {
+          throw new Error(`bernard ${args.join(' ')} ended before ${text}:\n${screen()}`)
+        }
+        return shown
+      }, text),
     type: (line) => {
       tmux.exec('send-keys', '-t', 'bernard', '-l', line)
       tmux.exec('send-keys', '-t', 'bernard', 'Enter')
     },
-    exited: ({ timeout = 120_000 } = {}) => poll(exitCode, { what: 'its end', timeout }),
+    exited: async () => {
+      await reached(() => code() !== '', 'its end')
+      return Number(code())
+    },
     close: () => tmux.close(),
   }
 }

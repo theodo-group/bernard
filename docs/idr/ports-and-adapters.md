@@ -66,6 +66,7 @@ How the factory reaches the tools that differ from one project or machine to ano
 - `parseJson` parses a text against its schema, and its error names the source and the field.
 - A line that may not parse, of a trace or a session log, is skipped or kept as text.
 - No schema checks the tracker adapters' API answers or a harness's settings file, read field by field, nor the answers of the viewer's API, which its page takes as typed.
+- An issue key, id or name that a tracker's answer lacks is an error naming the field and the call, never the text `undefined`.
 
 ## Where it lives
 

@@ -111,7 +111,7 @@ function leftBySkills({ onTestFinished }: Pick<TestContext, 'onTestFinished'>): 
   return project
 }
 
-describe('a feature the previous version left unfinished, its agent steps running skills', { timeout: 120_000 }, () => {
+describe('a feature the previous version left unfinished, its agent steps running skills', () => {
   it('shows in the status, and exits 0', async ({ onTestFinished }) => {
     const project = leftBySkills({ onTestFinished })
 
@@ -172,7 +172,7 @@ async function waitingOnPlan({ onTestFinished }: Pick<TestContext, 'onTestFinish
   return project
 }
 
-describe('a feature whose step waits on its decisions', { timeout: 120_000 }, () => {
+describe('a feature whose step waits on its decisions', () => {
   it('keeps every choice on a resume with no answer, and goes on without running the step again', async ({
     onTestFinished,
   }) => {

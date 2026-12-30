@@ -45,7 +45,7 @@ let databases = 0
 beforeAll(async () => {
   replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } })
   client = await new MongoClient(replSet.getUri()).connect()
-}, 120_000)
+})
 
 afterAll(async () => {
   await client.close()

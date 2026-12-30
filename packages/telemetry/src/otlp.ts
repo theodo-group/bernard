@@ -2,6 +2,7 @@
 // into spans, and the exporter they go through.
 import { type EnvSpec, readEnv } from '@bernard/contracts/env'
 import type { Tracer } from '@opentelemetry/api'
+import type { SpanExporter } from '@opentelemetry/sdk-trace'
 import { exportOpenSpans } from './span-export.ts'
 import type { SpanBuilder } from './spans/spans.ts'
 import type { RunWriter } from './telemetry.ts'
@@ -54,7 +55,11 @@ export function withSpans(
 /** The OTLP/HTTP exporter, and the tracer that feeds it. The SDK is loaded here, not before a run has an endpoint. */
 export async function otlpTracer(
   url: string,
-  { env, version }: { env: Record<string, string | undefined>; version: string },
+  {
+    env,
+    version,
+    refused,
+  }: { env: Record<string, string | undefined>; version: string; refused: (error: unknown) => void },
 ): Promise<{ tracer: Tracer; shutdown: () => Promise<void> }> {
   const [
     { OTLPTraceExporter },
@@ -67,7 +72,7 @@ export async function otlpTracer(
     import('@opentelemetry/resources'),
     import('@opentelemetry/semantic-conventions'),
   ])
-  const exporter = new OTLPTraceExporter({ url })
+  const exporter = reportingRefusals(new OTLPTraceExporter({ url }), refused)
   const provider = new TracerProvider({
     resource: resourceFromAttributes({
       [ATTR_SERVICE_NAME]: readEnv(OTEL_ENV, env).serviceName || 'bernard',
@@ -76,4 +81,19 @@ export async function otlpTracer(
     spanProcessors: [exportOpenSpans(exporter, new BatchSpanProcessor({ exporter }))],
   })
   return { tracer: provider.getTracer('bernard', version), shutdown: () => provider.shutdown() }
+}
+
+// Warning: the batch processor hands a refused export to OpenTelemetry's error handler, which drops it in silence.
+function reportingRefusals(exporter: SpanExporter, refused: (error: unknown) => void): SpanExporter {
+  return {
+    export: (spans, done) =>
+      exporter.export(spans, (result) => {
+        if (result.error !== undefined) {
+          refused(result.error)
+        }
+        done(result)
+      }),
+    forceFlush: async () => exporter.forceFlush?.(),
+    shutdown: () => exporter.shutdown(),
+  }
 }

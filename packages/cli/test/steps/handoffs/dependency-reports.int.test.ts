@@ -68,9 +68,9 @@ async function stoppedWhileBuildingTheDependent(read: string, context: TestConte
   const project = reportingProject(read, context)
   project.claude.hang('build', '02')
   const run = project.start(['run', 'invoices', '--foreground'])
-  await run.until(() => project.claude.started('build', '02') === 1, {
+  await run.reached(() => project.claude.started('build', '02') === 1, {
     what: 'the session of build 02',
-    timeout: 60_000,
+    signals: project.signals,
   })
   await project.crash(run)
   return project
@@ -78,7 +78,7 @@ async function stoppedWhileBuildingTheDependent(read: string, context: TestConte
 
 const copyIn = (project: CliProject) => join(project.cwd, WORKTREE, REPORT_DIR, 'handoff.json')
 
-describe.concurrent('the reports a ticket’s step reads', { timeout: 120_000 }, () => {
+describe.concurrent('the reports a ticket’s step reads', () => {
   it('are the handoffs of the report steps of the tickets it depends on, placed in its working copy', async (context) => {
     const read = readFolder(context)
     const project = reportingProject(read, context)
@@ -100,7 +100,10 @@ describe.concurrent('the reports a ticket’s step reads', { timeout: 120_000 },
     rmSync(copyIn(project))
 
     const resumed = project.start(['resume', 'invoices', '--foreground'])
-    await resumed.until(() => existsSync(copyIn(project)), { what: 'the copy of the report of 01', timeout: 60_000 })
+    await resumed.reached(() => existsSync(copyIn(project)), {
+      what: 'the copy of the report of 01',
+      signals: project.signals,
+    })
 
     expect(readJson(copyIn(project))).toEqual(SPIKE_REPORT)
     await project.crash(resumed)

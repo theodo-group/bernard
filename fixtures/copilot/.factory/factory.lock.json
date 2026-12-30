@@ -6,7 +6,7 @@
     ".github/agents/review-quality.agent.md": "23f65b88d4b801a1acabebce570a608bebd1e650627bf87cd1b4ecfa17d984dd",
     ".github/agents/review-security-bugs.agent.md": "581a3f2e6b54abfb494396a35f7f5a2b36399010d1cb916a38ad6edc31a5d38a",
     ".github/agents/review-tests.agent.md": "45bc64e2d50d3c9f63a97eb3c66552ac621d1b529f6ad263b541e2b7d3966b2a",
-    ".github/skills/code-review/SKILL.md": "8bee625c664d39c035bec3868b021f8f2b2a095d0057b78bb4c0f98b04964be7",
+    ".github/skills/code-review/SKILL.md": "127d7d409c37f5e7c28ab8ec423e11a0dfd3f6e6d1092ee391507f66ba3d489c",
     ".github/skills/plan/SKILL.md": "d926e5c79696e155e849ee78b2b3ed1f48ea1dd8ee45176e2e1847bf916ca355"
   },
   "defaultDelivery": "a5a25b15550ac5621c4bd8d4b060b78c4b33afdc44d55b3ede6a36478c252b06"

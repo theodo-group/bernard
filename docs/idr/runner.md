@@ -37,7 +37,7 @@ Where the orchestrator and each step run, what keeps them running, how a resumed
 
 | Runner | `RunHost` keeps the run as |
 |---|---|
-| `local`, `supervisor: 'none'` | a detached process under a `node -e` wrapper, by the same `bernard` (ADR-0068) |
+| `local`, `supervisor: 'none'`, or `'tmux'` on a machine without it | a detached process under a `node -e` wrapper, by the same `bernard` (ADR-0068) |
 | `local`, `supervisor: 'tmux'` | the `tmux` session `run-<feature>`, on the checkout's `bernard-run-<cksum>` server |
 | `coder` | that `tmux` session in the feature's workspace, with its `.factory/` `bernard`, whatever the supervisor |
 
@@ -45,6 +45,7 @@ Where the orchestrator and each step run, what keeps them running, how a resumed
 - The run's pid and exit code are written beside its progress log, as the `bernard` that started it may be gone.
 - A start waits 60 s at most for the run to take the feature's [lock](records-and-resume.md#the-lock), and shows the log of a run that ended at once.
 - A second start is refused while the lock is held, or while the run session's process lives.
+- With `supervisor: 'none'`, a second start is also refused while the wrapper lives with no exit code written. The run counts as ended, with code 1, only once the process and the wrapper are both dead without one. A pid counts only for a process that started before its file was written.
 - The forwarded variables win over the host's own. A `tmux` session gets them through a file only its owner reads, removed once read.
 - On Coder, a call of the run host to the workspace gives up after 60 s, but the follow of `attach`, and names `coder restart <workspace> --yes`.
 
@@ -81,7 +82,8 @@ A resumed run reads the folder of a step the record leaves [without a result](re
 
 ## When tmux is missing
 
-- A run session that needs it is refused. `--foreground` starts none.
+- On `local`, the run session is then a detached process, as with `supervisor: 'none'`. Each command looks for `tmux` again, so once it is installed, `attach` does not follow a run started without it.
+- On `coder`, the run session is refused. `--foreground` starts none.
 - A `local` run that reaches its steps without it runs them attached, with a warning. At a terminal, it first [offers to install it](../overlay/runner.md#keep-a-step-alive-when-the-run-stops).
 - A Coder workspace without it runs its steps attached, with one warning per workspace and run (ADR-0057).
 

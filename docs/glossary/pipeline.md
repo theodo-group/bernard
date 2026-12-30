@@ -57,7 +57,7 @@ The core's segment `optimise`: its `digest` command step, and its `optimise` age
 _Avoid_: optimiser, retrospective, self-improvement
 
 **Digest**:
-What `bernard optimise digest` computes from the records of the features ended and not yet analysed: the causes across features, ranked, the most repeated first, each dated by its last occurrence and with a few samples of its evidence: an excerpt of the error, finding or feedback behind it, and the record that holds it whole; the follow-ups of the causes past runs acted on; and the usage profile of the steps, over the features whose records hold a model. It is the handoff of the `digest` step, bounded, and the `optimise` step reads it from the record.
+What `bernard optimise digest` computes from the records of the features that ended and are not yet analysed: the causes across features, ranked, the most repeated first, each dated by its last occurrence and with a few samples of its evidence: an excerpt of the error, finding or feedback behind it, and the record that holds it whole; the follow-ups of the causes past runs acted on; and the usage profile of the steps, over the features whose records hold a model. It is the handoff of the `digest` step, bounded, and the `optimise` step reads it from the record.
 _Avoid_: report, summary, retro
 
 **Cause**:

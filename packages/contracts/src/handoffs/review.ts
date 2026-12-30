@@ -25,20 +25,3 @@ export const ReviewFindingSchema = z.strictObject({
   automatable: z.string().min(1).optional(),
 })
 export type ReviewFinding = z.infer<typeof ReviewFindingSchema>
-
-export const ReviewerReportSchema = z
-  .strictObject({
-    schemaVersion: z.literal(1),
-    reviewer: z.string().min(1),
-    coverage: z.strictObject({
-      files: z.int().min(0),
-      reviewed: z.int().min(0),
-      note: z.string().min(1).optional(),
-    }),
-    findings: z.array(ReviewFindingSchema),
-  })
-  .refine((r) => r.coverage.reviewed >= r.coverage.files || r.coverage.note !== undefined, {
-    message: 'a reviewer that did not cover every file must say why in coverage.note',
-    path: ['coverage', 'note'],
-  })
-export type ReviewerReport = z.infer<typeof ReviewerReportSchema>

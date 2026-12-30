@@ -823,7 +823,7 @@
         "!packages/cli/src/runners/runner.test.ts",
         "!packages/cli/src/runners/step-run.ts",
         "!packages/cli/src/runners/supervised-attempt.ts",
-        "!packages/cli/src/runners/record-copies/tickets-handoff.ts",
+        "!packages/cli/src/runners/handoffs/tickets-handoff.ts",
         "!packages/cli/src/runners/tracked.ts",
         "!packages/cli/src/secrets.ts",
         "!packages/cli/src/session/append-record.ts",
@@ -875,7 +875,7 @@
         "!packages/cli/test/steps/command-step.int.test.ts",
         "!packages/cli/test/steps/skill-step.int.test.ts",
         "!packages/cli/test/steps/supervised-steps.int.test.ts",
-        "!packages/cli/test/steps/tickets-handoff.int.test.ts",
+        "!packages/cli/test/steps/handoffs/tickets-handoff.int.test.ts",
         "!packages/cli/test/telemetry/machine-usage.int.test.ts",
         "!packages/cli/test/telemetry/otel.int.test.ts",
         "!packages/cli/test/trackers/github-tracker.int.test.ts",
@@ -1034,6 +1034,10 @@
     {
       "includes": ["packages/**/*.test.ts", "packages/**/*.test.tsx", "packages/*/test/**"],
       "plugins": ["./scripts/biome/temp-folder.grit"]
+    },
+    {
+      "includes": ["packages/**/*.test.ts", "packages/**/*.test.tsx", "packages/*/test/**", "packages/testing/src/**"],
+      "plugins": ["./scripts/biome/sleep.grit", "./scripts/biome/time-limit.grit"]
     },
     {
       "includes": ["packages/contracts/src/core/**", "!**/*.test.ts"],

@@ -3,8 +3,9 @@ import { TicketId } from '@bernard/contracts/ids'
 import { fakeRunner } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline, GATED_STEPS, MERGED_DELIVERY } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { snapshotWhen } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { createActor, waitFor } from 'xstate'
+import { createActor } from 'xstate'
 import type { DeliveredTicket } from '#orchestrator/ticket/ticket-ref.ts'
 import { Delivery, type DeliveryContext } from './delivery.ts'
 import { createFeatureMachine, ticketActorId } from './feature.ts'
@@ -238,7 +239,7 @@ describe('the context of a feature that delivers', () => {
       input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline: upstream },
     }).start()
 
-    const { context } = await waitFor(actor, (s) => ticketActorId(first) in s.children, { timeout: 2000 })
+    const { context } = await snapshotWhen(actor, (s) => ticketActorId(first) in s.children)
 
     expect(context.started).toEqual([first])
     expect(nonPlainPaths(context)).toEqual([])

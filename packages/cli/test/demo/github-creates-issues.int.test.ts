@@ -3,6 +3,7 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { listening } from '#cli-test/helpers/fakes/demo-stubs.ts'
 
 const PORT = 7292
 const GAP_PORT = 7293
@@ -51,28 +52,10 @@ async function start(port: number, file: string) {
       GITHUB_STUB_PORT: String(port),
       GITHUB_STUB_STATE: file,
     },
-    stdio: 'ignore',
+    stdio: ['ignore', 'pipe', 'pipe'],
   })
   stubs.push(child)
-  let exited = false
-  child.once('exit', () => {
-    exited = true
-  })
-  for (let attempt = 0; attempt < 50; attempt++) {
-    if (
-      await state(port).then(
-        () => true,
-        () => false,
-      )
-    ) {
-      return
-    }
-    if (exited) {
-      throw new Error('the GitHub stub exited before it answered')
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100))
-  }
-  throw new Error('the GitHub stub did not start')
+  await listening(child)
 }
 
 beforeAll(async () => {
@@ -228,7 +211,7 @@ describe('the GitHub stub of the demo', () => {
 
   it('exits with 2 when GH_TOKEN is unset', async () => {
     // biome-ignore lint/style/noProcessEnv: the stub runs on the machine's PATH
-    const child = spawn('node', [SCRIPT], { env: { PATH: process.env.PATH }, stdio: 'ignore' })
+    const child = spawn('node', [SCRIPT], { env: { PATH: process.env.PATH }, stdio: ['ignore', 'pipe', 'pipe'] })
 
     const code = await new Promise((resolve) => child.on('exit', resolve))
 
@@ -241,7 +224,7 @@ describe('the GitHub stub of the demo', () => {
     const child = spawn('node', [SCRIPT], {
       // biome-ignore lint/style/noProcessEnv: the stub runs on the machine's PATH
       env: { PATH: process.env.PATH, GH_TOKEN: TOKEN, GITHUB_STUB_PORT: String(BROKEN_PORT), GITHUB_STUB_STATE: file },
-      stdio: 'ignore',
+      stdio: ['ignore', 'pipe', 'pipe'],
     })
 
     const code = await new Promise((resolve) => child.on('exit', resolve))

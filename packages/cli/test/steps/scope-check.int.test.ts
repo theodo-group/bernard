@@ -53,7 +53,7 @@ exec /usr/bin/git "$@"
   return { refusing, diffs: () => readFileSync(served, 'utf8').split('\n').filter(Boolean).length }
 }
 
-describe('the write scope check as a step of its own', { timeout: 120_000 }, () => {
+describe('the write scope check as a step of its own', () => {
   it('recovers from two failures of git with the one session', async ({ onTestFinished }) => {
     const project = cliProject(CONFIG, onTestFinished)
     const { diffs } = refusingGit(project, 2)

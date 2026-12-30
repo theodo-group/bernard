@@ -100,6 +100,7 @@ ${input === undefined ? '' : `\n${featureInput(input)}\n`}
 - \`answers\`, when present, holds a human's answer to each decision your previous attempt logged: apply it.
 - \`ticketsHandoffDir\`, when present, holds \`handoff.json\`, the handoff of the \`tickets\` step that created the ticket: read it there, and write nothing in it.
 - \`reports\`, when present, lists the tickets this one depends on that ended on a report, each with its last \`step\`: read the \`handoff.json\` of each \`handoffDir\`, and write nothing in it.
+- \`ticketStepHandoffs\`, when present, lists the handoff files of the feature's tickets, one per attempt of their steps, as \`<ticket>/<step>-<attempt>/handoff.json\`, each ticket's in the order they ran: read them there, and write nothing in them. One that does not exist is missing from the records.
 ${options.harness === undefined ? '' : `\n${options.harness}\n`}
 ${options.answer} It has two keys. \`outcome\` is what the orchestrator branches on:
 - \`result\`: \`passed\` when the step did its job. \`failed\` when your own job needs another try, such as checks you ran that stay red: ${failureClassInstruction(options.request.failureClasses ?? [])} Set \`error\` to what is wrong, in words the next step can act on. \`blocked\` when another try is useless until something outside the step changes, an access, the environment, an input: say what in \`error\`.

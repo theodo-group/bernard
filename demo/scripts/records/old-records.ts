@@ -1,8 +1,8 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { setTimeout as sleep } from 'node:timers/promises'
 import { fakeClaude } from '../../../packages/cli/test/helpers/fakes/claude.ts'
+import { listening } from '../../../packages/cli/test/helpers/fakes/demo-stubs.ts'
 import { scratchProject } from '../../../packages/cli/test/helpers/projects/scratch-project.ts'
 import { commitRecordsOnRemote } from '../../../packages/cli/test/helpers/records/records-on-remote.ts'
 import { PAST_TRACES } from '../../../packages/testing/src/past-traces.ts'
@@ -156,7 +156,7 @@ if (!refusal.includes('whose agent steps ran skills')) {
 
 const view = spawn(process.execPath, [bin, 'view', '--port', port, '-C', project.cwd], {
   env,
-  stdio: ['ignore', 'ignore', 'inherit'],
+  stdio: ['ignore', 'pipe', 'inherit'],
 })
 const stop = (code: number) => {
   view.kill('SIGTERM')
@@ -168,14 +168,12 @@ process.on('SIGTERM', () => stop(0))
 
 const url = `http://127.0.0.1:${port}`
 async function features(): Promise<{ feature: string; state: string; past?: object }[]> {
-  for (let tries = 0; tries < 60; tries++) {
-    const response = await fetch(`${url}/api/project?reading=demo`).catch(() => undefined)
-    if (response?.ok) {
-      return (await response.json()).features
-    }
-    await sleep(500)
+  await listening(view)
+  const response = await fetch(`${url}/api/project?reading=demo`)
+  if (!response.ok) {
+    throw new Error(`GET /api/project: ${response.status} ${await response.text()}`)
   }
-  throw new Error(`bernard view did not answer on ${url}`)
+  return (await response.json()).features
 }
 
 try {

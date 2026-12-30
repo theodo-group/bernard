@@ -1,10 +1,26 @@
-import { appendFileSync } from 'node:fs'
+import { EventEmitter } from 'node:events'
+import { appendFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { AttemptId } from '@bernard/contracts/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { heard } from '@bernard/testing/waits'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonlTelemetry } from '#telemetry/jsonl.ts'
+
+const stats = new EventEmitter<{ size: [number] }>()
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>()
+  return {
+    ...actual,
+    stat: async (...args: Parameters<typeof actual.stat>) => {
+      const stat = await actual.stat(...args)
+      stats.emit('size', Number(stat.size))
+      return stat
+    },
+  }
+})
 
 const IDENTITY = aRunIdentity()
 
@@ -32,6 +48,23 @@ async function take(
   return taken
 }
 
+/** Warning: waits for the second look at the file as it is now: the first only precedes its read, which has ended by the second. */
+function readToTheEnd(file: string) {
+  const { size } = statSync(file)
+  let looks = 0
+  return heard(() => looks >= 2, {
+    what: () => `the follower to read the ${size} bytes of ${file}, looked at ${looks} times at that size`,
+    subscribe: (changed) => {
+      const look = (seen: number) => {
+        looks += seen === size ? 1 : 0
+        changed()
+      }
+      stats.on('size', look)
+      return () => stats.off('size', look)
+    },
+  })
+}
+
 describe('following a run as it is written', () => {
   it('streams the lines of a trace from the first, then each one appended, until the viewer stops', async () => {
     const telemetry = jsonlTelemetry(dir)
@@ -43,7 +76,7 @@ describe('following a run as it is written', () => {
       abort,
     })
     appendFileSync(join(dir, run.run, 'events.jsonl'), 'two\nthr')
-    await new Promise((resolve) => setTimeout(resolve, 900))
+    await readToTheEnd(join(dir, run.run, 'events.jsonl'))
     appendFileSync(join(dir, run.run, 'events.jsonl'), 'ee\n')
 
     expect(await following).toEqual(['one', 'two', 'three'])
@@ -61,7 +94,7 @@ describe('following a run as it is written', () => {
     const line = Buffer.from('déjà vu\n')
     // `é` is two bytes: the first read ends after its first one.
     appendFileSync(join(dir, run.run, 'events.jsonl'), line.subarray(0, 2))
-    await new Promise((resolve) => setTimeout(resolve, 900))
+    await readToTheEnd(join(dir, run.run, 'events.jsonl'))
     appendFileSync(join(dir, run.run, 'events.jsonl'), line.subarray(2))
 
     expect(await following).toEqual(['start', 'déjà vu'])

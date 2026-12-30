@@ -107,9 +107,7 @@ async function viewerOn(
   return { resume, checks: () => checks }
 }
 
-describe('the viewer checking an answer against the records, when the newest run is a launch that ended empty', {
-  timeout: 120_000,
-}, () => {
+describe('the viewer checking an answer against the records, when the newest run is a launch that ended empty', () => {
   it('takes the retry and the allowance the records wait for, and refuses an approval, naming what fits', async (context) => {
     const project = await stalledOnARetry(context)
     emptyLaunchAfter(join(project.cwd, 'tmp/factory/runs'))

@@ -1,16 +1,11 @@
-import { type ChildProcess, spawn } from 'node:child_process'
-import { rmSync } from 'node:fs'
-import { createServer } from 'node:http'
-import { join } from 'node:path'
 import { readEnv } from '@bernard/contracts/env'
 import type { Tracker } from '@bernard/contracts/tracker'
-import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { GITHUB_TRACKER_ENV } from '#cli/adapters/github/env.ts'
 import { createGithubTracker } from '#cli/adapters/github/tracker.ts'
 import { ConfigError } from '#cli/config.ts'
+import { startDemoStub } from '#cli-test/helpers/fakes/demo-stubs.ts'
 
-const SCRIPT = join(import.meta.dirname, '../../../../demo/scripts/stubs/github-stub.mjs')
 const TOKEN = 'secret'
 const STARTED_FIELDS = { Status: 'Dev team', 'Team progress': 'In progress' }
 
@@ -25,8 +20,7 @@ const github = (vars: Record<string, string>, options: Partial<Parameters<typeof
   createGithubTracker(readEnv(GITHUB_TRACKER_ENV, vars), { statuses: {}, ...options })
 
 describe('the GitHub tracker on the stub', () => {
-  let stub: ChildProcess
-  let dir: string
+  let stub: Awaited<ReturnType<typeof startDemoStub>> | undefined
   let base = ''
   const RepoEnv = { GITHUB_TRACKER_REPO: 'acme/app', GITHUB_TRACKER_PROJECT: 'acme/1', GH_TOKEN: TOKEN }
 
@@ -36,40 +30,10 @@ describe('the GitHub tracker on the stub', () => {
     github({ ...RepoEnv, GITHUB_API_URL: base }, options)
 
   beforeAll(async () => {
-    const probe = createServer()
-    await new Promise<void>((resolve) => probe.listen(0, '127.0.0.1', resolve))
-    const address = probe.address()
-    const port = typeof address === 'object' && address !== null ? address.port : 0
-    await new Promise((resolve) => probe.close(resolve))
-    dir = tempFolder('github-tracker-')
-    base = `http://127.0.0.1:${port}`
-    stub = spawn('node', [SCRIPT], {
-      env: {
-        // biome-ignore lint/style/noProcessEnv: the stub runs on the machine's PATH
-        PATH: process.env.PATH,
-        GH_TOKEN: TOKEN,
-        GITHUB_STUB_PORT: String(port),
-        GITHUB_STUB_STATE: join(dir, 'issues.json'),
-      },
-      stdio: 'ignore',
-    })
-    for (let attempt = 0; attempt < 50; attempt++) {
-      if (
-        await state().then(
-          () => true,
-          () => false,
-        )
-      ) {
-        return
-      }
-      await new Promise((resolve) => setTimeout(resolve, 100))
-    }
-    throw new Error('the GitHub stub did not start')
+    stub = await startDemoStub({ name: 'github', env: { GH_TOKEN: TOKEN } })
+    base = stub.url
   })
-  afterAll(() => {
-    stub.kill()
-    rmSync(dir, { recursive: true, force: true })
-  })
+  afterAll(() => stub?.stop())
 
   it('reads the title and the body of an issue', async () => {
     const seeded = (await state()).issues.find(({ number }) => number === 1)

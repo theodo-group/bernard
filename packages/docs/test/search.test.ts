@@ -1,12 +1,15 @@
 import { join } from 'node:path'
 import { createMarkdownRenderer } from 'vitepress'
 import { describe, expect, it } from 'vitest'
+import config from '../.vitepress/config.ts'
 import { indexedTerm, searchedHtml } from '../.vitepress/search.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..')
 const label = () => '0045 · Named pipelines'
 
-const render = async (text: string) => (await createMarkdownRenderer(repo)).render(text)
+// WARNING: VitePress keeps the first renderer it creates and ignores the options of the next ones, and the files of a worker share it: each file creates it with the site's config.
+const render = async (text: string) =>
+  (await createMarkdownRenderer(repo, config.markdown, config.base)).render(text, { relativePath: 'docs/page.md' })
 
 describe('what the search indexes of a page', () => {
   it('is only the number and the title of an ADR', async () => {

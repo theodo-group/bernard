@@ -90,7 +90,7 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 - `packages/contracts/src/pipeline/pipeline.ts`, `graph.ts` and `upstream-problems.ts`: the default ticket graph, the `per-ticket` refusal and the step ids shared across graphs.
 - `packages/contracts/src/pipeline/core-pipelines.ts`: the `ticket-report` segment and the `maintenance` graphs.
 - `packages/orchestrator/src/feature/feature.ts` and `delivery.ts`: when a dependent and the downstream start, and the reports a dependent gets.
-- `packages/cli/src/runners/record-copies/dependency-reports.ts`: the copy of each report into the dependent's working copy.
+- `packages/cli/src/runners/handoffs/dependency-reports.ts`: the copy of each report into the dependent's working copy.
 - `packages/contracts/src/pipeline/default-segments.ts` and `core/prompts/prepare.ts`: the core's segments, and the prompt they share.
 - `packages/cli/src/delivery/merge.ts`, `ready-for-review.ts` and `green-checks.ts`: the two commands.
 - `packages/cli/src/session/drive.ts`, `session.ts` and `trap-signals.ts`: when a run that ends undone parks its working copies.

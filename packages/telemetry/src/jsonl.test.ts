@@ -1,32 +1,17 @@
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import fs from 'node:fs/promises'
+import { syncBuiltinESMExports } from 'node:module'
 import { join } from 'node:path'
+import timers from 'node:timers/promises'
 import { AttemptId } from '@bernard/contracts/ids'
 import { aRunIdentity } from '@bernard/testing/run-identity'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { waiting } from '@bernard/testing/waits'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonlTelemetry } from './jsonl.ts'
 
-const afterStat = vi.hoisted((): { once: (() => void) | undefined } => ({ once: undefined }))
-
-vi.mock('node:fs/promises', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:fs/promises')>()
-  return {
-    ...actual,
-    stat: async (...args: Parameters<typeof actual.stat>) => {
-      const stats = await actual.stat(...args)
-      const rewrite = afterStat.once
-      afterStat.once = undefined
-      rewrite?.()
-      return stats
-    },
-  }
-})
-
-vi.mock('node:timers/promises', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:timers/promises')>()
-  const setTimeout: typeof actual.setTimeout = (...[, value, options]) => actual.setImmediate(value, options)
-  return { ...actual, setTimeout }
-})
+const { stat } = fs
+const afterStat: { once: (() => void) | undefined } = { once: undefined }
 
 const IDENTITY = aRunIdentity()
 
@@ -36,9 +21,21 @@ let dir: string
 
 beforeEach(() => {
   dir = tempFolder('bernard-telemetry-')
+  // WARNING: the files of a worker share their modules, so `vi.mock` misses a jsonl.ts that an earlier file loaded, and stays for the later ones: Node's own exports are replaced instead.
+  vi.spyOn(fs, 'stat').mockImplementation(async (...args: Parameters<typeof stat>) => {
+    const stats = await stat(...args)
+    const rewrite = afterStat.once
+    afterStat.once = undefined
+    rewrite?.()
+    return stats
+  })
+  vi.spyOn(timers, 'setTimeout').mockImplementation((...[, value, options]) => timers.setImmediate(value, options))
+  syncBuiltinESMExports()
 })
 
 afterEach(() => {
+  vi.restoreAllMocks()
+  syncBuiltinESMExports()
   vi.useRealTimers()
   afterStat.once = undefined
 })
@@ -215,19 +212,22 @@ describe('the JSON lines telemetry of a run', () => {
       writeFileSync(trace, '{"n":1}\n')
     }
     const aborter = new AbortController()
-    const lost = setTimeout(() => aborter.abort(), 1_500)
-    const lines = telemetry.follow(writer.run, { stream: { kind: 'trace' }, signal: aborter.signal })
     const read: string[] = []
-    for await (const line of lines ?? []) {
-      read.push(line)
-      if (read.length === 1) {
-        writeFileSync(trace, '{"n":1}\n{"n":2}\n{"n":3}\n')
-      }
-      if (read.length === 3) {
-        aborter.abort()
-      }
-    }
-    clearTimeout(lost)
+    await waiting(
+      () => `the third line of the trace, having read ${read}`,
+      async (stopped) => {
+        const signal = AbortSignal.any([aborter.signal, stopped])
+        for await (const line of telemetry.follow(writer.run, { stream: { kind: 'trace' }, signal }) ?? []) {
+          read.push(line)
+          if (read.length === 1) {
+            writeFileSync(trace, '{"n":1}\n{"n":2}\n{"n":3}\n')
+          }
+          if (read.length === 3) {
+            aborter.abort()
+          }
+        }
+      },
+    )
 
     expect(read).toEqual(['{"n":1}', '{"n":2}', '{"n":3}'])
   })

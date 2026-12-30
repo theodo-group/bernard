@@ -57,6 +57,7 @@ const BaseRequest = {
   handoffDir: z.string().optional(),
   ticketsHandoffDir: z.string().optional(),
   reports: z.array(DependencyReportSchema).optional(),
+  ticketStepHandoffs: z.array(z.string()).optional(),
   exhausted: z.literal(true).optional(),
 }
 

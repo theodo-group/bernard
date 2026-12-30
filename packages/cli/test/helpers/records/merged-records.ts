@@ -11,8 +11,7 @@ import { startFeature } from '@bernard/orchestrator/record/record'
 import type { HumanEvent } from '@bernard/orchestrator/status/answer'
 import type { Session, StepOutcome, StepRequest, StepRun } from '@bernard/orchestrator/step/step'
 import { aLinearUpstream } from '@bernard/testing/feature'
-import { expect, vi } from 'vitest'
-import { waitFor } from 'xstate'
+import { snapshotWhen, untilInMemory } from '@bernard/testing/waits'
 import { type ScratchProject, scratchProject } from '#cli-test/helpers/projects/scratch-project.ts'
 import { commitRecordsOnRemote } from './records-on-remote.ts'
 
@@ -289,14 +288,14 @@ export async function recordsOf(feature: FeatureName, script: Script): Promise<M
       .split('\n')
       .filter((line) => line.includes('"step":"validate"')).length
   if (script.changes !== undefined) {
-    await vi.waitFor(() => expect(reviews(FIRST)).toBe(1), { timeout: 5000 })
+    await untilInMemory(() => reviews(FIRST) === 1)
     await run.settled()
     await run.send({
       type: 'ticket',
       ticket: FIRST,
       event: { type: 'gate.changesRequested', feedback: script.changes },
     })
-    await vi.waitFor(() => expect(reviews(FIRST)).toBe(2), { timeout: 5000 })
+    await untilInMemory(() => reviews(FIRST) === 2)
     await run.settled()
     await run.send({ type: 'ticket', ticket: FIRST, event: { type: 'pr.merged' } })
   }
@@ -305,19 +304,19 @@ export async function recordsOf(feature: FeatureName, script: Script): Promise<M
       .split('\n')
       .filter((line) => line.includes('"kind":"result"') && line.includes('"step":"implement"')).length
   for (const [index, event] of (script.settles ?? []).entries()) {
-    await vi.waitFor(() => expect(implemented()).toBe(index + 1), { timeout: 5000 })
+    await untilInMemory(() => implemented() === index + 1)
     await run.settled()
     await run.send({ type: 'ticket', ticket: FIRST, event })
   }
   if (script.retryAfter !== undefined) {
-    await vi.waitFor(() => expect(implemented()).toBe(script.retryAfter), { timeout: 5000 })
+    await untilInMemory(() => implemented() === script.retryAfter)
     await run.settled()
     await run.send({ type: 'ticket', ticket: FIRST, event: { type: 'retry' } })
   }
   if (hangs + blockedResults === 0) {
-    await waitFor(run.actor, (s) => s.status === 'done', { timeout: 5000 })
+    await snapshotWhen(run.actor, (s) => s.status === 'done')
   } else {
-    await vi.waitFor(() => expect(hung + returnedBlocked).toBe(hangs + blockedResults), { timeout: 5000 })
+    await untilInMemory(() => hung + returnedBlocked === hangs + blockedResults)
   }
   await run.settled()
   run.actor.stop()
