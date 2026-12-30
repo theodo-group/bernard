@@ -1,0 +1,38 @@
+packages/viewer/src/run/attempt/input-attempts.test.ts
+  s_789b1ae3c187fe::t_677f97d48a3e65 1-197,211-213,224-226
+  s_789b1ae3c187fe::t_9c3779fcda2ca2 198-210,214-223
+packages/viewer/src/run/attempt/lane.ts
+  s_789b1ae3c187fe::t_677f97d48a3e65 1-30
+packages/viewer/src/components/attempt/drawers.tsx
+  s_789b1ae3c187fe::t_677f97d48a3e65 11,47,83,87-90,94,229,239
+  s_789b1ae3c187fe::t_246418eeda02f3 240
+packages/viewer/src/run/derive.test.ts
+  s_789b1ae3c187fe::t_9c3779fcda2ca2 108-116
+docs/observability.md
+  s_789b1ae3c187fe::t_677f97d48a3e65 31
+  s_789b1ae3c187fe::t_f0d528055207ec 32-34
+packages/viewer/src/components/attempt/input-handoffs.tsx
+  s_789b1ae3c187fe::t_677f97d48a3e65 1,23-24,29,31-32
+packages/viewer/src/run/attempt/input-attempts.ts
+  s_789b1ae3c187fe::t_677f97d48a3e65 1-34
+packages/viewer/README.md
+  s_789b1ae3c187fe::t_677f97d48a3e65 188
+packages/viewer/test/feature-page.int.test.ts
+  s_789b1ae3c187fe::t_17f75c8c5d55f6 883,896-923
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "793ba1ace17742178c68ac6bdac09ef22b7e1af8",
+  "prompts": {},
+  "sessions": {
+    "s_789b1ae3c187fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "148eef05-3393-46ae-b28e-f7796288cf32",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
