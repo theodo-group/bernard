@@ -9,7 +9,8 @@ cd "$REPO_DIR"
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 pnpm --filter @bernard/viewer build >/dev/null
-pnpm --filter @bernard/viewer exec playwright install chromium
+compgen -G "${PLAYWRIGHT_BROWSERS_PATH:-/nonexistent}/chromium-*" >/dev/null ||
+  pnpm --filter @bernard/viewer exec playwright install chromium
 node packages/viewer/screenshots/shoot.ts --out "$out" >/dev/null
 for png in "$out"/*.png; do
   echo "$(basename "$png"): $(wc -c <"$png") bytes"
