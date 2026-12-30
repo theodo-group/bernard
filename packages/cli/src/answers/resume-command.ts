@@ -2,7 +2,7 @@ import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { literalGlob } from '@bernard/orchestrator/session/write-scope'
 import { shownProse, spelledOut } from '@bernard/orchestrator/shown-text'
 import type { GateEvent, WaitingView } from '@bernard/orchestrator/status/standing'
-import { quote } from '#cli/runners/shell.ts'
+import { quoteForReading, quoteValue } from '#cli/runners/shell.ts'
 import { EVENT_OPTIONS, flag } from './command-line-event.ts'
 
 /**
@@ -59,14 +59,4 @@ export function resumeCommand(
     ...(ticket ? ['-t', quoteForReading(ticket)] : []),
     ...event,
   ].join(' ')
-}
-
-/** A command-line word as the shell reads it back. A placeholder, such as `<dir>`, is for the reader to replace. */
-function quoteForReading(word: string): string {
-  return /^([\w./:=@,+-]+|<[\w-]+>)$/.test(word) ? word : quote(word)
-}
-
-/** A word a session chose, as the shell reads it back: never a placeholder, which would redirect when pasted. */
-function quoteValue(word: string): string {
-  return /^[\w./:=@,+-]+$/.test(word) ? word : quote(word)
 }

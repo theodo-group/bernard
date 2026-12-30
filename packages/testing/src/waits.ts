@@ -33,11 +33,11 @@ export async function waiting<T>(what: () => string, wait: (stopped: AbortSignal
 
 export type Subscribe = (changed: () => void) => () => void
 
-export const heard = (
+export function heard(
   check: () => boolean | Promise<boolean>,
   { what, subscribe }: { what: () => string; subscribe: Subscribe },
-): Promise<void> =>
-  waiting(what, async (stopped) => {
+): Promise<void> {
+  return waiting(what, async (stopped) => {
     let change = Promise.withResolvers<void>()
     const changed = () => change.resolve()
     const unsubscribe = subscribe(changed)
@@ -57,13 +57,14 @@ export const heard = (
       unsubscribe()
     }
   })
+}
 
 // WARNING: holds for in-memory doubles only: every pending promise settles before the next macrotask, not a timer nor I/O.
 export const idle = () => new Promise<void>((resolve) => setImmediate(resolve))
 
 // WARNING: for in-memory doubles only, which announce no change: it checks at every macrotask, so a wait on I/O would keep a core busy.
-export const untilInMemory = (condition: () => boolean): Promise<void> =>
-  waiting(
+export function untilInMemory(condition: () => boolean): Promise<void> {
+  return waiting(
     () => String(condition),
     async (stopped) => {
       while (!condition()) {
@@ -72,15 +73,17 @@ export const untilInMemory = (condition: () => boolean): Promise<void> =>
       }
     },
   )
+}
 
-export const snapshotWhen = <Actor extends AnyActorRef>(
+export function snapshotWhen<Actor extends AnyActorRef>(
   actor: Actor,
   done: (snapshot: SnapshotFrom<Actor>) => boolean,
-): Promise<SnapshotFrom<Actor>> =>
-  waiting(
+): Promise<SnapshotFrom<Actor>> {
+  return waiting(
     () => {
       const now = actor.getSnapshot()
       return `${done}, the actor being ${now.status} at ${JSON.stringify(now.value)}`
     },
     (signal) => waitFor(actor, done, { signal }),
   )
+}

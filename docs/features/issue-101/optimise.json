@@ -1,0 +1,31 @@
+{
+  "analysedAt": "2026-12-30T08:50:00Z",
+  "causes": [
+    {
+      "lens": "failures",
+      "key": "failure:validate:acceptance-gap",
+      "summary": "Followed up resolved.",
+      "id": "validate acceptance gap",
+      "rank": "major",
+      "action": "fixed",
+      "commit": "fa660ec4",
+      "since": "2026-12-28T10:00:07Z",
+      "change": "Resolved after the tests.writing change.",
+      "cost": "resolved",
+      "watch": "none: resolved"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-tests:tests:core/agents/review-tests.md § Criteria",
+      "summary": "Followed up resolved.",
+      "id": "code review: test criteria",
+      "rank": "major",
+      "action": "fixed",
+      "commit": "fa660ec4",
+      "since": "2026-12-28T10:00:07Z",
+      "change": "Resolved after the tests.writing change.",
+      "cost": "resolved",
+      "watch": "none: resolved"
+    }
+  ]
+}

@@ -35,8 +35,9 @@ export async function observed(
   }
 }
 
-const ownerOf = (feature: FeatureName, record: string): RecordOwner =>
-  record === 'feature' ? { feature } : { feature, ticket: TicketId.parse(record) }
+function ownerOf(feature: FeatureName, record: string): RecordOwner {
+  return record === 'feature' ? { feature } : { feature, ticket: TicketId.parse(record) }
+}
 
 function placeOf({ path, in: place }: RecordCopy): { where: string; save: string } {
   return 'ref' in place

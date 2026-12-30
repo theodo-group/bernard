@@ -30,6 +30,17 @@ const RULES: Rule[] = [
     says: 'No cast but `as const`',
   },
   {
+    rule: 'a return type on an arrow function',
+    file: 'packages/cli/src/c.ts',
+    refused: [
+      'export const a = (b: number): number => b',
+      'export const a = async (): Promise<void> => {}',
+      'export const a = (b: unknown): b is string => typeof b === "string"',
+    ],
+    accepted: ['export const a = (b: number) => b', 'export function a(b: number): number {\n  return b\n}'],
+    says: 'No return type on an arrow function',
+  },
+  {
     rule: 'a clock or a random value in a builder',
     file: 'packages/testing/src/a.ts',
     refused: ['export const a = Date.now()', 'export const a = new Date()', 'export const a = Math.random()'],
