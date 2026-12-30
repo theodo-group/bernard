@@ -232,6 +232,29 @@ describe.concurrent('the workspace slots on this machine', { timeout: 60_000 }, 
     expect(settled).toBe(false)
   })
 
+  it('let a stopped run park its feature while the feature still queues, and never settle its step', async ({
+    expect,
+  }) => {
+    const root = project()
+    writeClaim(root, { file: 'feature.orders.lock', pid: process.pid })
+    const { runner, queued } = await limited(root, 2)
+    let settled = false
+    void runner.run(featureStep()).finally(() => {
+      settled = true
+    })
+    await expect.poll(() => queued('invoices')).toEqual(['invoices is queued for a workspace slot: place 1 of 1'])
+
+    await runner.stopAttached()
+    const parked = await Promise.race([
+      runner.parkFeature(id.FEATURE, { archived: false }).then(() => 'parked'),
+      sleep(3000).then(() => 'still waiting'),
+    ])
+
+    expect(parked).toBe('parked')
+    expect(settled).toBe(false)
+    expect(existsSync(claim(root, 'feature.invoices.lock'))).toBe(false)
+  })
+
   it('leave the claim another process took since when a second runner that adopted it parks the ticket', async () => {
     const root = project()
     const first = await limited(root, 2)
@@ -300,5 +323,19 @@ describe.concurrent('the slot of a feature launched on this machine', () => {
     await slotOf(root).take()
 
     expect(JSON.parse(readFileSync(claim(root, 'feature.invoices.lock'), 'utf8')).pid).toBe(process.pid)
+  })
+})
+
+describe('the slot of a feature handed over to its run session', () => {
+  it('leaves nothing to run at this process’s exit once its claim is handed over', async () => {
+    const root = project()
+    const slot = localFeatureSlot({ root, scratch: SCRATCH }, { feature: id.FEATURE, limit: 6 })
+    const before = process.listeners('exit')
+
+    await slot.take()
+    const added = process.listeners('exit').filter((listener) => !before.includes(listener))
+    slot.handOver(process.ppid)
+
+    expect(process.listeners('exit').filter((listener) => added.includes(listener))).toEqual([])
   })
 })

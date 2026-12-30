@@ -39,8 +39,8 @@ const SLOT_POLL_MS = 5000
 
 const COUNT_FAILURES_TOLERATED = 3
 
-// Warning: a claim queued when the run stops never settles, as no step settles once the run stops.
-const unsettled = new Promise<never>(() => undefined)
+// Warning: a claim queued when the run stops ends the git turn it waits in, or the stopped run could not park the working copy behind it.
+export class StoppedInQueueError extends Error {}
 
 export function takeWorkspaceSlot(
   slots: WorkspaceSlots,
@@ -72,7 +72,7 @@ export function takeWorkspaceSlot(
       },
       (error: unknown) => {
         if (signal?.aborted === true) {
-          return unsettled
+          return Promise.reject(new StoppedInQueueError(`the run stopped while ${name} waited for a workspace slot`))
         }
         if (queued) {
           emit({ type: 'environment', where: name, action: 'unqueue', ...ofTicket, error: messageOf(error) })

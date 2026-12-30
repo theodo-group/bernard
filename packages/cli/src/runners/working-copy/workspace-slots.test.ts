@@ -5,6 +5,7 @@ import {
   canStart,
   type QueuePlace,
   reserveOf,
+  StoppedInQueueError,
   takeWorkspaceSlot,
   type WorkspaceSlotClaim,
   type WorkspaceSlotKind,
@@ -343,8 +344,6 @@ describe('taking a workspace slot for a step', () => {
       },
       { limit: 2, pollMs: 1 },
     )
-  const settledWithin = async (promise: Promise<unknown>, ms: number) =>
-    Promise.race([promise.then(() => 'settled'), new Promise((resolve) => setTimeout(() => resolve('pending'), ms))])
 
   it('reject the step when the slots cannot be counted and the run is not stopped, reporting no queue', async () => {
     const events: unknown[] = []
@@ -393,7 +392,7 @@ describe('taking a workspace slot for a step', () => {
     ])
   })
 
-  it('never settle a claim whose run was stopped while it waited', async () => {
+  it('drop the claim of a run that is stopped already', async () => {
     const controller = new AbortController()
     controller.abort(new Error('stopped'))
 
@@ -404,15 +403,10 @@ describe('taking a workspace slot for a step', () => {
       signal: controller.signal,
     })
 
-    expect(
-      await settledWithin(
-        taking.catch(() => undefined),
-        50,
-      ),
-    ).toBe('pending')
+    await expect(taking).rejects.toBeInstanceOf(StoppedInQueueError)
   })
 
-  it('report nothing more, and never settle, for a claim queued when its run stopped', async () => {
+  it('report nothing more, and drop the claim, once the run of a queued claim stops', async () => {
     const events: unknown[] = []
     const controller = new AbortController()
     const queue = workspaceSlots(
@@ -429,12 +423,7 @@ describe('taking a workspace slot for a step', () => {
 
     controller.abort(new Error('stopped'))
 
-    expect(
-      await settledWithin(
-        taking.catch(() => undefined),
-        50,
-      ),
-    ).toBe('pending')
+    await expect(taking).rejects.toBeInstanceOf(StoppedInQueueError)
     expect(events).toEqual([
       { type: 'environment', where: 'invoices-02', action: 'queue', ticket: '02', place: 1, of: 1 },
     ])
@@ -448,12 +437,12 @@ describe('taking a workspace slot for a step', () => {
       { count: async () => ({ features: 1, total: 1 }), take: async () => () => undefined },
       { limit: 1, pollMs: 1 },
     )
-    void takeWorkspaceSlot(queue, {
+    takeWorkspaceSlot(queue, {
       owner: { feature: id.FEATURE },
       name: 'invoices-plan',
       emit: (e) => events.push(e),
       signal: stopped.signal,
-    })
+    }).catch(() => undefined)
 
     await vi.waitFor(() =>
       expect(events).toEqual([{ type: 'environment', where: 'invoices-plan', action: 'queue', place: 1, of: 1 }]),

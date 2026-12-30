@@ -22,7 +22,10 @@ export function localFeatureSlot(
       }
       await slots.keep(claim)
     },
-    handOver: (pid) => handLock(file, pid),
+    handOver: (pid) => {
+      handLock(file, pid)
+      slots.release(claim.name)
+    },
     release: () => slots.release(claim.name),
   }
 }
