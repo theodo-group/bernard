@@ -186,26 +186,23 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
   const headerStat = (page: Page, label: string) =>
     page.locator('dl > div').filter({ has: page.locator('dt', { hasText: new RegExp(`^${label}$`) }) })
 
-  it('shows the run’s peak of memory in its header, with its method, as an upper bound', async () => {
+  it('shows the run’s peak of memory in its header, with its method, as a maximum', async () => {
     const page = await open(FIXTURE, '/features/expense-reports')
-    const peak = headerStat(page, 'peak memory')
-    await expect
-      .poll(() => peak.locator('dd').textContent())
-      .toBe('1.3 GB local · linux · pss-smapsupper bound: attempts rarely peak together')
+    const peak = headerStat(page, 'maximum peak memory')
+    await expect.poll(() => peak.locator('dd').textContent()).toBe('1.3 GB local · linux · pss-smaps')
   })
 
   it('words the peak of memory only under its own stat in the header of a measured run, not in its usage', async () => {
     const page = await open(FIXTURE, '/features/expense-reports')
-    await headerStat(page, 'peak memory').waitFor()
+    await headerStat(page, 'maximum peak memory').waitFor()
     expect(await headerStat(page, 'usage').locator('dd').textContent()).not.toContain('peak')
   })
 
   it('shows no peak of memory in the header of a run recorded before machine usage, and its usage as before', async () => {
     const page = await open(FIXTURE, `/features/expense-reports?run=${EARLIER}`)
     await page.getByText('The run stopped without delivering the feature').waitFor()
-    await expect.poll(() => headerStat(page, 'usage').locator('dd').textContent()).toBe('63k tok · $0.86')
-    expect(await headerStat(page, 'peak memory').count()).toBe(0)
-    expect(await page.getByText('upper bound: attempts rarely peak together').count()).toBe(0)
+    await expect.poll(() => headerStat(page, 'usage').locator('dd').textContent()).toBe('63K tok · $0.86')
+    expect(await headerStat(page, 'maximum peak memory').count()).toBe(0)
   })
 
   it('shows an attempt’s CPU time and peak of memory in its drawer, with the method that measured them', async () => {
@@ -214,7 +211,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
       page.locator('span.flex-col').filter({ has: page.locator('span', { hasText: new RegExp(`^${label}$`) }) })
     await expect
       .poll(() => meta('usage').locator('span.tabular-nums').textContent())
-      .toBe('82k tok · $1.65 · 1 min 36 CPU · peak 1.2 GB')
+      .toBe('82K tok · $1.65 · 1 min 36 CPU · peak 1.2 GB')
     expect(await meta('measured by').locator('span.tabular-nums').textContent()).toBe('local · linux · pss-smaps')
   })
 

@@ -1,13 +1,15 @@
-// Fails when a key of the viewer's catalogues is missing from a language, when no source quotes a key, or when a component writes a text instead of reading it from the catalogues.
+// Fails when a key of the viewer's catalogues is missing from a language, when no source quotes a key, when a file of a catalogue is too long or repeats an area, when a text has a straight apostrophe, or when a component writes a text instead of reading it from the catalogues.
 // Usage: node scripts/checks/viewer-texts.ts
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { read, type Sources, writtenProblems } from './viewer-texts/written.ts'
 
 type Catalogues = Record<string, unknown>
+type CatalogueFile = { language: string; name: string; lines: number; areas: Record<string, unknown> }
 
 const VIEWER = 'packages/viewer'
 const LOCALES = 'src/i18n/locales'
+const MAX_LINES = 300
 const PLURAL = /^(.+)_(zero|one|two|few|many|other)$/
 const VARIABLE = /\{\{\s*([\w.]+)\s*(?:,[^}]*)?\}\}/g
 type Entry = { categories: Set<string>; variables: Set<string> }
@@ -46,14 +48,14 @@ const catalogueProblems = (catalogues: Catalogues) => {
         const entry = entries.get(base)
         return entry !== undefined && has(entry)
       })
-      .map(({ language }) => `${language}.json`)
+      .map(({ language }) => language)
       .join(', ')
   return bases.flatMap((base) => {
     const plural = languages.some(({ entries }) => (entries.get(base)?.categories.size ?? 0) > 0)
     return languages.flatMap(({ language, entries }) => {
       const entry = entries.get(base)
       if (entry === undefined) {
-        return [`${language}.json: no \`${base}\`, which ${holding(base, () => true)} holds: translate it`]
+        return [`${language}: no \`${base}\`, which ${holding(base, () => true)} holds: translate it`]
       }
       const required = plural ? new Intl.PluralRules(language).resolvedOptions().pluralCategories : []
       const lacking = required.filter((category) => !entry.categories.has(category))
@@ -62,12 +64,12 @@ const catalogueProblems = (catalogues: Catalogues) => {
       return [
         ...(lacking.length > 0
           ? [
-              `${language}.json: \`${base}\` has no ${lacking.map((category) => `\`${base}_${category}\``).join(', ')}: Intl.PluralRules names ${required.join(', ')} for ${language}`,
+              `${language}: \`${base}\` has no ${lacking.map((category) => `\`${base}_${category}\``).join(', ')}: Intl.PluralRules names ${required.join(', ')} for ${language}`,
             ]
           : []),
         ...absent.map(
           (variable) =>
-            `${language}.json: \`${base}\` has no {{${variable}}}, which ${holding(base, (other) => other.variables.has(variable))} has: write it in each language`,
+            `${language}: \`${base}\` has no {{${variable}}}, which ${holding(base, (other) => other.variables.has(variable))} has: write it in each language`,
         ),
       ]
     })
@@ -85,18 +87,56 @@ const unusedProblems = (catalogues: Catalogues, sources: Sources) => {
     .map((base) => `\`${base}\`: no source of src/ quotes it: use it, or remove it from every catalogue`)
 }
 
-const viewerTextProblems = (catalogues: Catalogues, sources: Sources) => [
+const fileProblems = (files: CatalogueFile[]) =>
+  files.flatMap(({ language, name, lines, areas }, index) => [
+    ...(lines > MAX_LINES
+      ? [`${language}/${name}: ${lines} lines, more than ${MAX_LINES}: split it by area, in every language`]
+      : []),
+    ...files
+      .slice(0, index)
+      .filter((other) => other.language === language)
+      .flatMap((other) =>
+        Object.keys(areas)
+          .filter((area) => area in other.areas)
+          .map(
+            (area) => `${language}/${name}: \`${area}\` is in ${language}/${other.name} too: keep an area in one file`,
+          ),
+      ),
+  ])
+
+const apostropheProblems = (catalogues: Catalogues) =>
+  Object.entries(catalogues).flatMap(([language, catalogue]) =>
+    flatten(catalogue, '')
+      .filter(([, text]) => text.includes("'"))
+      .map(([key]) => `${language}: \`${key}\` has a straight apostrophe: write ’`),
+  )
+
+const viewerTextProblems = ({ files, catalogues, sources }: ReturnType<typeof readViewer>) => [
+  ...fileProblems(files),
   ...catalogueProblems(catalogues),
+  ...apostropheProblems(catalogues),
   ...unusedProblems(catalogues, sources),
   ...writtenProblems(sources),
 ]
 
 const readViewer = (root: string) => {
   const locales = join(root, LOCALES)
+  const files: CatalogueFile[] = readdirSync(locales, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap(({ name: language }) =>
+      readdirSync(join(locales, language))
+        .filter((name) => name.endsWith('.json'))
+        .sort()
+        .map((name) => {
+          const text = readFileSync(join(locales, language, name), 'utf8')
+          return { language, name, lines: text.trimEnd().split('\n').length, areas: JSON.parse(text) }
+        }),
+    )
   const catalogues: Catalogues = Object.fromEntries(
-    readdirSync(locales)
-      .filter((name) => name.endsWith('.json'))
-      .map((name) => [name.replace(/\.json$/, ''), JSON.parse(readFileSync(join(locales, name), 'utf8'))]),
+    [...Map.groupBy(files, ({ language }) => language)].map(([language, own]) => [
+      language,
+      Object.assign({}, ...own.map(({ areas }) => areas)),
+    ]),
   )
   const sources: Sources = Object.fromEntries(
     readdirSync(join(root, 'src'), { encoding: 'utf8', recursive: true })
@@ -104,18 +144,18 @@ const readViewer = (root: string) => {
       .filter(read)
       .map((path) => [path, readFileSync(join(root, path), 'utf8')]),
   )
-  return { catalogues, sources }
+  return { files, catalogues, sources }
 }
 
 if (import.meta.main) {
-  const { catalogues, sources } = readViewer(VIEWER)
-  const problems = viewerTextProblems(catalogues, sources)
+  const viewer = readViewer(VIEWER)
+  const problems = viewerTextProblems(viewer)
   if (problems.length > 0) {
     process.stderr.write(problems.map((problem) => `✗ ${problem}\n`).join(''))
     process.exitCode = 1
   } else {
     process.stdout.write(
-      `✓ the ${Object.keys(catalogues).length} catalogues hold the same keys, src/ quotes each one, and its components write no text\n`,
+      `✓ the ${Object.keys(viewer.catalogues).length} catalogues hold the same keys, src/ quotes each one, and its components write no text\n`,
     )
   }
 }

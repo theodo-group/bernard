@@ -7,13 +7,15 @@ How the run viewer keeps its texts in English and French, picks the language of 
 
 ## The catalogues
 
-- One catalogue per language, `src/i18n/locales/<language>.json`, in the repo: no translation platform (ADR-0083).
-- English is the source: a text is written in `en.json` first, and `fr.json` is its translation (ADR-0083).
+- One catalogue per language, in the repo, split into the files of `src/i18n/locales/<language>/`: no translation platform (ADR-0083).
+- English is the source: a text is written in `en/` first, and `fr/` holds its translation (ADR-0083).
+- Each language has the same files: `common`, `home`, `launch`, `run`, `feature`, `attempt` and `project`. A file holds one or more whole areas, the top-level keys, and has at most 300 lines.
+- `src/i18n/locales/<language>.ts` merges the files of a language into its catalogue: a file added is imported there, in every language.
 - The format is i18next JSON, one namespace, keys nested by area (`common.`, `root.`, `home.`, `launch.`, `newRun.`, `decisions.`, `notify.`, `run.`…), written in English in `camelCase`.
 - A variable is `{{name}}`. A count is one key with the plural suffixes its language's `Intl.PluralRules` names: `_one`, `_other` in English, `_one`, `_many`, `_other` in French.
 - Markup in a text is a named tag, `<code>…</code>`, rendered with `Trans` and its `components`.
 - Both catalogues are bundled: no lazy loading.
-- The keys are typed by the English catalogue (`CustomTypeOptions` in `i18n.ts`): a key absent from `en.json` fails `pnpm typecheck`.
+- The keys are typed by the English catalogue (`CustomTypeOptions` in `i18n.ts`): a key absent from `en/` fails `pnpm typecheck`, and so does an area absent from another language's catalogue.
 - A key is written as a literal, never built by concatenation: a table of keys is `as const` with each key in it.
 - A text Bernard shows but did not write, a handoff, a log line, a ticket title, a step name, a refusal's reason, is not translated.
 - A filter keeps ids, never texts: its labels come from keys when it renders, so a filter picked holds across a language switch (the log's kinds `text`, `failed`, `subagents`).
@@ -21,7 +23,7 @@ How the run viewer keeps its texts in English and French, picks the language of 
 ## The languages
 
 - `LANGUAGES` of `languages.ts` lists each supported language once: its id, its own name and its catalogue. `SUPPORTED`, the `Language` type and the switch read it.
-- A language is added with a catalogue file and one line in `LANGUAGES`.
+- A language is added with its folder of files, the module that merges them and one line in `LANGUAGES`.
 
 ## The language of the page
 
@@ -44,7 +46,7 @@ How the run viewer keeps its texts in English and French, picks the language of 
 ## Dates, numbers and units
 
 - No locale is written in the code: `Intl` objects take the page's language.
-- `formatFor(language)` returns, built once per language, the formats of a language: `clock`, `day`, `duration`, `durationOfMs`, `percent`, `money`, `aiCredits`, `tokens`, `cpuTime`, `memory`, `peakMemory`, `activityLabel`. Units and labels come from `common.units.*` and `common.activity.*`.
+- `formatFor(language)` returns, built once per language, the formats of a language: `clock`, `day`, `dateAndTime`, `duration`, `durationOfMs`, `percent`, `money`, `aiCredits`, `tokens`, `cpuTime`, `memory`, `peakMemory`, `activityLabel`. Units and labels come from `common.units.*` and `common.activity.*`.
 - A component calls `useFormat()`, which renders it again when the language changes.
 - `NONE`, `orNone`, `utcDayOf`, `utcMinuteOf` and `useNow` are the same in every language.
 
@@ -55,7 +57,7 @@ How the run viewer keeps its texts in English and French, picks the language of 
 
 ## Tests
 
-- The browser tests open a page with `newPage` of `test/helpers.ts`: locale `en`, time zone UTC. `screenshots/shoot.ts` shoots in `en`.
+- The browser tests open a page with `newPage` of `test/helpers.ts`: locale `en`, time zone UTC. `screenshots/shoot.ts` shoots in `en-US`.
 - `test/pages/language.int.test.ts` opens pages with other locales.
 
 ## The check
@@ -67,6 +69,9 @@ How the run viewer keeps its texts in English and French, picks the language of 
 | A key missing from a language | Each catalogue holds the same keys, plural suffixes folded into their base. |
 | A plural form missing | A plural base holds each category its language's `Intl.PluralRules` names: `one`, `other` in English, `one`, `many`, `other` in French. |
 | A variable missing | A key's `{{variables}}` are the same in each language; a plural's are those of all its forms. |
+| A file too long | A file of a catalogue has at most 300 lines. |
+| An area in two files | An area is whole in one file of its language: merging would drop one of the two. |
+| A straight apostrophe | A text writes `’`, never `'`. |
 | A key nothing uses | A key's base is quoted, `'…'`, `"…"` or `` `…` ``, in a `.ts` or `.tsx` of `src/` that is not a test. |
 | A text written in a component | See the list below. |
 
@@ -79,7 +84,7 @@ How the run viewer keeps its texts in English and French, picks the language of 
 
 ## Where it lives
 
-- `packages/viewer/src/i18n/locales/`: the catalogues.
+- `packages/viewer/src/i18n/locales/`: the catalogues, a folder of files and the module that merges them per language.
 - `packages/viewer/src/i18n/languages.ts`: the language list.
 - `packages/viewer/src/i18n/detect.ts`: the detection.
 - `packages/viewer/src/i18n/i18n.ts`: the instance, the typed keys, the remembered choice's key.

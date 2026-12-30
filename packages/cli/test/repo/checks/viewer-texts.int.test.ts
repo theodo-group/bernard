@@ -6,7 +6,7 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 
 const REPO = join(import.meta.dirname, '../../../../..')
 const CHECK = join(REPO, 'scripts/checks/viewer-texts.ts')
-const MOVE = 'is written in the component: write it in en.json and fr.json, and read it with t()'
+const MOVE = 'is written in the component: write it in the catalogue of each language, and read it with t()'
 
 const en = {
   home: { title: 'Runs', runs_one: '{{count}} run', runs_other: '{{count}} runs', since: 'since {{day}}' },
@@ -39,7 +39,7 @@ const viewerTextProblems = (catalogues: Record<string, unknown>, sources: Record
     writeFileSync(file, text)
   }
   for (const [language, catalogue] of Object.entries(catalogues)) {
-    write(`src/i18n/locales/${language}.json`, JSON.stringify(catalogue))
+    write(`src/i18n/locales/${language}/home.json`, JSON.stringify(catalogue))
   }
   for (const [path, text] of Object.entries(sources)) {
     write(path, text)
@@ -68,29 +68,29 @@ describe("the viewer's texts check", () => {
   })
 
   describe('a key missing from a language', () => {
-    it('fails on a key of en.json absent from fr.json, naming it', () => {
+    it('fails on a key of en absent from fr, naming it', () => {
       const checked = viewerTextProblems(
         { en: { ...en, home: { ...en.home, empty: 'No runs' } }, fr },
         { 'src/uses.ts': `${USES}; t('home.empty')` },
       )
 
-      expect(checked).toEqual(failing(['fr.json: no `home.empty`, which en.json holds: translate it']))
+      expect(checked).toEqual(failing(['fr: no `home.empty`, which en holds: translate it']))
     })
 
-    it('fails on a key of fr.json absent from en.json, naming it', () => {
+    it('fails on a key of fr absent from en, naming it', () => {
       const checked = viewerTextProblems(
         { en, fr: { ...fr, home: { ...fr.home, empty: 'Aucun run' } } },
         { 'src/uses.ts': `${USES}; t('home.empty')` },
       )
 
-      expect(checked).toEqual(failing(['en.json: no `home.empty`, which fr.json holds: translate it']))
+      expect(checked).toEqual(failing(['en: no `home.empty`, which fr holds: translate it']))
     })
 
     it('fails on a plural base lacking a form its language names: many for French', () => {
       const { runs_many: _, ...lacking } = fr.home
 
       expect(viewerTextProblems({ en, fr: { home: lacking } }, { 'src/uses.ts': USES })).toEqual(
-        failing(['fr.json: `home.runs` has no `home.runs_many`: Intl.PluralRules names one, many, other for fr']),
+        failing(['fr: `home.runs` has no `home.runs_many`: Intl.PluralRules names one, many, other for fr']),
       )
     })
 
@@ -113,31 +113,36 @@ describe("the viewer's texts check", () => {
 
       expect(checked).toEqual(
         failing([
-          'fr.json: `home.runs` has no `home.runs_one`, `home.runs_many`, `home.runs_other`: Intl.PluralRules names one, many, other for fr',
+          'fr: `home.runs` has no `home.runs_one`, `home.runs_many`, `home.runs_other`: Intl.PluralRules names one, many, other for fr',
         ]),
       )
     })
 
-    it('fails on a variable of en.json absent from fr.json, naming the languages that have it', () => {
+    it('fails on a straight apostrophe, naming the key', () => {
+      const checked = viewerTextProblems(
+        { en, fr: { home: { ...fr.home, title: "L'accueil" } } },
+        { 'src/uses.ts': USES },
+      )
+
+      expect(checked).toEqual(failing(['fr: `home.title` has a straight apostrophe: write ’']))
+    })
+
+    it('fails on a variable of en absent from fr, naming the languages that have it', () => {
       const checked = viewerTextProblems(
         { en, fr: { home: { ...fr.home, since: 'depuis hier' } } },
         { 'src/uses.ts': USES },
       )
 
-      expect(checked).toEqual(
-        failing(['fr.json: `home.since` has no {{day}}, which en.json has: write it in each language']),
-      )
+      expect(checked).toEqual(failing(['fr: `home.since` has no {{day}}, which en has: write it in each language']))
     })
 
-    it('fails on a variable of fr.json absent from en.json', () => {
+    it('fails on a variable of fr absent from en', () => {
       const checked = viewerTextProblems(
         { en, fr: { home: { ...fr.home, title: 'Runs de {{project}}' } } },
         { 'src/uses.ts': USES },
       )
 
-      expect(checked).toEqual(
-        failing(['en.json: `home.title` has no {{project}}, which fr.json has: write it in each language']),
-      )
+      expect(checked).toEqual(failing(['en: `home.title` has no {{project}}, which fr has: write it in each language']))
     })
 
     it('reads a variable with a format as its name', () => {
@@ -156,6 +161,33 @@ describe("the viewer's texts check", () => {
       )
 
       expect(checked).toEqual(PASSING)
+    })
+  })
+
+  describe('a catalogue split into files', () => {
+    it('reads the keys of every file of a language', () => {
+      const checked = textsOf({
+        'src/run/left.ts': "t('run.left')",
+        'src/i18n/locales/en/run.json': '{ "run": { "left": "stopped" } }',
+        'src/i18n/locales/fr/run.json': '{ "run": { "left": "arrêté" } }',
+      })
+
+      expect(checked).toEqual(PASSING)
+    })
+
+    it('passes a file of 300 lines and fails on one of 301, naming it', () => {
+      const long = (lines: number) => `{${'\n'.repeat(lines - 1)}}\n`
+
+      expect(textsOf({ 'src/i18n/locales/fr/run.json': long(300) })).toEqual(PASSING)
+      expect(textsOf({ 'src/i18n/locales/fr/run.json': long(301) })).toEqual(
+        failing(['fr/run.json: 301 lines, more than 300: split it by area, in every language']),
+      )
+    })
+
+    it('fails on an area that two files of a language hold, naming both', () => {
+      expect(textsOf({ 'src/i18n/locales/fr/run.json': JSON.stringify(fr) })).toEqual(
+        failing(['fr/run.json: `home` is in fr/home.json too: keep an area in one file']),
+      )
     })
   })
 

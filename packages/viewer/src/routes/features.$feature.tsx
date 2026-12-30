@@ -121,7 +121,6 @@ function RunHeader() {
                     </span>
                   </span>
                 ))}
-                <span className="font-normal text-muted text-xs">{t('feature.header.stats.peakBound')}</span>
               </span>
             </Stat>
           )}

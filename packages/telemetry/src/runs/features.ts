@@ -16,6 +16,7 @@ export interface FeatureSummary {
   startedBy: string[]
   steps: {
     step: StepId
+    downstream?: true | undefined
     status?: StepStatus | 'waiting' | undefined
     current: boolean
     lastAttempt?: AttemptRef | undefined
@@ -95,9 +96,11 @@ function summarize(
     steps: steps.map((step) => {
       const ofStep = runs.flatMap((run) => run.steps).filter((s) => s.step === step)
       const status = ofStep.find((s) => s.status !== undefined)?.status
+      const downstream = ofStep.find((s) => s.downstream)?.downstream
       return {
         step,
-        status: gate === step ? 'waiting' : (status ?? (tickets.length > 0 ? 'passed' : undefined)),
+        downstream,
+        status: gate === step ? 'waiting' : (status ?? (tickets.length > 0 && !downstream ? 'passed' : undefined)),
         current: isIn(featurePaths, step),
         lastAttempt: ofStep.find((s) => s.lastAttempt !== undefined)?.lastAttempt,
       }

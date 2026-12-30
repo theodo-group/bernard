@@ -81,9 +81,9 @@ async function exported(page: Page, { button, item }: { button: string; item: st
 describe.skipIf(skipsBrowserTests)('the project page in English and in French', () => {
   it('shows the overview in French: its summary, tabs, filters, cards, tables and charts', async () => {
     const page = await open('/project', { locale: 'fr-CA', all: 'Tout' })
-    await waitForRows(page, { table: 'Features', count: 13 })
+    await waitForRows(page, { table: 'Fonctionnalités', count: 13 })
     expect(await page.getByRole('heading', { name: 'Projet', exact: true }).count()).toBe(1)
-    expect(await page.getByText('13 features · 80 tentatives · 33 / 37 tickets livrés').count()).toBe(1)
+    expect(await page.getByText('13 fonctionnalités · 80 tentatives · 33 / 37 tickets livrés').count()).toBe(1)
     expect(await page.getByRole('tablist', { name: 'Vues du projet' }).getByRole('tab').allInnerTexts()).toEqual([
       'Vue d’ensemble',
       'Étapes',
@@ -105,23 +105,22 @@ describe.skipIf(skipsBrowserTests)('the project page in English and in French', 
       '',
     ])
     expect(spaced(await card(page, 'Interventions humaines').nth(1).innerText())).toBe(
-      '54 % des features ont demandé un humain, 10 interventions',
+      '54 % des fonctionnalités ont demandé un humain, 10 interventions',
     )
-    expect((await card(page, 'Taux de premier passage').allInnerTexts()).map(spaced).slice(0, 2)).toEqual([
-      '83 %',
-      '25 sur 30 tickets livrés sans que personne n’intervienne',
-    ])
+    expect(
+      (await card(page, 'Pourcentage de réussite du premier coup').allInnerTexts()).map(spaced).slice(0, 2),
+    ).toEqual(['83 %', '25 sur 30 tickets livrés sans que personne n’intervienne'])
     expect((await card(page, 'Coût (USD)').allInnerTexts()).map(spaced)).toEqual([
       '17,25 $',
-      '80,00 AIC · 570k tok en entrée, 120k tok en sortie · 12 runs n’ont enregistré aucun usage',
+      '80,00 AIC · 570 k tok en entrée, 120 k tok en sortie · 12 runs n’ont enregistré aucun usage',
     ])
     expect((await card(page, 'Durée moyenne d’un run').allInnerTexts()).map(spaced)).toEqual([
       '4 min 16',
       'Sur les 68 chronométrés de 80 runs, 4 h 50 au total',
     ])
 
-    expect(await grid(page, 'Features').getByRole('columnheader').allInnerTexts()).toEqual([
-      'Feature',
+    expect(await grid(page, 'Fonctionnalités').getByRole('columnheader').allInnerTexts()).toEqual([
+      'Fonctionnalité',
       'État',
       'Démarrée',
       'Dernière activité',
@@ -131,28 +130,28 @@ describe.skipIf(skipsBrowserTests)('the project page in English and in French', 
       'Temps passé',
       'Coût',
     ])
-    const features = await rowsOf(page, 'Features')
+    const features = await rowsOf(page, 'Fonctionnalités')
     expect(features[0]).toMatch(/^payroll-export \| en cours \| .* \| 7 \| 1 · réponses \| /)
     expect(features[1]).toMatch(/^expense-reports \| bloquée \| .* \| 2 · changements demandés, blocage \| /)
     expect(features[9]).toMatch(/^audit-log \| terminée \| 2026-\d\d-\d\d \| .* \| 10 min 00 \| 0,80 \$ · 5,00 AIC$/)
     expect(
-      await grid(page, 'Features')
+      await grid(page, 'Fonctionnalités')
         .getByRole('row')
         .filter({ hasText: 'expense-reports' })
         .locator('[title]')
         .getAttribute('title'),
     ).toBe('changements demandés · sur 01 · 2026-10-31\nblocage · sur 02 · 2026-11-03')
-    expect(await page.getByText('1 feature écartée : ses records n’ont pas pu être lus').count()).toBe(1)
+    expect(await page.getByText('1 fonctionnalité écartée : son historique n’a pas pu être lu').count()).toBe(1)
 
     expect(await textOf(page, 'Interventions humaines')).toContain(
-      'Ces chiffres ne comptent que les interventions humaines que les records gardent',
+      'Ces chiffres ne comptent que les interventions humaines que les historiques gardent',
     )
     expect(await grid(page, 'Interventions').getByRole('columnheader').allInnerTexts()).toEqual([
       'Date (UTC)',
       'Intervention',
       'Étape',
       'Ticket',
-      'Feature',
+      'Fonctionnalité',
       'Clé du tracker',
       'Titre',
       'Version de la factory',
@@ -175,7 +174,7 @@ describe.skipIf(skipsBrowserTests)('the project page in English and in French', 
       'Après · 0.2.0 e4f5a6b',
     ])
     expect((await rowsOf(page, 'Avant et après la version'))[3]).toBe(
-      'Taux de premier passage | 60 % · 3 sur 5 tickets livrés sans que personne n’intervienne | 89 % · 8 sur 9 tickets livrés sans que personne n’intervienne',
+      'Pourcentage de réussite du premier coup | 60 % · 3 sur 5 tickets livrés sans que personne n’intervienne | 89 % · 8 sur 9 tickets livrés sans que personne n’intervienne',
     )
     expect(await textOf(page, 'Coût par étape')).toContain('implement 9,50 $ validate 2,00 $')
     await region(page, 'Coût par étape').getByRole('radio', { name: 'Crédits IA' }).click()
@@ -199,7 +198,7 @@ describe.skipIf(skipsBrowserTests)('the project page in English and in French', 
       'Modèles',
     ])
     expect((await rowsOf(page, 'Profil des étapes'))[0]).toBe(
-      'implement | 12 | 4 min 00 | 420k tok | 90k tok | 9,50 $ | 30,00 AIC | ✓ 75 %↻ 15 %✗ 10 % | 4 | claude-opus-5-5',
+      'implement | 12 | 4 min 00 | 420 k tok | 90 k tok | 9,50 $ | 30,00 AIC | ✓ 75 %↻ 15 %✗ 10 % | 4 | claude-opus-5-5',
     )
     expect(
       (await page.getByRole('list', { name: 'Légende des issues' }).getByRole('listitem').allInnerTexts()).map(spaced),
@@ -218,7 +217,7 @@ describe.skipIf(skipsBrowserTests)('the project page in English and in French', 
     ).toBe(1)
     expect(await flow.locator('[data-step="implement"]').getByRole('img', { name: 'étape IA' }).count()).toBe(1)
     expect(spaced(await flow.locator('[data-step="research"]').innerText())).toBe('research aucun run')
-    expect(await textOf(page, 'Flux du pipeline')).toContain('feature une fois par feature')
+    expect(await textOf(page, 'Flux du pipeline')).toContain('fonctionnalité une fois par fonctionnalité')
     await flow.getByRole('radiogroup', { name: 'Pipeline' }).getByRole('radio', { name: 'quick' }).click()
     await expect.poll(() => textOf(page, 'Flux du pipeline')).toContain('ticket une fois par ticket aucune étape')
   })
@@ -239,7 +238,7 @@ describe.skipIf(skipsBrowserTests)('the project page in English and in French', 
       'full (par défaut)',
       'quick',
     ])
-    expect(await textOf(page, 'Amont')).toContain('Les étapes qu’une feature passe une fois')
+    expect(await textOf(page, 'Amont')).toContain('Les étapes qu’une fonctionnalité passe une fois')
     expect(await page.getByRole('list', { name: 'Étapes amont' }).getByRole('listitem').count()).toBe(5)
     expect(await textOf(page, 'Graphe ticket')).toContain('✨ implement')
     expect(

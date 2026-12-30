@@ -1,0 +1,96 @@
+{
+  "common": {
+    "unknown": "inconnu",
+    "units": {
+      "seconds": "{{seconds}} s",
+      "minutes": "{{minutes}} min",
+      "hours": "{{hours}} h",
+      "days": "{{days}} j",
+      "minutesSeconds": "{{minutes}} min {{seconds}}",
+      "hoursMinutes": "{{hours}} h {{minutes}}",
+      "daysHours": "{{days}} j {{hours}} h",
+      "percent": "{{value}} %",
+      "aiCredits": "{{value}} AIC",
+      "tokens": "{{value}} tok",
+      "cpuTime": "{{duration}} CPU",
+      "megabytes": "{{value}} Mo",
+      "gigabytes": "{{value}} Go",
+      "peakMemory": "pic {{value}}"
+    },
+    "activity": {
+      "waiting": "attend {{tool}} · {{ago}}",
+      "idle": "dernière activité il y a {{ago}}"
+    },
+    "pipeline": "pipeline",
+    "status": {
+      "preparing": "préparation",
+      "running": "en cours",
+      "passed": "passé",
+      "failed": "échoué",
+      "blocked": "bloqué",
+      "crashed": "crash",
+      "done": "livré",
+      "stalled": "à l’arrêt",
+      "interrupted": "interrompu"
+    },
+    "slow": {
+      "badge": "lent · {{elapsed}} min (habituel {{usual}})",
+      "baseline_one": "médiane {{median}} · p90 {{p90}} · {{count}} tentative réussie",
+      "baseline_many": "médiane {{median}} · p90 {{p90}} · {{count}} tentatives réussies",
+      "baseline_other": "médiane {{median}} · p90 {{p90}} · {{count}} tentatives réussies"
+    },
+    "work": {
+      "before": "avant",
+      "after": "après",
+      "queued": "en file {{queued}}",
+      "queuedThenRan": "en file {{queued}}, {{running}}",
+      "label": "{{kind}} {{where}}, {{times}}",
+      "ok": "ok",
+      "ko": "ko",
+      "timedOut": "ko, expiré"
+    },
+    "loading": "Chargement",
+    "lane": {
+      "feature": "fonctionnalité",
+      "ticket": "ticket"
+    }
+  },
+  "root": {
+    "title": "Factory viewer",
+    "tagline": "les runs du projet, suivis par Bernard le tacticien",
+    "product": "Bernard le tacticien",
+    "version": "v{{version}}",
+    "nav": {
+      "label": "Navigation principale",
+      "features": "Fonctionnalités",
+      "project": "Projet"
+    },
+    "documentation": "Documentation",
+    "bernard": {
+      "name": "Bernard",
+      "working": "Bernard travaille : un run est en cours ou se prépare.",
+      "waiting": "Bernard attend le prochain run."
+    },
+    "theme": {
+      "label": "Thème",
+      "system": "Thème du système",
+      "light": "Thème clair",
+      "dark": "Thème sombre"
+    },
+    "language": {
+      "label": "Langue"
+    }
+  },
+  "filters": {
+    "clear": "Effacer les filtres"
+  },
+  "errors": {
+    "crash": {
+      "title": "Cette page n’a pas pu s’afficher",
+      "description": "L’erreur vient du viewer : les runs continuent.",
+      "reload": "Recharger la page",
+      "detail": "Détail de l’erreur"
+    },
+    "home": "Page d’accueil"
+  }
+}

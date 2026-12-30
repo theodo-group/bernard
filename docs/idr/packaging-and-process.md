@@ -56,6 +56,7 @@ What the factory ships as, how a version is released, when code comes in, what t
 | What | Is called |
 | --- | --- |
 | The product, in the README, the viewer, the documentation site and the header of the files `bernard sync` renders | Bernard the taktician |
+| The product, in the French texts of the viewer | Bernard le tacticien |
 | The CLI | `bernard` |
 | The published package | `@theodo/bernard` |
 | The workspace packages | `@bernard/*` |

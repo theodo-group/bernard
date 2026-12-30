@@ -5,6 +5,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { machinesQuery, snapshotsQuery } from '#viewer/src/api.ts'
 import { Loading } from '#viewer/src/components/bernard/loading.tsx'
 import { MermaidDiagram } from '#viewer/src/components/graph/mermaid.tsx'
+import { InlineCode } from '#viewer/src/components/inline-code.tsx'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { graphOf } from '#viewer/src/run/derive.ts'
 
@@ -72,7 +73,9 @@ function MachinesPage() {
         <Card.Content className="flex flex-col gap-4">
           <ToggleButtonGroup
             aria-label={t('feature.machines.actor')}
+            className="flex-wrap justify-start"
             disallowEmptySelection
+            isDetached
             onSelectionChange={(keys) => {
               const picked = actors.find((a) => keys.has(a))
               if (picked) {
@@ -83,9 +86,8 @@ function MachinesPage() {
             selectionMode="single"
             size="sm"
           >
-            {actors.map((a, index) => (
+            {actors.map((a) => (
               <ToggleButton className="font-mono" id={a} key={a}>
-                {index > 0 && <ToggleButtonGroup.Separator />}
                 {a}
               </ToggleButton>
             ))}
@@ -93,7 +95,7 @@ function MachinesPage() {
           {machines.isPending && <Loading size="block" />}
           {machines.error && (
             <p className="text-muted italic">
-              <Trans components={{ code: <code /> }} i18nKey="feature.machines.unavailable" />
+              <Trans components={{ code: <InlineCode /> }} i18nKey="feature.machines.unavailable" />
             </p>
           )}
           {diagram && <MermaidDiagram text={diagram} />}
@@ -103,7 +105,7 @@ function MachinesPage() {
         <Card.Header>
           <Card.Title>{t('feature.machines.snapshot.title')}</Card.Title>
           <Card.Description>
-            <Trans components={{ code: <code /> }} i18nKey="feature.machines.snapshot.description" />
+            <Trans components={{ code: <InlineCode /> }} i18nKey="feature.machines.snapshot.description" />
           </Card.Description>
         </Card.Header>
         <Card.Content className="flex flex-col gap-3">

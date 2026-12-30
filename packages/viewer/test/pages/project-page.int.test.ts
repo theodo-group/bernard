@@ -158,7 +158,7 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
     expect(await statDetail(page, 'Human interventions')).toBe('54% of the features needed a human, 10 interventions')
     expect(await statValue(page, 'Cost (USD)')).toBe('$17.25')
     expect(await statDetail(page, 'Cost (USD)')).toBe(
-      '80.00 AIC · 570k tok in, 120k tok out · 12 runs recorded no usage',
+      '80.00 AIC · 570K tok in, 120K tok out · 12 runs recorded no usage',
     )
     expect(await statValue(page, 'Mean time a run')).toBe('4 min 16')
     expect(await statDetail(page, 'Mean time a run')).toBe('Over the 68 timed of 80 runs, 4 h 50 in total')
@@ -202,8 +202,8 @@ describe.skipIf(skipsBrowserTests)('the project page', () => {
     const { page } = await openAll('/project/steps')
     await waitForRows(page, { table: 'Steps profile', count: 4 })
     expect(await rowsOf(page, 'Steps profile')).toEqual([
-      'implement | 12 | 4 min 00 | 420k tok | 90k tok | $9.50 | 30.00 AIC | ✓ 75%↻ 15%✗ 10% | 4 | claude-opus-5-5',
-      'validate | 8 | 2 min 00 | 150k tok | 30k tok | $2.00 | – | ✓ 50%↻ 25%✗ 25% | 2 | claude-sonnet-5-5',
+      'implement | 12 | 4 min 00 | 420K tok | 90K tok | $9.50 | 30.00 AIC | ✓ 75%↻ 15%✗ 10% | 4 | claude-opus-5-5',
+      'validate | 8 | 2 min 00 | 150K tok | 30K tok | $2.00 | – | ✓ 50%↻ 25%✗ 25% | 2 | claude-sonnet-5-5',
       'spec | 3 | – | – | – | – | 12.00 AIC | ✓ 100%↻ 0%✗ 0% | 1 | –',
       'checks | 5 | – | – | – | – | – | ✓ 80%↻ 10%✗ 10% | 1 | –',
     ])

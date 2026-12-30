@@ -1,0 +1,131 @@
+{
+  "attempt": {
+    "page": {
+      "title": "Sessions",
+      "description": "Each attempt of a step, in its session or its command. A row opens its log.",
+      "table": "Sessions of the run",
+      "none": "No attempt yet.",
+      "noMatch": "No attempt matches these filters.",
+      "filters": {
+        "ticket": "Ticket",
+        "result": "Result",
+        "all": "all",
+        "failed": "failures",
+        "running": "running"
+      },
+      "columns": {
+        "start": "Start",
+        "run": "Run",
+        "ticket": "Ticket",
+        "step": "Step",
+        "result": "Result",
+        "why": "Why",
+        "duration": "Duration",
+        "before": "Before",
+        "after": "After",
+        "usage": "Usage"
+      }
+    },
+    "rejoined": "rejoined #{{attempt}}",
+    "meta": {
+      "environment": "environment",
+      "supervisor": "supervisor",
+      "resume": "resume",
+      "start": "start",
+      "duration": "duration",
+      "activity": "last activity",
+      "orchestrator": "orchestrator",
+      "model": "model",
+      "exit": "exit",
+      "exitCode": "exit {{code}}",
+      "usage": "usage",
+      "measure": "measured by"
+    },
+    "drawer": {
+      "missing": "Session not in the trace.",
+      "attempts": "Attempts of the step",
+      "attempt": "#{{attempt}}, {{status}}",
+      "resumedAttempt": "#{{attempt}}, {{status}}, run {{run}}",
+      "why": "Why this step",
+      "result": "Result",
+      "views": "Views of the session",
+      "log": "Log",
+      "handoff": "Handoff",
+      "decisions": "Decisions"
+    },
+    "input": {
+      "label_one": "Input handoff",
+      "label_other": "Input handoffs",
+      "open": "Open the input handoff: {{attempt}}, {{status}}"
+    },
+    "log": {
+      "waiting": "Waiting for the first lines of the session…",
+      "empty": "No line in the log of this session.",
+      "search": "Search the log",
+      "kindsLegend": "Kinds of lines",
+      "kinds": {
+        "text": "text",
+        "failed": "failures",
+        "subagents": "subagents"
+      },
+      "noMatch": "No line matches these filters.",
+      "shown_one": "{{count}} line of {{total}}",
+      "shown_other": "{{count}} lines of {{total}}",
+      "noOutput": "(no output)",
+      "showLess": "Show less",
+      "showAll": "Show all ({{lines}}, {{characters}})",
+      "lines_one": "{{count}} line",
+      "lines_other": "{{count}} lines",
+      "characters_one": "{{count}} character",
+      "characters_other": "{{count}} characters"
+    },
+    "review": {
+      "noReviewer": "No reviewer launched: the review stopped before, for the reason above.",
+      "table": "Findings of the review by speciality",
+      "speciality": "Speciality",
+      "specialities": {
+        "quality": "Quality",
+        "securityBugs": "Security & bugs",
+        "tests": "Tests"
+      },
+      "findings_one": "{{count}} {{severity}} finding from {{speciality}}",
+      "findings_other": "{{count}} {{severity}} findings from {{speciality}}",
+      "files_one": "{{reviewed}}/{{count}} file",
+      "files_other": "{{reviewed}}/{{count}} files",
+      "running": "running",
+      "lost": "No report returned: nothing was reviewed, which does not mean nothing was found.",
+      "skipped": "Not launched.",
+      "total": "Total",
+      "more_one": "+{{count}} more, in the Handoff tab",
+      "more_other": "+{{count}} more, in the Handoff tab"
+    },
+    "subagents": {
+      "table": "Subagents of the session",
+      "columns": {
+        "subagent": "Subagent",
+        "task": "Task",
+        "status": "Status",
+        "tokens": "Tokens",
+        "duration": "Duration",
+        "wrote": "Wrote"
+      }
+    },
+    "handoff": {
+      "raw": "Raw JSON",
+      "rawRegion": "Handoff as raw JSON",
+      "region": "Handoff",
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "fields_one": "{{count}} field",
+      "fields_other": "{{count}} fields",
+      "itemNoun_one": "item",
+      "itemNoun_other": "items",
+      "folded": "{{label}}: {{size}}",
+      "row": "{{column}}, row {{row}}",
+      "item": "{{label}}, item {{index}}",
+      "yes": "yes",
+      "no": "no",
+      "none": "none"
+    }
+  }
+}

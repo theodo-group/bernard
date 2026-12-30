@@ -147,7 +147,7 @@ describe('the notification of a trace event', () => {
       status: 'done',
       end: { status: 'done' },
       en: { tone: 'success', title: 'Feature delivered', description: 'Every ticket has its pull request.' },
-      fr: { tone: 'success', title: 'Feature livrée', description: 'Chaque ticket a sa pull request.' },
+      fr: { tone: 'success', title: 'Fonctionnalité livrée', description: 'Chaque ticket a sa pull request.' },
     },
   ])(
     'announces a $status run in the language of the page at that moment, after a switch too',
@@ -176,7 +176,7 @@ describe('the toast of a done run', () => {
 
   it('reads as an ending with no tickets when the run had no ticket', async () => {
     await i18n.changeLanguage('fr')
-    expect(doneToast()).toEqual({ title: 'Feature terminée', description: 'Aucun ticket à livrer.' })
+    expect(doneToast()).toEqual({ title: 'Fonctionnalité terminée', description: 'Aucun ticket à livrer.' })
   })
 
   it('reads in English as an ending with no tickets when the run had no ticket', async () => {

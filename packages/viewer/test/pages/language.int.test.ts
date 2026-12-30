@@ -161,7 +161,7 @@ const CHECKING: Launch = {
   log: [],
 }
 
-const ENVIRONMENT_FR = "262-plan : attend l'agent 1,5 min"
+const ENVIRONMENT_FR = '262-plan : attend l’agent 1,5 min'
 const ENVIRONMENT_EN = '262-plan: waiting on the agent 1.5 min'
 
 describe.skipIf(skipsBrowserTests)('the language of the viewer', () => {
@@ -272,9 +272,9 @@ describe.skipIf(skipsBrowserTests)('the language of the viewer', () => {
     await panel.getByRole('heading', { level: 3 }).first().waitFor()
     const sections = await panel.getByRole('heading', { level: 3 }).allInnerTexts()
     expect(sections.map((text) => text.split(/\s*\n\s*/))).toEqual([
-      ['feature', 'research #1', '1 décision'],
-      ['feature', 'spec #1', '2 décisions'],
-      ['feature', 'spec-review', '1 décision'],
+      ['fonctionnalité', 'research #1', '1 décision'],
+      ['fonctionnalité', 'spec #1', '2 décisions'],
+      ['fonctionnalité', 'spec-review', '1 décision'],
     ])
     const row = (question: string) => panel.getByRole('listitem').filter({ hasText: question })
     const gate = await row('Gate spec-review').innerText()
@@ -337,8 +337,8 @@ function listingTheLaunch(listed: Omit<Launch, 'id'>): Partial<Actions> {
   }
 }
 
-async function startFromHome(page: Page, { feature, start }: { feature: string; start: string }) {
-  await page.getByRole('textbox', { name: 'Feature' }).fill(feature)
+async function startFromHome(page: Page, { field, feature, start }: { field: string; feature: string; start: string }) {
+  await page.getByRole('textbox', { name: field }).fill(feature)
   await page.getByRole('button', { name: start, exact: true }).click()
 }
 
@@ -427,14 +427,14 @@ describe.skipIf(skipsBrowserTests)('the toasts of a launch, in the language of t
   it('tells in English that the run of a feature started, with a link to open it', async () => {
     const actions = listingTheLaunch({ ...FAILED, state: 'started', run: '20261028-090000', code: undefined })
     const { page } = await open('/', { locale: 'en', actions })
-    await startFromHome(page, { feature: 'invoices', start: 'Start' })
+    await startFromHome(page, { field: 'Feature', feature: 'invoices', start: 'Start' })
     await page.getByText('Run of invoices started').waitFor()
     expect(await page.getByRole('button', { name: 'Open' }).count()).toBe(1)
   })
 
   it('tells in French that a feature failed to start, with a link to see it', async () => {
     const { page } = await open('/', { locale: 'fr', actions: listingTheLaunch(FAILED) })
-    await startFromHome(page, { feature: 'invoices', start: 'Lancer' })
+    await startFromHome(page, { field: 'Fonctionnalité', feature: 'invoices', start: 'Lancer' })
     await page.getByText('Échec du démarrage de invoices').waitFor()
     expect(await page.getByRole('button', { name: 'Voir' }).count()).toBe(1)
   })
@@ -442,7 +442,7 @@ describe.skipIf(skipsBrowserTests)('the toasts of a launch, in the language of t
   it('shows in French the reason the CLI refused a launch, in the English the CLI wrote', async () => {
     const run = () => Promise.resolve({ refused: 'the tracker has no issue DATA-99', why: 'refused' as const })
     const { page } = await open('/', { locale: 'fr', actions: { run } })
-    await startFromHome(page, { feature: 'DATA-99', start: 'Lancer' })
+    await startFromHome(page, { field: 'Fonctionnalité', feature: 'DATA-99', start: 'Lancer' })
     const alert = page.getByRole('alert').filter({ hasText: 'Action refusée' })
     await alert.waitFor()
     expect(await alert.getByText('the tracker has no issue DATA-99', { exact: true }).count()).toBe(1)
@@ -511,14 +511,13 @@ describe.skipIf(skipsBrowserTests)('the language of the feature page', () => {
       headings: ['Pipeline', 'Environnements'],
       started: 'démarré',
       startedAt: '03/11/2026 14:10',
-      usage: /^656k tok · 7,99\s\$ · 6 min 29 CPU$/,
-      peakLabel: 'pic mémoire',
-      machinePeak: '1,3 GB local · linux · pss-smaps',
-      peak: 'borne haute : les tentatives culminent rarement ensemble',
+      usage: /^656\sk tok · 7,99\s\$ · 6 min 29 CPU$/,
+      peakLabel: 'pic mémoire maximal',
+      machinePeak: '1,3 Go local · linux · pss-smaps',
       title: '■ à l’arrêt · expense-reports — Factory viewer',
       delivered: 'tickets livrés',
       stepLink: 'research : tentative #1, passé',
-      sessions: '4 sessions, 246k tok · 3,21\u00a0$ · 3 min 06 CPU',
+      sessions: '4 sessions, 246\u00a0k tok · 3,21\u00a0$ · 3 min 06 CPU',
       depends: 'dépend de 01',
       chip: 'human-review : attend un humain',
       latest: 'dernier run',
@@ -530,14 +529,13 @@ describe.skipIf(skipsBrowserTests)('the language of the feature page', () => {
       headings: ['Pipeline', 'Environments'],
       started: 'started',
       startedAt: '11/3/26, 2:10 PM',
-      usage: /^656k tok · \$7\.99 · 6 min 29 CPU$/,
-      peakLabel: 'peak memory',
+      usage: /^656K tok · \$7\.99 · 6 min 29 CPU$/,
+      peakLabel: 'maximum peak memory',
       machinePeak: '1.3 GB local · linux · pss-smaps',
-      peak: 'upper bound: attempts rarely peak together',
       title: '■ stalled · expense-reports — Factory viewer',
       delivered: 'tickets delivered',
       stepLink: 'research: attempt #1, passed',
-      sessions: '4 sessions, 246k tok · $3.21 · 3 min 06 CPU',
+      sessions: '4 sessions, 246K tok · $3.21 · 3 min 06 CPU',
       depends: 'depends on 01',
       chip: 'human-review: waits for a human',
       latest: 'latest run',
@@ -553,13 +551,49 @@ describe.skipIf(skipsBrowserTests)('the language of the feature page', () => {
     expect(await headerStatValue(page, expected.delivered).innerText()).toMatch(/^1 \/ 2/)
     expect(await headerStatValue(page, 'usage').innerText()).toMatch(expected.usage)
     expect(await headerStatValue(page, expected.peakLabel).innerText()).toContain(expected.machinePeak)
-    expect(await page.getByText(expected.peak).count()).toBe(1)
     expect(await page.getByLabel(expected.stepLink, { exact: true }).count()).toBe(1)
     expect(await page.getByText(expected.sessions, { exact: true }).count()).toBe(1)
     expect(await page.getByText(expected.depends, { exact: true }).count()).toBe(1)
     expect(await page.getByText(expected.chip, { exact: true }).count()).toBe(1)
     expect(await page.getByRole('button', { name: /Run/ }).innerText()).toContain(expected.latest)
   })
+
+  it.each([
+    { locale: 'fr-CA', stopped: 'arrêté', failed: 'arrêt en échec' },
+    { locale: 'en', stopped: 'stopped', failed: 'stop failed' },
+  ])('words what the runner last did to an environment to a $locale browser', async ({ locale, stopped, failed }) => {
+    const source = copyOfFixture()
+    const stop = { at: '2026-11-04T10:04:00.000Z', type: 'environment', action: 'stop' }
+    const events = [
+      { ...stop, where: 'env-stopped' },
+      { ...stop, where: 'env-failed', error: 'no answer' },
+    ]
+    const file = join(source, '20261104-091500', 'events.jsonl')
+    const lines = readFileSync(file, 'utf8').trimEnd().split('\n')
+    writeFileSync(
+      file,
+      [...lines.slice(0, -1), ...events.map((event) => JSON.stringify(event)), lines.at(-1), ''].join('\n'),
+    )
+    const { page } = await open('/features/expense-reports', { locale, source })
+    const row = (where: string) => page.getByText(where, { exact: true }).locator('..')
+    await row('env-stopped').getByText(stopped, { exact: true }).waitFor()
+    await row('env-failed').getByText(failed, { exact: true }).waitFor()
+  })
+
+  it.each([
+    { locale: 'fr-CA', title: 'Reprises', started: 'démarré le 03/11/2026 à 14:10', from: 'à partir de spec' },
+    { locale: 'en', title: 'Resumes', started: 'started 11/3/26 at 2:10 PM', from: 'from spec' },
+  ])(
+    'tells from which step each resume starts, and when, to a $locale browser',
+    async ({ locale, title, started, from }) => {
+      const { page } = await open('/features/expense-reports', { locale })
+      await page.getByText(title, { exact: true }).waitFor()
+      const segments = page.locator('ol > li', { has: page.locator('b.font-mono') })
+      await segments.first().getByText(started, { exact: true }).waitFor()
+      await segments.nth(1).getByText(from).waitFor()
+      expect(await segments.first().getByText(from).count()).toBe(0)
+    },
+  )
 
   it.each([
     {
@@ -785,7 +819,7 @@ describe.skipIf(skipsBrowserTests)('the language of the run’s actions', () => 
     {
       locale: 'fr-CA',
       button: 'Autoriser et relancer',
-      heading: 'Autoriser implement à écrire hors de son scope',
+      heading: 'Autoriser implement à écrire hors de son périmètre',
     },
     { locale: 'en', button: 'Allow and retry', heading: 'Allow implement to write outside its scope' },
   ])(

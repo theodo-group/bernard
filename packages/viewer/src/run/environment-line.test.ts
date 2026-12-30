@@ -10,7 +10,7 @@ const environmentLine = (
 describe('the line of a run that prepares its environment', () => {
   it('tells how long the runner has waited on the agent, with the decimal sign of the language', () => {
     expect(environmentLine({ where: '262-plan', action: 'wait', waited: 1.5 }, 'fr')).toBe(
-      "262-plan : attend l'agent 1,5 min",
+      '262-plan : attend l’agent 1,5 min',
     )
     expect(environmentLine({ where: '262-plan', action: 'wait', waited: 1.5 }, 'en')).toBe(
       '262-plan: waiting on the agent 1.5 min',
@@ -33,7 +33,7 @@ describe('the line of a run that prepares its environment', () => {
   })
 
   it('tells zero minutes when the wait reports no duration yet', () => {
-    expect(environmentLine({ where: '262-plan', action: 'wait' }, 'fr')).toBe("262-plan : attend l'agent 0,0 min")
+    expect(environmentLine({ where: '262-plan', action: 'wait' }, 'fr')).toBe('262-plan : attend l’agent 0,0 min')
   })
 
   it('tells an action it does not know as it is', () => {
@@ -43,7 +43,7 @@ describe('the line of a run that prepares its environment', () => {
 
   it('rounds an unrounded wait to one decimal', () => {
     expect(environmentLine({ where: '262-plan', action: 'wait', waited: 100_000 / 60_000 }, 'fr')).toBe(
-      "262-plan : attend l'agent 1,7 min",
+      '262-plan : attend l’agent 1,7 min',
     )
   })
 

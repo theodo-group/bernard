@@ -50,6 +50,12 @@ describe('formatting a run for the viewer', () => {
     expect(en.duration({ from, to: '2026-01-01T01:00:00.000Z' }, 0)).toBe('1 h 00')
   })
 
+  it('words a duration in days and hours from 24 hours', () => {
+    expect(en.durationOfMs(86_399_000)).toBe('23 h 59')
+    expect(en.durationOfMs(86_400_000)).toBe('1 d 0 h')
+    expect(fr.durationOfMs(273_600_000)).toBe('3 j 4 h')
+  })
+
   it('words nothing for a duration without a start', () => {
     expect(en.duration({ from: undefined, to: undefined }, 0)).toBe('')
   })
@@ -64,10 +70,23 @@ describe('formatting a run for the viewer', () => {
     expect(fr.money(1.5)).toBe('1,50\u00a0$')
   })
 
-  it('words a count of tokens in thousands, grouped as the language groups digits', () => {
-    expect(en.tokens(12_400)).toBe('12k tok')
-    expect(en.tokens(1_234_567)).toBe('1,235k tok')
-    expect(fr.tokens(1_234_567)).toBe('1\u202f235k tok')
+  it('words a count of tokens in the unit that suits its size, as the language abbreviates it', () => {
+    expect([842, 12_400, 999_999, 1_234_567, 106_988_000, 2_500_000_000].map(en.tokens)).toEqual([
+      '842 tok',
+      '12K tok',
+      '1M tok',
+      '1.2M tok',
+      '107M tok',
+      '2.5B tok',
+    ])
+    expect([842, 12_400, 999_999, 1_234_567, 106_988_000, 2_500_000_000].map(fr.tokens)).toEqual([
+      '842 tok',
+      '12\u00a0k tok',
+      '1\u00a0M tok',
+      '1,2\u00a0M tok',
+      '107\u00a0M tok',
+      '2,5\u00a0Md tok',
+    ])
   })
 
   it('words AI credits with two decimals, in the decimal sign of the language', () => {
@@ -90,12 +109,12 @@ describe('formatting a run for the viewer', () => {
     expect(en.memory(999_499_999)).toBe('999 MB')
     expect(en.memory(999_500_000)).toBe('1.0 GB')
     expect(en.memory(1_500_000_000)).toBe('1.5 GB')
-    expect(fr.memory(1_500_000_000)).toBe('1,5 GB')
+    expect(fr.memory(1_500_000_000)).toBe('1,5 Go')
   })
 
   it('words a peak of memory as peak in English, pic in French', () => {
     expect(en.peakMemory(512_000_000)).toBe('peak 512 MB')
-    expect(fr.peakMemory(1_500_000_000)).toBe('pic 1,5 GB')
+    expect(fr.peakMemory(1_500_000_000)).toBe('pic 1,5 Go')
   })
 
   it('words nothing for a cost, a token count, credits, CPU time or memory that is absent', () => {
@@ -119,6 +138,11 @@ describe('formatting a date for the viewer', () => {
   it('words a day and its minute in the date order of the language', () => {
     expect(formatFor('en').day(At)).toBe('11/4/26, 2:05 PM')
     expect(formatFor('fr').day(At)).toBe('04/11/2026 14:05')
+  })
+
+  it('words a day and its minute apart, for a sentence to join', () => {
+    expect(en.dateAndTime(At)).toEqual({ date: '11/4/26', time: '2:05 PM' })
+    expect(fr.dateAndTime(At)).toEqual({ date: '04/11/2026', time: '14:05' })
   })
 
   it('words nothing for a date that is absent', () => {
@@ -154,12 +178,14 @@ describe('wording what a live attempt last did', () => {
     expect(en.activityLabel(attempt({}), NOW)).toBeUndefined()
   })
 
-  it('switches unit at 60 seconds and at 3600 seconds', () => {
+  it('switches unit at 60 seconds, at 3600 seconds and at 24 hours', () => {
     const idle = (seconds: number) => en.activityLabel(attempt({ lastActivityAt: secondsAgo(seconds) }), NOW)
     expect(idle(59)).toBe('last activity 59 s ago')
     expect(idle(60)).toBe('last activity 1 min ago')
     expect(idle(3599)).toBe('last activity 59 min ago')
     expect(idle(3600)).toBe('last activity 1 h ago')
+    expect(idle(86_399)).toBe('last activity 23 h ago')
+    expect(idle(172_800)).toBe('last activity 2 d ago')
   })
 
   it('words a last activity still ahead of now as 0 s', () => {

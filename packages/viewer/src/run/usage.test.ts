@@ -72,7 +72,7 @@ describe('the usage of a run', () => {
 describe('wording a usage', () => {
   it('words the tokens, the dollars and the AI credits it has', () => {
     expect(usageLabel({ durationMs: 1, inputTokens: 3000, outputTokens: 500, costUsd: 1.234 }, en)).toBe(
-      '4k tok · $1.23',
+      '3.5K tok · $1.23',
     )
     expect(usageLabel({ durationMs: 1, aiCredits: 1.234 }, en)).toBe('1.23 AIC')
     expect(usageLabel({ durationMs: 1 }, en)).toBe('')
@@ -92,7 +92,7 @@ describe('wording a usage', () => {
         },
         en,
       ),
-    ).toBe('4k tok · $1.23 · 2 min 05 CPU · peak 512 MB')
+    ).toBe('3.5K tok · $1.23 · 2 min 05 CPU · peak 512 MB')
   })
 
   it('words a peak of a gigabyte or more in GB', () => {
@@ -121,7 +121,7 @@ describe('wording a usage', () => {
   it('words a usage in the language of the format it is given', () => {
     expect(usageLabel({ durationMs: 1, costUsd: 1.5, aiCredits: 1.234 }, fr)).toBe('1,50\u00a0$ · 1,23 AIC')
     expect(usageLabel({ durationMs: 1, cpuMs: 42_000, peakMemoryBytes: 64_000_000, machine: LOCAL }, fr)).toBe(
-      '42 s CPU · pic 64 MB',
+      '42 s CPU · pic 64 Mo',
     )
     expect(usageLabel({ durationMs: 1, costUsd: 1.5, aiCredits: 1.234 }, en)).toBe('$1.50 · 1.23 AIC')
   })

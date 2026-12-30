@@ -4,6 +4,8 @@ import type { Language } from '#viewer/src/i18n/languages.ts'
 
 const secondsBetween = (from: string, to: number) => Math.max(0, Math.round((to - new Date(from).getTime()) / 1000))
 
+const DAY = 86_400
+
 const twoDigits = (value: number) => String(value).padStart(2, '0')
 
 const formats = new Map<Language, Format>()
@@ -25,12 +27,15 @@ function buildFormat(language: Language) {
   const oneDecimal = fixed(1)
   const twoDecimals = fixed(2)
   const integer = new Intl.NumberFormat(language, { maximumFractionDigits: 0 })
+  const compact = new Intl.NumberFormat(language, { notation: 'compact' })
   const dollars = new Intl.NumberFormat(language, {
     style: 'currency',
     currency: 'USD',
     currencyDisplay: 'narrowSymbol',
   })
   const time = new Intl.DateTimeFormat(language, { timeStyle: 'medium', hourCycle: 'h23' })
+  const dateOnly = new Intl.DateTimeFormat(language, { dateStyle: 'short' })
+  const minute = new Intl.DateTimeFormat(language, { timeStyle: 'short' })
   const dateTime = new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'short' })
 
   const elapsed = (seconds: number) => {
@@ -40,9 +45,15 @@ function buildFormat(language: Language) {
     if (seconds < 3600) {
       return t('common.units.minutesSeconds', { minutes: Math.floor(seconds / 60), seconds: twoDigits(seconds % 60) })
     }
-    return t('common.units.hoursMinutes', {
-      hours: Math.floor(seconds / 3600),
-      minutes: twoDigits(Math.floor((seconds % 3600) / 60)),
+    if (seconds < DAY) {
+      return t('common.units.hoursMinutes', {
+        hours: Math.floor(seconds / 3600),
+        minutes: twoDigits(Math.floor((seconds % 3600) / 60)),
+      })
+    }
+    return t('common.units.daysHours', {
+      days: Math.floor(seconds / DAY),
+      hours: Math.floor((seconds % DAY) / 3600),
     })
   }
 
@@ -51,9 +62,12 @@ function buildFormat(language: Language) {
     if (seconds < 60) {
       return t('common.units.seconds', { seconds })
     }
-    return seconds < 3600
-      ? t('common.units.minutes', { minutes: Math.floor(seconds / 60) })
-      : t('common.units.hours', { hours: Math.floor(seconds / 3600) })
+    if (seconds < 3600) {
+      return t('common.units.minutes', { minutes: Math.floor(seconds / 60) })
+    }
+    return seconds < DAY
+      ? t('common.units.hours', { hours: Math.floor(seconds / 3600) })
+      : t('common.units.days', { days: Math.floor(seconds / DAY) })
   }
 
   const memory = (bytes: number | undefined) => {
@@ -76,6 +90,7 @@ function buildFormat(language: Language) {
   return {
     clock: (iso: string | undefined) => (iso ? time.format(new Date(iso)) : ''),
     day: (iso: string | undefined) => (iso ? dateTime.format(new Date(iso)) : ''),
+    dateAndTime: (iso: string) => ({ date: dateOnly.format(new Date(iso)), time: minute.format(new Date(iso)) }),
     percent: (rate: number) => t('common.units.percent', { value: integer.format(Math.round(rate * 100)) }),
     duration,
     durationOfMs,
@@ -83,7 +98,7 @@ function buildFormat(language: Language) {
     aiCredits: (value: number | undefined) =>
       value === undefined ? '' : t('common.units.aiCredits', { value: twoDecimals.format(value) }),
     tokens: (value: number | undefined) =>
-      value === undefined ? '' : t('common.units.kiloTokens', { value: integer.format(Math.round(value / 1000)) }),
+      value === undefined ? '' : t('common.units.tokens', { value: compact.format(value) }),
     cpuTime: (ms: number | undefined) =>
       ms === undefined ? '' : t('common.units.cpuTime', { duration: durationOfMs(ms) }),
     memory,

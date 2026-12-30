@@ -49,7 +49,13 @@ export function stepsOf(
     }
   }
   const steps = withDetours(pipeline === undefined ? [] : passPathOf(pipeline.recorded), [...ran])
-  return steps.map((step) => ({ step, status: last.get(step), lastAttempt: attempts.get(step) }))
+  const upstream = Object.keys(pipeline?.recorded.upstream.steps ?? {})
+  return steps.map((step) => ({
+    step,
+    downstream: (upstream.length > 0 && !upstream.includes(step)) || undefined,
+    status: last.get(step),
+    lastAttempt: attempts.get(step),
+  }))
 }
 
 const gateOf = (event: PastTraceEvent) =>

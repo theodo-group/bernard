@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { i18n } from '#viewer/src/i18n/i18n.ts'
-import enCatalogue from '#viewer/src/i18n/locales/en.json' with { type: 'json' }
-import frCatalogue from '#viewer/src/i18n/locales/fr.json' with { type: 'json' }
+import { en as enCatalogue } from '#viewer/src/i18n/locales/en.ts'
+import { fr as frCatalogue } from '#viewer/src/i18n/locales/fr.ts'
 
 const en = i18n.getFixedT('en')
 const fr = i18n.getFixedT('fr')
@@ -11,14 +11,14 @@ describe('the counts of the attempt drawer', () => {
     const of = { severity: 'major', speciality: 'Tests' }
     expect(en('attempt.review.findings', { count: 1, ...of })).toBe('1 major finding from Tests')
     expect(en('attempt.review.findings', { count: 2, ...of })).toBe('2 major findings from Tests')
-    expect(fr('attempt.review.findings', { count: 1, ...of })).toBe('1 finding major de Tests')
-    expect(fr('attempt.review.findings', { count: 2, ...of })).toBe('2 findings major de Tests')
+    expect(fr('attempt.review.findings', { count: 1, ...of })).toBe('1 constat major de Tests')
+    expect(fr('attempt.review.findings', { count: 2, ...of })).toBe('2 constats major de Tests')
   })
 
   it('counts the findings left out of a tooltip in both languages', () => {
     expect(en('attempt.review.more', { count: 1 })).toBe('+1 more, in the Handoff tab')
-    expect(fr('attempt.review.more', { count: 1 })).toBe('+1 autre, dans l’onglet Handoff')
-    expect(fr('attempt.review.more', { count: 4 })).toBe('+4 autres, dans l’onglet Handoff')
+    expect(fr('attempt.review.more', { count: 1 })).toBe('+1 autre, dans l’onglet Rapport')
+    expect(fr('attempt.review.more', { count: 4 })).toBe('+4 autres, dans l’onglet Rapport')
   })
 
   it('counts the files a reviewer covered out of all, in both languages', () => {
@@ -81,7 +81,7 @@ describe('the counts of the attempt drawer', () => {
 
   it('words a count of a million findings with the French many form', () => {
     expect(fr('attempt.review.findings', { count: 1_000_000, severity: 'nit', speciality: 'Tests' })).toBe(
-      '1000000 findings nit de Tests',
+      '1000000 constats nit de Tests',
     )
   })
 })

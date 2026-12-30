@@ -6,6 +6,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { activeLaunch, type Launch, type LaunchState } from '#viewer/shared/actions.ts'
 import { LaunchScene } from '#viewer/src/components/bernard/launch/scene.tsx'
 import { Loading } from '#viewer/src/components/bernard/loading.tsx'
+import { InlineCode } from '#viewer/src/components/inline-code.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { useFormat, useNow } from '#viewer/src/format.ts'
 import { guideUrl } from '#viewer/src/run/guide.ts'
@@ -161,7 +162,7 @@ export function StrandedDialog() {
             {stranded?.refused.install !== undefined && (
               <p>
                 <Trans
-                  components={{ code: <code /> }}
+                  components={{ code: <InlineCode /> }}
                   i18nKey="launch.stranded.install"
                   values={{ install: stranded.refused.install }}
                 />

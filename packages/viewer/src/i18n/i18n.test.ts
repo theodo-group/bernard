@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { i18n } from './i18n.ts'
-import enCatalogue from './locales/en.json' with { type: 'json' }
-import frCatalogue from './locales/fr.json' with { type: 'json' }
+import { en as enCatalogue } from './locales/en.ts'
+import { fr as frCatalogue } from './locales/fr.ts'
 
 const en = i18n.getFixedT('en')
 const fr = i18n.getFixedT('fr')
@@ -48,7 +48,7 @@ describe('the catalogues of the viewer', () => {
 
   it('fills a variable of a text in either language', () => {
     expect(en('newRun.recorded.heading', { feature: 'invoices' })).toBe('invoices already has a record')
-    expect(fr('newRun.recorded.heading', { feature: 'invoices' })).toBe('invoices a déjà un record')
+    expect(fr('newRun.recorded.heading', { feature: 'invoices' })).toBe('invoices a déjà un historique')
   })
 
   it('counts a ticket’s sessions on the feature page with the singular for one and the plural above', () => {
@@ -107,7 +107,7 @@ describe('the catalogues of the viewer', () => {
   })
 
   it('types a key the English catalogue lacks as an error', () => {
-    // @ts-expect-error: no such key in en.json
+    // @ts-expect-error: no such key in the English catalogue
     expect(en('home.absent')).toBe('home.absent')
   })
 })

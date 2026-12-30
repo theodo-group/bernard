@@ -1,13 +1,13 @@
 import { Button, Card, Checkbox, Input, Label, ListBox, Select, TextField } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import type { Launch } from '#viewer/shared/actions.ts'
 import { actionsQuery, resumeRun, type Sent, startRun } from '#viewer/src/api.ts'
 import { Dialog } from '#viewer/src/components/dialog.tsx'
-import { TrackerIssuesField } from '#viewer/src/components/tracker-issues-field.tsx'
 import { type Refused, useLaunches } from '#viewer/src/run/launch.tsx'
 import { RefusalAlert } from './launch.tsx'
+import { TrackerIssuesField } from './tracker-issues-field.tsx'
 
 interface Asked {
   feature: string | undefined
@@ -149,9 +149,7 @@ export function NewRunCard() {
     <Card>
       <Card.Header>
         <Card.Title>{t('newRun.title')}</Card.Title>
-        <Card.Description>
-          <Trans components={{ code: <code /> }} i18nKey="newRun.description" />
-        </Card.Description>
+        <Card.Description>{t('newRun.description')}</Card.Description>
       </Card.Header>
       <Card.Content>
         <form className="flex flex-col gap-4" onSubmit={submit}>

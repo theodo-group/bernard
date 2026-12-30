@@ -1,0 +1,141 @@
+{
+  "attempt": {
+    "page": {
+      "title": "Sessions",
+      "description": "Chaque tentative d’une étape, dans sa session ou sa commande. Une ligne ouvre son log.",
+      "table": "Sessions du run",
+      "none": "Aucune tentative pour l’instant.",
+      "noMatch": "Aucune tentative pour ces filtres.",
+      "filters": {
+        "ticket": "Ticket",
+        "result": "Résultat",
+        "all": "tous",
+        "failed": "échecs",
+        "running": "en cours"
+      },
+      "columns": {
+        "start": "Début",
+        "run": "Run",
+        "ticket": "Ticket",
+        "step": "Étape",
+        "result": "Résultat",
+        "why": "Pourquoi",
+        "duration": "Durée",
+        "before": "Avant",
+        "after": "Après",
+        "usage": "Usage"
+      }
+    },
+    "rejoined": "rejoint #{{attempt}}",
+    "meta": {
+      "environment": "environnement",
+      "supervisor": "superviseur",
+      "resume": "reprise",
+      "start": "début",
+      "duration": "durée",
+      "activity": "dernière activité",
+      "orchestrator": "orchestrateur",
+      "model": "modèle",
+      "exit": "sortie",
+      "exitCode": "exit {{code}}",
+      "usage": "usage",
+      "measure": "mesure"
+    },
+    "drawer": {
+      "missing": "Session absente de la trace.",
+      "attempts": "Tentatives de l’étape",
+      "attempt": "#{{attempt}}, {{status}}",
+      "resumedAttempt": "#{{attempt}}, {{status}}, run {{run}}",
+      "why": "Pourquoi cette étape",
+      "result": "Résultat",
+      "views": "Vues de la session",
+      "log": "Log",
+      "handoff": "Rapport",
+      "decisions": "Décisions"
+    },
+    "input": {
+      "label_one": "Rapport d’entrée",
+      "label_many": "Rapports d’entrée",
+      "label_other": "Rapports d’entrée",
+      "open": "Ouvrir le rapport d’entrée : {{attempt}}, {{status}}"
+    },
+    "log": {
+      "waiting": "En attente des premières lignes de la session…",
+      "empty": "Aucune ligne dans le log de cette session.",
+      "search": "Chercher dans le log",
+      "kindsLegend": "Types de lignes",
+      "kinds": {
+        "text": "texte",
+        "failed": "échecs",
+        "subagents": "sous-agents"
+      },
+      "noMatch": "Aucune ligne pour ces filtres.",
+      "shown_one": "{{count}} ligne sur {{total}}",
+      "shown_many": "{{count}} lignes sur {{total}}",
+      "shown_other": "{{count}} lignes sur {{total}}",
+      "noOutput": "(aucune sortie)",
+      "showLess": "Afficher moins",
+      "showAll": "Afficher tout ({{lines}}, {{characters}})",
+      "lines_one": "{{count}} ligne",
+      "lines_many": "{{count}} lignes",
+      "lines_other": "{{count}} lignes",
+      "characters_one": "{{count}} caractère",
+      "characters_many": "{{count}} caractères",
+      "characters_other": "{{count}} caractères"
+    },
+    "review": {
+      "noReviewer": "Aucun relecteur lancé : la relecture s’est arrêtée avant, pour la raison ci-dessus.",
+      "table": "Constats de la relecture par spécialité",
+      "speciality": "Spécialité",
+      "specialities": {
+        "quality": "Qualité",
+        "securityBugs": "Sécurité & bugs",
+        "tests": "Tests"
+      },
+      "findings_one": "{{count}} constat {{severity}} de {{speciality}}",
+      "findings_many": "{{count}} constats {{severity}} de {{speciality}}",
+      "findings_other": "{{count}} constats {{severity}} de {{speciality}}",
+      "files_one": "{{reviewed}}/{{count}} fichier",
+      "files_many": "{{reviewed}}/{{count}} fichiers",
+      "files_other": "{{reviewed}}/{{count}} fichiers",
+      "running": "en cours",
+      "lost": "Aucun rapport rendu : rien n’a été relu, ce qui ne veut pas dire rien trouvé.",
+      "skipped": "Non lancé.",
+      "total": "Total",
+      "more_one": "+{{count}} autre, dans l’onglet Rapport",
+      "more_many": "+{{count}} autres, dans l’onglet Rapport",
+      "more_other": "+{{count}} autres, dans l’onglet Rapport"
+    },
+    "subagents": {
+      "table": "Sous-agents de la session",
+      "columns": {
+        "subagent": "Sous-agent",
+        "task": "Tâche",
+        "status": "Statut",
+        "tokens": "Tokens",
+        "duration": "Durée",
+        "wrote": "A écrit"
+      }
+    },
+    "handoff": {
+      "raw": "JSON brut",
+      "rawRegion": "Rapport en JSON brut",
+      "region": "Rapport",
+      "items_one": "{{count}} élément",
+      "items_many": "{{count}} éléments",
+      "items_other": "{{count}} éléments",
+      "fields_one": "{{count}} champ",
+      "fields_many": "{{count}} champs",
+      "fields_other": "{{count}} champs",
+      "itemNoun_one": "élément",
+      "itemNoun_many": "éléments",
+      "itemNoun_other": "éléments",
+      "folded": "{{label}} : {{size}}",
+      "row": "{{column}}, ligne {{row}}",
+      "item": "{{label}}, élément {{index}}",
+      "yes": "oui",
+      "no": "non",
+      "none": "aucun"
+    }
+  }
+}

@@ -1,10 +1,11 @@
 import { Alert, Card, Chip, Tooltip } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { Bernard } from '#viewer/src/components/bernard.tsx'
 import { DecisionsCard } from '#viewer/src/components/decisions/card.tsx'
 import { FeatureLane } from '#viewer/src/components/graph/feature-lane.tsx'
 import { TicketLane } from '#viewer/src/components/graph/pipeline.tsx'
+import { InlineCode } from '#viewer/src/components/inline-code.tsx'
 import { STATUS, StatusChip } from '#viewer/src/components/status.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { useFormat } from '#viewer/src/format.ts'
@@ -102,8 +103,8 @@ const DOT: Record<Tone, string> = {
 }
 
 function ResumesCard() {
-  const { clock, day } = useFormat()
-  const { runs } = useRun().view
+  const { clock, dateAndTime } = useFormat()
+  const { runs, attempts } = useRun().view
   const { t } = useTranslation()
   return (
     <Card>
@@ -117,6 +118,7 @@ function ResumesCard() {
             const isLast = index === runs.length - 1
             const status = segment.end?.status ?? (isLast ? 'running' : 'interrupted')
             const at = segment.end?.at ?? (isLast ? undefined : segment.lastAt)
+            const first = index > 0 ? attempts.find((attempt) => attempt.run === segment.run) : undefined
             return (
               <li
                 className="relative border-separator border-l-2 pb-4 ps-4 text-sm wrap-anywhere last:border-l-transparent last:pb-0"
@@ -128,10 +130,21 @@ function ResumesCard() {
                 />
                 <div className="flex flex-wrap items-baseline gap-x-2">
                   <b className="font-mono">{segment.run}</b>
-                  <span className="text-muted text-xs tabular-nums">
-                    {t('feature.resumes.started', { day: day(segment.start?.at) })}
-                  </span>
+                  {segment.start && (
+                    <span className="text-muted text-xs tabular-nums">
+                      {t('feature.resumes.started', dateAndTime(segment.start.at))}
+                    </span>
+                  )}
                 </div>
+                {first && (
+                  <p className="mt-1 font-medium">
+                    <Trans
+                      components={{ code: <InlineCode /> }}
+                      i18nKey="feature.resumes.from"
+                      values={{ place: [first.ticket, first.step].filter(Boolean).join(' · ') }}
+                    />
+                  </p>
+                )}
                 <div className="mt-0.5 flex flex-wrap items-center gap-2">
                   <StatusChip live={status === 'running'} status={status} />
                   <span className="text-muted text-xs tabular-nums">{clock(at)}</span>
@@ -169,6 +182,24 @@ const ACTION_TONE: Record<EnvironmentEvent['action'], Tone> = {
 }
 
 /** Each environment the runner worked in, such as a Coder workspace, and the last thing it did to it. */
+const ACTION = {
+  create: 'feature.environments.actions.create',
+  start: 'feature.environments.actions.start',
+  restart: 'feature.environments.actions.restart',
+  update: 'feature.environments.actions.update',
+  stop: 'feature.environments.actions.stop',
+  wait: 'feature.environments.actions.wait',
+} as const
+
+const TAKEN = {
+  create: 'feature.environments.taken.create',
+  start: 'feature.environments.taken.start',
+  restart: 'feature.environments.taken.restart',
+  update: 'feature.environments.taken.update',
+  stop: 'feature.environments.taken.stop',
+  wait: 'feature.environments.taken.wait',
+} as const
+
 function EnvironmentsCard() {
   const { clock } = useFormat()
   const { environments } = useRun().view
@@ -191,17 +222,19 @@ function EnvironmentsCard() {
             <Tooltip delay={150}>
               <Tooltip.Trigger>
                 <Chip color={event.error ? 'danger' : ACTION_TONE[event.action]} size="sm" variant="soft">
-                  {event.error ? t('feature.environments.failed', { action: event.action }) : event.action}
+                  {event.error
+                    ? t('feature.environments.failed', { action: t(ACTION[event.action]) })
+                    : t(TAKEN[event.action])}
                 </Chip>
               </Tooltip.Trigger>
               <Tooltip.Content>
                 {event.error
                   ? t('feature.environments.atWithError', {
-                      action: event.action,
+                      action: t(ACTION[event.action]),
                       time: clock(event.at),
                       error: event.error,
                     })
-                  : t('feature.environments.at', { action: event.action, time: clock(event.at) })}
+                  : t('feature.environments.at', { action: t(TAKEN[event.action]), time: clock(event.at) })}
               </Tooltip.Content>
             </Tooltip>
           </div>

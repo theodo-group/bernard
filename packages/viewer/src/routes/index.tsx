@@ -11,6 +11,7 @@ import { RecentFeatures, RunningSection } from '#viewer/src/components/home/home
 import { HomeFilter, NoMatch } from '#viewer/src/components/home/home-filter.tsx'
 import { NewRunCard } from '#viewer/src/components/home/new-run-card.tsx'
 import { type OldFeature, OldFeatures } from '#viewer/src/components/home/old-features.tsx'
+import { InlineCode } from '#viewer/src/components/inline-code.tsx'
 import { type FeatureFilter, homeFeatures, startersOf } from '#viewer/src/feature-filter.ts'
 import { useLaunches } from '#viewer/src/run/launch.tsx'
 
@@ -85,7 +86,7 @@ function NoRuns() {
         <Bernard className="m-4 size-44" mood="impatient" />
         <h2 className="font-semibold text-xl tracking-tight">{t('home.noRuns.title')}</h2>
         <p className="text-muted text-sm leading-relaxed">
-          <Trans components={{ code: <code /> }} i18nKey="home.noRuns.body" />
+          <Trans components={{ code: <InlineCode /> }} i18nKey="home.noRuns.body" />
         </p>
       </div>
     </div>

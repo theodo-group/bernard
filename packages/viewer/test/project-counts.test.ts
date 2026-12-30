@@ -14,8 +14,8 @@ describe('the counts of the project page', () => {
       })
     expect(summary(en, 1)).toBe('1 feature · 1 attempt · 1 / 1 ticket delivered')
     expect(summary(en, 2)).toBe('2 features · 2 attempts · 2 / 2 tickets delivered')
-    expect(summary(fr, 1)).toBe('1 feature · 1 tentative · 1 / 1 ticket livré')
-    expect(summary(fr, 2)).toBe('2 features · 2 tentatives · 2 / 2 tickets livrés')
+    expect(summary(fr, 1)).toBe('1 fonctionnalité · 1 tentative · 1 / 1 ticket livré')
+    expect(summary(fr, 2)).toBe('2 fonctionnalités · 2 tentatives · 2 / 2 tickets livrés')
   })
 
   it('counts zero in the plural in English and in the singular in French', () => {
@@ -31,9 +31,11 @@ describe('the counts of the project page', () => {
   it('says how many features are left out, in the singular for one', () => {
     expect(en('project.features.skipped', { count: 1 })).toBe('1 feature left out: their records could not be read')
     expect(en('project.features.skipped', { count: 3 })).toBe('3 features left out: their records could not be read')
-    expect(fr('project.features.skipped', { count: 1 })).toBe('1 feature écartée : ses records n’ont pas pu être lus')
+    expect(fr('project.features.skipped', { count: 1 })).toBe(
+      '1 fonctionnalité écartée : son historique n’a pas pu être lu',
+    )
     expect(fr('project.features.skipped', { count: 3 })).toBe(
-      '3 features écartées : leurs records n’ont pas pu être lus',
+      '3 fonctionnalités écartées : leurs historiques n’ont pas pu être lus',
     )
   })
 
@@ -42,7 +44,7 @@ describe('the counts of the project page', () => {
       '8% of the features needed a human, 1 intervention',
     )
     expect(fr('project.totals.interventions.detail', { percent: '8 %', count: 2 })).toBe(
-      '8 % des features ont demandé un humain, 2 interventions',
+      '8 % des fonctionnalités ont demandé un humain, 2 interventions',
     )
   })
 

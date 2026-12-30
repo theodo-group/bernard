@@ -144,7 +144,7 @@ const TEXTS = {
     subagents: 'Subagents of the session',
     subagentRows: [
       ['Subagent', 'Task', 'Status', 'Tokens', 'Duration', 'Wrote'],
-      ['Explore', 'Find the report model', 'completed', '1k tok', '3 s', ''],
+      ['Explore', 'Find the report model', 'completed', '1.2K tok', '3 s', ''],
     ],
     raw: 'Raw JSON',
     rawRegion: 'Handoff as raw JSON',
@@ -170,33 +170,33 @@ const TEXTS = {
     results: ['tous', 'échecs', 'en cours'],
     meta: ['environnement', 'superviseur', 'début', 'durée', 'usage', 'mesure'],
     views: 'Vues de la session',
-    tabs: ['Log', 'Handoff', 'Décisions0'],
+    tabs: ['Log', 'Rapport', 'Décisions0'],
     search: 'Chercher dans le log',
     kinds: 'Types de lignes',
     kindButtons: ['texte 2', 'Read 2', 'Edit 1', 'Bash 1'],
     shown: '2 lignes sur 6',
     oneShown: '1 ligne sur 6',
     noMatch: 'Aucune ligne pour ces filtres.',
-    review: 'Findings de la revue par spécialité',
+    review: 'Constats de la relecture par spécialité',
     reviewRows: [
       ['Spécialité', 'blocking', 'major', 'minor', 'nit'],
       ['Qualité', '·', '·', '1', '·'],
       ['Sécurité & bugs14/16 fichiers', '1', '·', '·', '2'],
-      ['Tests', 'Aucun rapport rendu : rien n’a été revu, ce qui ne veut pas dire rien trouvé.'],
+      ['Tests', 'Aucun rapport rendu : rien n’a été relu, ce qui ne veut pas dire rien trouvé.'],
       ['Total', '1', '·', '1', '2'],
     ],
     findings: [
-      '1 finding minor de Qualité',
-      '1 finding blocking de Sécurité & bugs',
-      '2 findings nit de Sécurité & bugs',
+      '1 constat minor de Qualité',
+      '1 constat blocking de Sécurité & bugs',
+      '2 constats nit de Sécurité & bugs',
     ],
-    subagents: 'Subagents de la session',
+    subagents: 'Sous-agents de la session',
     subagentRows: [
-      ['Subagent', 'Tâche', 'Statut', 'Tokens', 'Durée', 'A écrit'],
-      ['Explore', 'Find the report model', 'completed', '1k tok', '3 s', ''],
+      ['Sous-agent', 'Tâche', 'Statut', 'Tokens', 'Durée', 'A écrit'],
+      ['Explore', 'Find the report model', 'completed', '1,2\u00a0k tok', '3 s', ''],
     ],
     raw: 'JSON brut',
-    rawRegion: 'Handoff en JSON brut',
+    rawRegion: 'Rapport en JSON brut',
     headings: [
       'criteria2 éléments',
       'findingsFrom',
@@ -296,8 +296,8 @@ describe.skipIf(skipsBrowserTests).each(['en', 'fr'] as const)('the attempt page
       locale,
     })
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('tab', { name: 'Handoff' }).click()
-    const handoff = dialog.getByRole('region', { name: 'Handoff', exact: true })
+    await dialog.getByRole('tab', { name: texts.tabs[1] }).click()
+    const handoff = dialog.getByRole('region', { name: texts.tabs[1], exact: true })
     const criteria = handoff.getByRole('table', { name: 'criteria' })
     await criteria.waitFor()
     expect(await criteria.getByRole('columnheader').allInnerTexts()).toEqual(['criterion', 'tests'])

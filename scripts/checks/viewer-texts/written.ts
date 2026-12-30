@@ -75,7 +75,7 @@ const EQUALITY = new Set<SyntaxKind>([
   SyntaxKind.ExclamationEqualsToken,
 ])
 const SPACED = /^src\/(run\/|components\/|format\.ts$)/
-const MOVE = 'write it in en.json and fr.json, and read it with t()'
+const MOVE = 'write it in the catalogue of each language, and read it with t()'
 
 type Literal = StringLiteral | NoSubstitutionTemplateLiteral | TemplateExpression | JsxText
 

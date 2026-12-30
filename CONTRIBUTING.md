@@ -78,17 +78,17 @@ The viewer shows each text in English and French, from the catalogues of [packag
 
 To add a text:
 
-1. Write its key in `en.json`, in English, in the area of its page (`home.`, `feature.`, `project.`…), in `camelCase`. A count is one key with the plural suffixes, `_one` and `_other`.
-2. Write its translation under the same key in `fr.json`, with the same `{{variables}}`, and the French plural forms `_one`, `_many` and `_other`.
+1. Write its key in English, in the area of its page (`home.`, `feature.`, `project.`…) and the file of `en/` that holds it, in `camelCase`. A count is one key with the plural suffixes, `_one` and `_other`.
+2. Write its translation under the same key in the same file of `fr/`, with the same `{{variables}}`, and the French plural forms `_one`, `_many` and `_other`.
 3. Read it in the component with `const { t } = useTranslation()` and `t('home.title')`, the key written whole.
 4. Run `pnpm check viewer-texts`: it names each key a language misses, each key nothing uses and each text still written in a component.
 
 To add a language:
 
-1. Copy `en.json` to `<language>.json`, named by the language's id (`de.json`), and translate each text. Give each plural the forms `Intl.PluralRules` names for it: `pnpm check viewer-texts` lists the missing ones.
+1. Copy the folder `en/` and `en.ts`, which merges its files, to the language's id (`de/`, `de.ts`), and translate each text. Give each plural the forms `Intl.PluralRules` names for it: `pnpm check viewer-texts` lists the missing ones.
 2. Add one line to `LANGUAGES` in [packages/viewer/src/i18n/languages.ts](packages/viewer/src/i18n/languages.ts): its id, its own name and its catalogue. The switch in the header shows it.
 
-A translator who does not use Git fixes a text in a pull request too: open the catalogue on GitHub, edit it with the pencil button, and propose the change, which opens the pull request. No translation platform is set up until a third language or a first outside translator ([ADR-0083](docs/adr/0083-how-the-viewers-texts-are-translated.md)).
+A translator who does not use Git fixes a text in a pull request too: open the file that holds it on GitHub, edit it with the pencil button, and propose the change, which opens the pull request. No translation platform is set up until a third language or a first outside translator ([ADR-0083](docs/adr/0083-how-the-viewers-texts-are-translated.md)).
 
 ## Run the factory on this repo
 
