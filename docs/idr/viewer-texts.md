@@ -81,6 +81,7 @@ How the run viewer keeps its texts in English and French, picks the language of 
 - It does not look at: `dev/` (the development bar), tests, `*.gen.ts`, `className` and `class`, imports and exports, and the message of a `new Error(…)`.
 - It does not count as a text: a file name (`progress.log`), a class list (each word a utility class), and an id: a property name, a literal type, a `case`, an index, and a side of `===`, `!==`, `==` or `!=`.
 - No allow-list: a false positive is fixed in the check.
+- The commit hook runs it only for a commit that touches `packages/viewer/` or the check; `pnpm check` and CI always do.
 
 ## Where it lives
 

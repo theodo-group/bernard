@@ -103,6 +103,25 @@ describe('the hook on a commit', () => {
     expect(repo.commitHook().stdout).toContain('site ✓')
   })
 
+  it('leaves the viewer’s texts out of a commit that does not touch the viewer', () => {
+    const repo = onBranch()
+    repo.write('src/a.ts', 'export const a = 2\n')
+    repo.git('add', '.')
+
+    expect(repo.commitHook().stdout).not.toContain('viewer-texts')
+  })
+
+  it.each(['packages/viewer/src/a.tsx', 'scripts/checks/viewer-texts/written.ts'])(
+    'checks the viewer’s texts for a commit that changes %s',
+    (path) => {
+      const repo = onBranch()
+      repo.write(path, '')
+      repo.git('add', '-A')
+
+      expect(repo.commitHook().stdout).toContain('viewer-texts ✓')
+    },
+  )
+
   it('refuses the commit when a check is red', () => {
     const repo = onBranch({ red: 'demos.ts' })
 
