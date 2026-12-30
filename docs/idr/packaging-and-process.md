@@ -44,6 +44,7 @@ What the factory ships as, how a version is released, when code comes in, what t
 - The helpers of `@bernard/testing` serve tests: a knip run of their own counts tests as consumers.
 - `pnpm check knip` fails on an unused file, export, type or dependency, and on an unlisted one. It reads the source of `packages/`, not their tests and side scripts, nor `scripts/` or `.factory/`.
 - The baseline is `ignoreIssues` in `knip.json`. A change that adds an `ignore` entry to the file fails `pnpm check knip-baseline`; a moved file keeps its entry.
+- The arrow-return-type rule has a baseline too: the `!` entries of its override in `biome.json`. A change that adds one fails `pnpm check arrow-baseline`; a moved file keeps its entry.
 - A file of the baseline is ignored whole, for the kinds listed: a new unused export in it goes unseen.
 - The exports of `@theodo/bernard/config`, which projects import from outside the repo, are in the baseline. Those of `@theodo/bernard/prompts` are tagged `@public`, which exempts them and which the baseline check does not count.
 
@@ -81,7 +82,7 @@ What the factory ships as, how a version is released, when code comes in, what t
 - `packages/cli/src/package.ts`: where the CLI finds the version, `core/`, the starters, the viewer and the site.
 - `.github/workflows/release.yml`, `scripts/release.ts`: the release.
 - `.github/workflows/ci.yml`, `scripts/checks/package.sh`: the checks of the package and the secrets.
-- `scripts/checks/dependencies.ts`, `scripts/checks/knip-baseline.ts`, `knip.json`, `knip.testing.json`: the dependencies and the unused code.
+- `scripts/checks/dependencies.ts`, `scripts/checks/knip-baseline.ts`, `scripts/checks/arrow-baseline.ts`, `knip.json`, `knip.testing.json`: the dependencies and the unused code.
 - `packages/docs/.vitepress/config.ts`, `packages/docs/npm-readme.ts`: the site and npm's README.
 - `packages/cli/src/viewer/view.ts`: what `bernard view` serves.
 - `LICENSE`, `NOTICE`: the license.

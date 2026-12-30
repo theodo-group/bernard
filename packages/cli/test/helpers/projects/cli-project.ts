@@ -9,6 +9,28 @@ import { atTerminal, type Terminal } from '#cli-test/helpers/runs/terminal.ts'
 import type { Overlay } from './git-project.ts'
 import { type ScratchProject, scratchProject } from './scratch-project.ts'
 
+const TICKET_PIPELINE = `{
+  upstream: { start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
+  downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } },
+  delivery: { graphs: { ticket: { start: 'build', steps: { build: { prompt: 'build', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
+}`
+
+export function generatedFeatureOverlay(defaultPipeline?: string): Overlay {
+  return {
+    config: `export default {
+  harness: 'claude-code',
+  project: { name: 'Acme' },
+  adapters: { forge: { type: 'github' }, runner: { type: 'local' } },${defaultPipeline === undefined ? '' : `\n  defaultPipeline: '${defaultPipeline}',`}
+}
+`,
+    pipelines: `export default { pipelines: {
+  feature: ${TICKET_PIPELINE},
+  nightly: { feature: 'generated', ...${TICKET_PIPELINE} },
+} }
+`,
+  }
+}
+
 export interface CliProject extends ScratchProject, Omit<BernardCli, 'stopAll'> {
   claude: FakeClaude
   env: Record<string, string>

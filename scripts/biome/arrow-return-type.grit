@@ -1,0 +1,5 @@
+language js
+
+JsArrowFunctionExpression(return_type_annotation=TsReturnTypeAnnotation()) as $arrow where {
+  register_diagnostic(span=$arrow, message="No return type on an arrow function: let it be inferred, or write a function declaration.", severity="error")
+}

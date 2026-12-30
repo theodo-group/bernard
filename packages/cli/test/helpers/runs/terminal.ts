@@ -1,11 +1,9 @@
-import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { tmuxDir } from '#cli-test/helpers/machine/test-env.ts'
+import { quote } from '#cli/runners/shell.ts'
+import { Tmux } from '#cli-test/helpers/machine/tmux.ts'
 import { bin } from '#cli-test/helpers/projects/bin-fixtures.ts'
-
-const quoted = (word: string) => `'${word.replaceAll("'", `'\\''`)}'`
 
 export interface Terminal {
   screen: () => string
@@ -18,13 +16,9 @@ export interface Terminal {
 export function atTerminal({ cwd, env }: { cwd: string; env: Record<string, string> }, args: string[]): Terminal {
   const dir = tempFolder('bernard-terminal-')
   const exit = join(dir, 'exit')
-  const tmux = (...words: string[]) =>
-    execFileSync(join(tmuxDir, 'tmux'), ['-S', join(dir, 'socket'), ...words], {
-      encoding: 'utf8',
-      env: { ...env, SHELL: '/bin/sh', TERM: 'xterm-256color' },
-    })
-  const command = [process.execPath, bin, ...args, '--cwd', cwd].map(quoted).join(' ')
-  tmux(
+  const tmux = new Tmux(dir, env)
+  const command = [process.execPath, bin, ...args, '--cwd', cwd].map(quote).join(' ')
+  tmux.exec(
     'new-session',
     '-d',
     '-s',
@@ -33,9 +27,13 @@ export function atTerminal({ cwd, env }: { cwd: string; env: Record<string, stri
     '200',
     '-y',
     '50',
-    `${command}; echo $? > ${quoted(exit)}; sleep 600`,
+    `${command}; echo $? > ${quote(exit)}; sleep 600`,
   )
-  const screen = () => tmux('capture-pane', '-p', '-J', '-S', '-', '-t', 'bernard').trimEnd()
+  const screen = () => tmux.capturePane()
+  const exitCode = () => {
+    const written = existsSync(exit) ? readFileSync(exit, 'utf8').trim() : ''
+    return written === '' ? undefined : Number(written)
+  }
   const poll = async <Value>(found: () => Value | undefined, { what, timeout }: { what: string; timeout: number }) => {
     const deadline = Date.now() + timeout
     for (;;) {
@@ -55,23 +53,10 @@ export function atTerminal({ cwd, env }: { cwd: string; env: Record<string, stri
       await poll(() => (screen().includes(text) ? true : undefined), { what: text, timeout })
     },
     type: (line) => {
-      tmux('send-keys', '-t', 'bernard', '-l', line)
-      tmux('send-keys', '-t', 'bernard', 'Enter')
+      tmux.exec('send-keys', '-t', 'bernard', '-l', line)
+      tmux.exec('send-keys', '-t', 'bernard', 'Enter')
     },
-    exited: ({ timeout = 120_000 } = {}) =>
-      poll(
-        () =>
-          existsSync(exit) && readFileSync(exit, 'utf8').trim() !== '' ? Number(readFileSync(exit, 'utf8')) : undefined,
-        {
-          what: 'its end',
-          timeout,
-        },
-      ),
-    close: () => {
-      try {
-        tmux('kill-server')
-      } catch {}
-      rmSync(dir, { recursive: true, force: true })
-    },
+    exited: ({ timeout = 120_000 } = {}) => poll(exitCode, { what: 'its end', timeout }),
+    close: () => tmux.close(),
   }
 }
