@@ -29,7 +29,7 @@ Read the ticket, then the feature documents it refers to:
 ${slots.feature.documents}
 
 1. Read \`git status\` and \`git diff\`, untracked files included: an earlier attempt may have left work in the working copy. Build on it.
-2. **What sent you back.** The request's \`failures\`, when present, lists the failed attempts that sent the ticket here. When one comes from \`validate\`, its \`handoffDir\` holds the validation's handoff, \`handoff.json\`: every finding in it gets a verdict (Phase 4). When \`attempt\` is above 1, read your previous handoff, \`handoff.json\` in the directory next to your \`handoffDir\` numbered \`attempt − 1\`: its \`findingsFrom\` names the validation handoff it answered, and its findings are still yours when \`failures\` names no newer one. Apply the request's \`feedback\` and \`answers\`.
+2. **What sent you back.** The request's \`failures\`, when present, lists the failed attempts that sent the ticket here. When one comes from \`validate\`, its \`handoffDir\` holds the validation's handoff, \`handoff.json\`: every finding in it gets a verdict (Phase 4). When \`attempt\` is above 1, read your previous handoff, the \`handoff.json\` of the latest earlier attempt that holds one, in the directories next to your \`handoffDir\` numbered below \`attempt\`: a crashed attempt leaves none. Its \`findingsFrom\` names the validation handoff it answered, and its findings are still yours when \`failures\` names no newer one. Apply the request's \`feedback\` and \`answers\`.
 
 ---
 

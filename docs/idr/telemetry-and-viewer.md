@@ -55,7 +55,7 @@ What a run writes for whoever follows it, where it goes, and how the viewer read
 
 - It decorates the run's writer: the adapter gets each trace line first, then the span builder does (ADR-0048).
 - It is switched on by the [OpenTelemetry variables](../observability.md#switch-it-on), and the SDK is imported only then (ADR-0048).
-- A setup that fails, or a builder that throws, is said once. Neither stops the run.
+- A setup that fails, a builder that throws, or an export the backend refuses is said once. None stops the run.
 - `bernard block` exports no spans.
 - Spans take the lines' own `at`. The run and feature spans open with the writer, at the identity's `startedAt` (ADR-0061).
 - A ticket's and an attempt's span are exported as they open, and again as they end.
@@ -66,7 +66,7 @@ What a run writes for whoever follows it, where it goes, and how the viewer read
 
 - The `branch` adapter is the `jsonl` one, plus `archive` (ADR-0073). `jsonl` archives nothing.
 - A run is archived once, after its `run.end`, so a successful `bernard block` is not.
-- The archive is armed once the harness's login passed: a run that fails at the login is not archived.
+- The archive is armed before the harness's login, so a run that fails there is archived too.
 - It commits `run.json`, `events.jsonl`, `machines.json` and `snapshots/` under `<run>/`, never `attempts/`.
 - Each file is redacted in its parsed values, then the staged files are scanned: a match refuses the commit (ADR-0042).
 - The commit is made in `<scratch>/runs-archive/<feature>`, and pushed when the project has a remote.

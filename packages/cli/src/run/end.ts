@@ -1,3 +1,4 @@
+import type { FactoryConfig } from '@bernard/contracts/config'
 import type { ArchiveGuard, RunWriter } from '@bernard/telemetry/telemetry'
 import type { TraceEntry } from '@bernard/telemetry/trace'
 import { messageOf } from '#cli/errors.ts'
@@ -31,10 +32,16 @@ export function archiver(
   {
     guard,
     ended,
-    where,
+    config,
     warn,
-  }: { guard: ArchiveGuard; ended: () => boolean; where: string; warn: (line: string) => void },
+  }: {
+    guard: ArchiveGuard
+    ended: () => boolean
+    config: FactoryConfig['adapters']['telemetry']
+    warn: (line: string) => void
+  },
 ): () => Promise<boolean> {
+  const where = config.type === 'branch' ? config.branch : 'its branch'
   let archiving: Promise<boolean> | undefined
   const archive = async () => {
     let timer: NodeJS.Timeout | undefined

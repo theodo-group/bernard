@@ -28,6 +28,23 @@ printf '%s\\n' "$payload" | "$bernard" sync --hook --cwd "$CLAUDE_PROJECT_DIR"
 `
 
 export function addSyncHook(existing: unknown): unknown {
+  const { settings, hooks, others } = withoutSyncHook(existing)
+  const ours = {
+    matcher: SYNC_HOOK_MATCHER,
+    hooks: [{ type: 'command', command: SYNC_HOOK_COMMAND, timeout: SYNC_HOOK_TIMEOUT }],
+  }
+  return { ...settings, hooks: { ...hooks, PostToolUse: [...others, ours] } }
+}
+
+export function removeSyncHook(existing: unknown): unknown {
+  const { settings, hooks, others } = withoutSyncHook(existing)
+  const { PostToolUse: _, ...otherEvents } = hooks
+  const kept = others.length === 0 ? otherEvents : { ...hooks, PostToolUse: others }
+  const { hooks: __, ...rest } = settings
+  return Object.keys(kept).length === 0 ? rest : { ...settings, hooks: kept }
+}
+
+function withoutSyncHook(existing: unknown) {
   const settings = existing === undefined ? {} : record(existing, '.claude/settings.json')
   const hooks = settings.hooks === undefined ? {} : record(settings.hooks, '.claude/settings.json: hooks')
   const postToolUse = hooks.PostToolUse ?? []
@@ -44,11 +61,7 @@ export function addSyncHook(existing: unknown): unknown {
     }
     return kept.length === 0 ? [] : [{ ...group, hooks: kept }]
   })
-  const ours = {
-    matcher: SYNC_HOOK_MATCHER,
-    hooks: [{ type: 'command', command: SYNC_HOOK_COMMAND, timeout: SYNC_HOOK_TIMEOUT }],
-  }
-  return { ...settings, hooks: { ...hooks, PostToolUse: [...others, ours] } }
+  return { settings, hooks, others }
 }
 
 const EditPayload = z.object({

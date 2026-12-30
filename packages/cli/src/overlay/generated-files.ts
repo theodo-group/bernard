@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { parseJson } from '@bernard/contracts/json'
 import { insideBase } from '@bernard/contracts/path'
 import { z } from 'zod'
-import type { TARGETS } from './targets.ts'
+import { type TARGETS, UNMERGE } from './targets.ts'
 
 export function collectFiles(
   emitted: ReturnType<(typeof TARGETS)[keyof typeof TARGETS]['emit']>,
@@ -24,6 +24,22 @@ export function collectFiles(
     }
   }
   return { files, merged }
+}
+
+export function releaseStale(root: string, stale: string[]): { removed: string[]; rewritten: Map<string, string> } {
+  const removed: string[] = []
+  const rewritten = new Map<string, string>()
+  for (const path of stale) {
+    const unmerge = UNMERGE[path]
+    const existing = unmerge === undefined ? undefined : readJson(join(root, path))
+    const kept = existing === undefined ? undefined : unmerge?.(existing)
+    if (kept === undefined || json(kept) === json({})) {
+      removed.push(path)
+    } else {
+      rewritten.set(path, json(kept))
+    }
+  }
+  return { removed, rewritten }
 }
 
 export function read(path: string): string | undefined {

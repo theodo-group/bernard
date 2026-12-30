@@ -2,12 +2,13 @@ import type { FactoryConfig } from '@bernard/contracts/config'
 import { type GeneratedFile, type HarnessTarget, markdownDocument } from '@bernard/render/harness'
 import type { RenderOutput } from '@bernard/render/render'
 import { claudeCodeEfforts, claudeCodeModels } from './models.ts'
-import { addSyncHook, SYNC_HOOK_SCRIPT, SYNC_HOOK_SCRIPT_CONTENT } from './sync-hook.ts'
+import { addSyncHook, removeSyncHook, SYNC_HOOK_SCRIPT, SYNC_HOOK_SCRIPT_CONTENT } from './sync-hook.ts'
 import { claudeCodeTools } from './tools.ts'
 
 export const claudeCode: HarnessTarget = {
   name: 'claude-code',
   renderedFolders: ['.claude/**'],
+  unmerge: { '.claude/settings.json': removeSyncHook },
   context: {
     name: 'claude-code',
     skillsDir: '.claude/skills',

@@ -74,9 +74,9 @@ To set it for your machine alone, use `.factory/factory.local.ts`: `adapters: { 
 <details>
 <summary>When <code>tmux</code> is missing</summary>
 
-- On `local`, the run session needs it too: without `--foreground`, a start that still lacks it is refused, the viewer's included.
+- On `local`, the run session is then a process of its own, not a `tmux` session.
 - At a terminal, `bernard run` and `bernard resume` offer to install it with the machine's package manager (`brew`, `apt-get` or `dnf`), to run the steps attached this time, or to stop asking: once confirmed, that writes `supervisor: 'none'` into `.factory/factory.local.ts`, which the next command reads. If that file exists, you add the line yourself.
-- With `--foreground` and no terminal, the steps run attached, with one warning in the progress that names the install and `supervisor: 'none'`.
+- Without a terminal, such as a run the viewer starts, the steps run attached, with one warning in the progress that names the install and `supervisor: 'none'`.
 - A Coder workspace whose image lacks `tmux` runs its steps attached, with one warning per run that names it: add `tmux` to the image's Dockerfile.
 - A step `tmux` ran before it went away can neither be followed nor stopped. `bernard resume` asks whether to install `tmux` and rejoin it, to restart it attached, which runs it twice if the old one still runs, or to cancel. The viewer offers the same three choices.
 - Without a terminal, that resume refuses, changing nothing, until `bernard resume --restart-attached`.
@@ -119,7 +119,7 @@ The runner picks where the orchestrator runs, never a field of the overlay:
 - On `coder`, the harness's login at the terminal, and the workspace's environment, which the template sets. Its owner's Coder session is among them: the run creates the tickets' workspaces with it.
 - A forwarded variable wins over the working copy's own. The orchestrator refuses to start without a variable it needs, naming it and `--forward`.
 - `bernard run` and `bernard resume` forward `BERNARD_STARTED_BY` themselves, your git `user.name`, then `USER`, then `unknown`: the run's `run.json` names you as `startedBy`, not the workspace's git identity. `--forward BERNARD_STARTED_BY` is refused.
-- Where the run session needs `tmux` and it is missing, the start is refused, naming where.
+- On `coder`, a feature's workspace without `tmux` is refused at the start, naming it.
 - A second `bernard run` or `bernard resume` of the feature is refused while its run session drives it.
 - The feature's workspace is created first, and started again when stopped. The orchestrator exits on each human wait, and the workspace stops 30 min later, as _When the feature's workspace is stopped or deleted_ below says.
 

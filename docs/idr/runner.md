@@ -37,7 +37,7 @@ Where the orchestrator and each step run, what keeps them running, how a resumed
 
 | Runner | `RunHost` keeps the run as |
 |---|---|
-| `local`, `supervisor: 'none'` | a detached process under a `node -e` wrapper, by the same `bernard` (ADR-0068) |
+| `local`, `supervisor: 'none'`, or `'tmux'` on a machine without it | a detached process under a `node -e` wrapper, by the same `bernard` (ADR-0068) |
 | `local`, `supervisor: 'tmux'` | the `tmux` session `run-<feature>`, on the checkout's `bernard-run-<cksum>` server |
 | `coder` | that `tmux` session in the feature's workspace, with its `.factory/` `bernard`, whatever the supervisor |
 
@@ -82,7 +82,8 @@ A resumed run reads the folder of a step the record leaves [without a result](re
 
 ## When tmux is missing
 
-- A run session that needs it is refused. `--foreground` starts none.
+- On `local`, the run session is then a detached process, as with `supervisor: 'none'`. Each command looks for `tmux` again, so once it is installed, `attach` does not follow a run started without it.
+- On `coder`, the run session is refused. `--foreground` starts none.
 - A `local` run that reaches its steps without it runs them attached, with a warning. At a terminal, it first [offers to install it](../overlay/runner.md#keep-a-step-alive-when-the-run-stops).
 - A Coder workspace without it runs its steps attached, with one warning per workspace and run (ADR-0057).
 

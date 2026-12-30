@@ -186,22 +186,23 @@ async function assemble(
     armed: (archive: () => Promise<boolean>) => void
   },
 ): Promise<Session> {
-  const harness = sessions ? await harnessOf(config, { options, log: say }) : { driver: sessionless, secrets: [] }
-  const { launchOf, runsPipeline } = launcher(config)
   const warn = (line: string) => {
     trace({ type: 'warning', message: line })
     say(line)
   }
+  const armedWith = (guard: ReturnType<typeof createSecrets>) => {
+    const archive = archiver(telemetry, { guard, ended: hasEnded, config: config.adapters.telemetry, warn })
+    armed(archive)
+    return archive
+  }
+  // Warning: armed before the harness's login too, so that a run that fails there is archived.
+  armedWith(createSecrets(factorySecrets(options)))
+  const harness = sessions ? await harnessOf(config, { options, log: say }) : { driver: sessionless, secrets: [] }
+  const { launchOf, runsPipeline } = launcher(config)
 
   let fatal: Error | undefined
   const secrets = createSecrets([...harness.secrets, ...factorySecrets(options)])
-  const archive = archiver(telemetry, {
-    guard: { redact: secrets.redact, scan: secrets.scan },
-    ended: hasEnded,
-    where: config.adapters.telemetry.type === 'branch' ? config.adapters.telemetry.branch : 'its branch',
-    warn,
-  })
-  armed(archive)
+  const archive = armedWith(secrets)
   const onFatal = (error: Error) => {
     fatal ??= error
   }

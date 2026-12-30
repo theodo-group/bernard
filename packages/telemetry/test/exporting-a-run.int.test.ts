@@ -78,7 +78,7 @@ async function endpoint(): Promise<{ url: string; received: Received[]; onReceiv
 describe('exporting a run to an OTLP endpoint', () => {
   it('posts the spans to the endpoint, the open ones before they end, and returns once flushed', async () => {
     const { url, received, onReceived } = await endpoint()
-    const { tracer, shutdown } = await otlpTracer(url, { env: {}, version: '0.0.0' })
+    const { tracer, shutdown } = await otlpTracer(url, { env: {}, version: '0.0.0', refused: () => {} })
     const writer = writerOf()
     const wrapped = withSpans(writer, {
       builder: spanBuilder(tracer, { run: writer.run, identity: IDENTITY }),
@@ -131,7 +131,7 @@ describe('exporting a run to an OTLP endpoint', () => {
     const bodies: string[] = []
     server?.on('request', (request) => request.on('data', (chunk: Buffer) => bodies.push(chunk.toString('utf8'))))
     for (const env of [{}, { OTEL_SERVICE_NAME: 'my-factory' }]) {
-      const { tracer, shutdown } = await otlpTracer(url, { env, version: '1.2.3' })
+      const { tracer, shutdown } = await otlpTracer(url, { env, version: '1.2.3', refused: () => {} })
       tracer.startSpan('x').end()
       await shutdown()
     }

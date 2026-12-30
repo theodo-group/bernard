@@ -78,6 +78,21 @@ describe('a run archives its trace', () => {
     expect(parseTraceLine(trace.at(-1) ?? '')).toMatchObject({ type: 'run.end', status: 'failed' })
   })
 
+  it('when the login of its harness fails, before its session is assembled', async ({ onTestFinished }) => {
+    const project = cliProject(CONFIG, onTestFinished)
+    const origin = join(project.root, 'origin.git')
+
+    const { status, output } = await project.bernard(['run', 'invoices', '--foreground'], {
+      CLAUDE_CODE_USE_VERTEX: '1',
+      ANTHROPIC_VERTEX_PROJECT_ID: '',
+    })
+
+    expect(status, output).not.toBe(0)
+    const [file = ''] = project.git('-C', origin, 'ls-tree', '-r', '--name-only', BRANCH).split('\n')
+    const trace = project.git('-C', origin, 'show', `${BRANCH}:${file.split('/')[0]}/events.jsonl`).split('\n')
+    expect(parseTraceLine(trace.at(-1) ?? '')).toMatchObject({ type: 'run.end', status: 'failed' })
+  })
+
   it('says a warning when the remote refuses the archive, and ends with its own exit code', async ({
     onTestFinished,
   }) => {
