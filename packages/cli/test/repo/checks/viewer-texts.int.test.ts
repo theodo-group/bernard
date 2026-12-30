@@ -22,11 +22,14 @@ const fr = {
 }
 const USES = "t('home.title'); t('home.runs', { count }); t('home.since', { day })"
 
+// Warning: TypeScript's API kills its compiler as it closes, which at times makes it write this line on the check's stderr.
+const COMPILER_KILLED = 'context canceled'
+
 const outcome = ({ status, stderr }: { status: number | null; stderr: string }) => ({
   status,
   problems: stderr
     .split('\n')
-    .filter((line) => line !== '')
+    .filter((line) => line !== '' && line !== COMPILER_KILLED)
     .map((line) => line.replace(/^✗ /, '')),
 })
 
