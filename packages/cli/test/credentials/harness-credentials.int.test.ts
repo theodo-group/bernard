@@ -1,7 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { signInToken } from '#cli/adapters/github/token.ts'
 import {
   CredentialsError,
@@ -14,7 +14,7 @@ import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
 
 // A fake `gh` and `claude` on PATH: they log their calls, and `gh` serves a token once logged in. A probe of `claude`
 // logs its model and the credentials it sees, answers `answers/<model>` when it exists, and, while `slow` exists,
-// waits a second, then logs how many probes started by then.
+// waits until three probes started, then logs how many did.
 const FAKE_GH = `#!/bin/sh
 echo "gh $*" >> "$FAKE_DIR/calls"
 case "$2" in
@@ -28,7 +28,7 @@ if [ "$1" = -p ]; then
   mkdir -p "$FAKE_DIR/started" && touch "$FAKE_DIR/started/$4"
   echo "$4 vertex=\${CLAUDE_CODE_USE_VERTEX:-} project=\${ANTHROPIC_VERTEX_PROJECT_ID:-} region=\${VERTEX_REGION_CLAUDE_HAIKU_4_5:-} token=\${CLAUDE_CODE_OAUTH_TOKEN:-} key=\${ANTHROPIC_API_KEY:-}" >> "$FAKE_DIR/probes"
   if [ -e "$FAKE_DIR/slow" ]; then
-    sleep 1
+    while [ -e "$FAKE_DIR/slow" ] && [ "$(ls "$FAKE_DIR/started" | wc -l)" -lt 3 ]; do sleep 0.1; done
     echo "$4 $(ls "$FAKE_DIR/started" | wc -l | tr -d ' ')" >> "$FAKE_DIR/overlaps"
   fi
   if [ -e "$FAKE_DIR/answers/$4" ]; then cat "$FAKE_DIR/answers/$4"; exit 0; fi
@@ -397,6 +397,7 @@ describe('the Google Vertex AI settings a Claude Code run signs in with', () => 
 
   it("tries the three tiers' models at the same time", async () => {
     writeFileSync(join(dir, 'slow'), '')
+    onTestFinished(() => rmSync(join(dir, 'slow'), { force: true }))
     await claudeCodeCredentials(setup({ env: vertex(), models }))
     expect(lines('overlaps')).toEqual(['claude-haiku-4-5 3', 'claude-opus-5-5 3', 'claude-sonnet-5-5 3'])
   })
