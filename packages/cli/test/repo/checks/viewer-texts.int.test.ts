@@ -22,11 +22,12 @@ const fr = {
 }
 const USES = "t('home.title'); t('home.runs', { count }); t('home.since', { day })"
 
+// Warning: TypeScript's API process shares the check's stderr, and may write `context canceled` there as it is closed.
 const outcome = ({ status, stderr }: { status: number | null; stderr: string }) => ({
   status,
   problems: stderr
     .split('\n')
-    .filter((line) => line !== '')
+    .filter((line) => line.startsWith('✗ '))
     .map((line) => line.replace(/^✗ /, '')),
 })
 

@@ -13,6 +13,7 @@ Which branches a feature works on, who names and creates them, what a request sa
 - A feature has one branch. It is unnamed until the first passed step of the feature that returns a `slug`, and the later slugs are ignored (ADR-0029).
 - A `slug` is at most five kebab-case words. That of a `failed` or `blocked` result is ignored.
 - A branch named before the run keeps its name: the run reads its slug from the feature's working copy and writes it in the `start` line of the record.
+- A branch that adds only a number to the feature's prefix is never the feature's: `feat/nightly-2` is the unnamed branch of the feature `nightly-2`.
 - A record holds slugs, and no name of a feature or ticket branch.
 
 ## What a request says

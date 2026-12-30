@@ -59,9 +59,9 @@ describe.concurrent('a run launched from the viewer with no feature', () => {
     viewer: { actions },
   }) => {
     expect(actions.pipelines).toEqual({
-      names: ['feature', 'nightly', 'optimise', 'maintenance'],
+      names: ['feature', 'nightly', 'optimise', 'maintenance', 'dry-run'],
       defaultPipeline: 'feature',
-      generated: ['nightly', 'optimise', 'maintenance'],
+      generated: ['nightly', 'optimise', 'maintenance', 'dry-run'],
     })
   })
 

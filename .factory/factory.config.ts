@@ -35,6 +35,7 @@ export default defineConfig({
     tests: ['**/*.test.{ts,tsx}', 'packages/*/test/**', 'packages/testing/src/**'],
     exclude: ['fixtures/**', 'demo/app/.claude/**', 'demo/app/.factory/**'],
   },
+  dryRun: { command: 'sleep 600' },
   slots,
   skills,
   defaultPipeline: 'feature',

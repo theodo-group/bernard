@@ -22,7 +22,7 @@ How the factory reads its own records and proposes changes to a project's overla
 - The digest reads the records through the records adapter. A feature that ended is analysed, whether its code is merged or not.
 - A feature is left out when its `optimise.json`, on a base branch of `origin`, matches the schema. The base branches are those of all pipelines.
 - A file that does not match counts as none. The working tree is never read for it.
-- A feature of the pipeline named `optimise` is left out, and so is one that has not ended.
+- A feature of the pipeline named `optimise` or `dry-run` is left out, and so is one that has not ended.
 - A feature whose record cannot be read, or holds steps its pipeline does not, is listed in `skipped`, unless it is already analysed.
 - With no feature to analyse, the `optimise` step changes nothing and ends `passed`, follow-ups included.
 
@@ -61,7 +61,7 @@ How the factory reads its own records and proposes changes to a project's overla
 - The latest entry of each key, by `analysedAt`, is followed when its action is `changed` or `unproven`. Any other action ends it.
 - It is followed from the entry's `since`, else from the last commit of a base branch that added or modified its `optimise.json`.
 - Records of features already analysed are read only when there is a key to follow.
-- It counts the ended features whose first line is after that date, analysed or not, without the `optimise` pipeline's.
+- It counts the ended features whose first line is after that date, analysed or not, without the `optimise` and `dry-run` pipelines'.
 - `attempts` are the settled attempts of the key's step, and `occurrences` those of the key, one per attempt, not shared.
 - `runsSince` counts the distinct `analysedAt` later than the entry's, among the files that match the schema.
 

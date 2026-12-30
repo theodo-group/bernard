@@ -1,4 +1,5 @@
 import type { FeatureName } from '@bernard/contracts/ids'
+import { DRY_RUN_PIPELINE, OPTIMISE_PIPELINE } from '@bernard/contracts/pipeline/core-pipelines'
 import { outcomeOf, stepsHandingOff } from '@bernard/orchestrator/history/history'
 import { attemptDir, type ReadLine, settledOutcome } from '@bernard/orchestrator/record/layout'
 import type { StepProfile } from '@bernard/viewer/shared/project'
@@ -23,7 +24,7 @@ import { ownerOf, recordOccurrences } from './record-occurrences.ts'
 import { findingsOf } from './review-handoff.ts'
 import { profileSteps } from './step-profile.ts'
 
-const OPTIMISE_PIPELINE = 'optimise'
+const LEFT_OUT = [OPTIMISE_PIPELINE, DRY_RUN_PIPELINE]
 const REVIEW_HANDOFF = 'code-review'
 
 export type Digest = {
@@ -138,7 +139,7 @@ async function readingOf(
 ): Promise<Reading | { skipped: string } | undefined> {
   try {
     const history = await repo.history(feature)
-    if (history === undefined || history.start.name === OPTIMISE_PIPELINE) {
+    if (history === undefined || LEFT_OUT.includes(history.start.name)) {
       return undefined
     }
     const { ended, exhausted, strays } = outcomeOf(history)

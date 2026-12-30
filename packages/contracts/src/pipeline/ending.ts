@@ -1,5 +1,5 @@
 import type { Problem } from '#contracts/problem.ts'
-import { type DeliveryStep, DONE, edgesOf, isAgent, isGate } from '#contracts/step/step.ts'
+import { type DeliveryStep, DONE, edgesOf, isAgent, isCommand, isGate } from '#contracts/step/step.ts'
 import type { DeliveryGraph } from './graph.ts'
 import { CALL_SEPARATOR } from './segment-call.ts'
 
@@ -18,7 +18,7 @@ function endingOfStep(graph: Ended, { name, step }: { name: string; step: Delive
   if (segment === MERGE || segment === READY_FOR_REVIEW) {
     return segment
   }
-  if (!isAgent(step)) {
+  if (!isAgent(step) && !isCommand(step)) {
     return undefined
   }
   return name.split(CALL_SEPARATOR).at(-1) === REPORT ? REPORT : undefined
@@ -53,7 +53,7 @@ export function endingOf(graph: Ended): Ending {
 
 export const landsCode = (graph: Ended): boolean => endingOf(graph) === MERGE
 
-const FOLLOWS = `DONE follows a call to the segment "${MERGE}" or "${READY_FOR_REVIEW}", or an agent step named "${REPORT}"`
+const FOLLOWS = `DONE follows a call to the segment "${MERGE}" or "${READY_FOR_REVIEW}", or an agent or command step named "${REPORT}"`
 
 export function endingProblems(graph: Ended): Problem[] {
   const problems: Problem[] = []

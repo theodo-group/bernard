@@ -24,6 +24,7 @@ Each recipe changes your overlay in a few lines. Pick what you want to do, copy 
 - [block a ticket by hand](recipes/operate.md#block-a-ticket-by-hand), or [start it afresh](recipes/operate.md#start-a-ticket-afresh)
 - [let a step write outside its scope](recipes/operate.md#let-a-step-write-outside-its-scope)
 - [clean up the project every day](recipes/maintenance.md)
+- [test your setup with a dry run](recipes/dry-run.md)
 - [improve your overlay from past runs](recipes/operate.md#suggest-improvements-to-your-overlay-from-past-runs)
 
 **Change a tool**

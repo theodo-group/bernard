@@ -1,6 +1,7 @@
-import type { FeatureName } from '@bernard/contracts/ids'
+import { FeatureName } from '@bernard/contracts/ids'
+import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { generatedFeature } from './feature-name.ts'
+import { generatedFeature, reserveName } from './feature-name.ts'
 
 const at = (iso: string) => () => new Date(iso)
 
@@ -55,5 +56,19 @@ describe('the feature name a generated pipeline gives', () => {
       'maintenance-2026-12-16-3',
     )
     expect(asked).toEqual(['maintenance-2026-12-16', 'maintenance-2026-12-16-2', 'maintenance-2026-12-16-3'])
+  })
+})
+
+describe('the reservation of a generated name', () => {
+  it('is refused while a launch holds the name, and given again once it is released', () => {
+    const root = tempFolder('bernard-names-')
+    const at = { root, scratch: 'tmp/factory' }
+    const name = FeatureName.parse('dry-run-2026-12-30')
+
+    const release = reserveName(at, name)
+
+    expect(reserveName(at, name)).toBeUndefined()
+    release?.()
+    expect(reserveName(at, name)).toBeDefined()
   })
 })

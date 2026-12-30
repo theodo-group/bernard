@@ -1,16 +1,20 @@
 # Pipeline
 
 **Pipeline**:
-One of a project's named pipelines: the ordered steps that take a feature from its specification to pull requests the team has reviewed, with its upstream steps, ticket graphs and gates. A config declares one or more, and the core ships two, `optimise` and `maintenance`; `bernard run --pipeline` picks one. Its `feature` says whether `bernard run` needs a feature from the caller, `required` by default, or makes a **Generated feature name** when none is given.
+One of a project's named pipelines: the ordered steps that take a feature from its specification to pull requests the team has reviewed, with its upstream steps, ticket graphs and gates. A config declares one or more, and the core ships three, `optimise`, `maintenance` and `dry-run`; `bernard run --pipeline` picks one. Its `feature` says whether `bernard run` needs a feature from the caller, `required` by default, or makes a **Generated feature name** when none is given.
 _Avoid_: workflow, flow
 
 **Generated feature name**:
-The name `bernard run` and the viewer's *New run* give a feature left out on a pipeline whose `feature` is `generated`, as `optimise` and `maintenance`: `<pipeline>-<YYYY-MM-DD>` on the UTC date, then `-2`, `-3`… past a name that has a record, records of its tickets, or a run holding it. It never touches the earlier feature of that name. `bernard run` prints it and asks nothing; a feature given is used as is, and `--fresh` needs one.
+The name `bernard run` and the viewer's *New run* give a feature left out on a pipeline whose `feature` is `generated`, as `optimise`, `maintenance` and `dry-run`: `<pipeline>-<YYYY-MM-DD>` on the UTC date, then `-2`, `-3`… past a name that has a record, records of its tickets, a run holding it, or a launch reserving it. It never touches the earlier feature of that name. `bernard run` prints it and asks nothing; a feature given is used as is, and `--fresh` needs one.
 _Avoid_: auto name, default feature, dated feature
 
 **Maintenance**:
 The core's pipeline `maintenance`: its `scope` step, a command that collects the vulnerabilities to fix, the unresolved review threads and the changed files, and writes a hygiene ticket per batch of those files, the `maintenance-tickets` prompt in its `tickets` step, which adds a ticket for the vulnerabilities and one for the review comments when they have work, and its four ticket graphs, `vulnerabilities`, `review-comments`, `app-hygiene` and `test-hygiene`. Each graph starts with an agent step on a prompt of its own, which says how to fix it, and leaves the ticket's pull request open for the team. It looks back to the start of the last maintenance feature whose `tickets` step passed, its _lookback_, and brings back the files that feature's hygiene tickets left unread.
 _Avoid_: cleaner, housekeeping, chore run
+
+**Dry run**:
+The core's pipeline `dry-run`: a single command step, `report`, that lands no code. By default a timer that simulates a session, so that a project tests its runner, its records and its telemetry with no work to deliver; `dryRun.command` of the config replaces it.
+_Avoid_: smoke test, test run
 
 **Upstream graph**:
 The steps of a feature before its tickets, `upstream` in a pipeline, written like a **Ticket graph** (IDR pipeline-graph). It leaves by `DELIVER`, which only its `tickets` step reaches and hands the tickets to the delivery, or by `DONE`, which follows an **Ending** and ends the feature with no ticket, no delivery and no **Downstream**, as an audit does. It has a `tickets` step if and only if it reaches `DELIVER`, and one without must reach `DONE`.

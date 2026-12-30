@@ -202,6 +202,7 @@ describe.concurrent('optimise digest', () => {
         files: { 'optimise.json': JSON.stringify({ analysedAt: '2026-10-01T00:00:00.000Z', causes: [] }) },
       },
       looped: { script: { pipeline: plain, name: 'optimise' } },
+      rehearsed: { script: { pipeline: plain, name: 'dry-run' } },
       stuck: {
         script: { pipeline: plain, tickets: [FIRST, SECOND], steps: { '02:implement': ['hang'] } },
       },
@@ -453,6 +454,7 @@ describe.concurrent('optimise digest', () => {
     ['parked', 'a merged feature whose ticket is blocked by a blocked step'],
     ['waiting', 'a merged feature whose upstream is not done'],
     ['looped', 'a feature of the optimise pipeline'],
+    ['rehearsed', 'a feature of the dry-run pipeline'],
   ])('leaves out %s, %s', (feature) => {
     expect(names).not.toContain(feature)
   })
