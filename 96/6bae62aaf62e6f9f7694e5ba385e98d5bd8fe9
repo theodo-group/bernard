@@ -1,0 +1,66 @@
+packages/cli/src/answers/inbox.test.ts
+  s_68501ece01b233::t_94d19c40911e9b 47
+packages/cli/src/overlay/pipeline.ts
+  s_68501ece01b233::t_94d19c40911e9b 83
+packages/cli/src/answers/waits.ts
+  s_68501ece01b233::t_94d19c40911e9b 2,142-145,147-148
+packages/contracts/src/record/inbox.ts
+  s_68501ece01b233::t_94d19c40911e9b 2,5,9,16,20
+docs/glossary/pipeline.md
+  s_68501ece01b233::t_94d19c40911e9b 102
+docs/idr/records-and-resume.md
+  s_68501ece01b233::t_94d19c40911e9b 83,85
+packages/viewer/README.md
+  s_68501ece01b233::t_94d19c40911e9b 147
+packages/cli/test/answers/inbox.int.test.ts
+  s_68501ece01b233::t_94d19c40911e9b 149-179,234
+packages/viewer/src/components/actions/wait-actions.tsx
+  s_68501ece01b233::t_94d19c40911e9b 15
+README.md
+  s_68501ece01b233::t_94d19c40911e9b 93
+packages/cli/src/answers/inbox.ts
+  s_68501ece01b233::t_94d19c40911e9b 6,14,77-78,115,125,128,131-133
+packages/cli/src/answers/inbox-drain.test.ts
+  s_68501ece01b233::t_94d19c40911e9b 17,40-63,150-180
+  s_68501ece01b233::t_75f76d8a3ba0a4 88-90
+  s_68501ece01b233::t_a47facf460c3a9 39,64,181
+packages/contracts/src/record/inbox.test.ts
+  s_68501ece01b233::t_94d19c40911e9b 35-43,47
+packages/cli/src/answers/inbox-drain.ts
+  s_68501ece01b233::t_94d19c40911e9b 7,56-57,60-65
+packages/viewer/src/run/waits.test.ts
+  s_68501ece01b233::t_94d19c40911e9b 146,151
+packages/cli/src/commands/command-catalogue.ts
+  s_68501ece01b233::t_94d19c40911e9b 69
+docs/idr/failures-and-human-events.md
+  s_68501ece01b233::t_94d19c40911e9b 46
+packages/viewer/src/run/waits.ts
+  s_68501ece01b233::t_94d19c40911e9b 31,43
+docs/idr/telemetry-and-viewer.md
+  s_68501ece01b233::t_94d19c40911e9b 113
+packages/cli/test/viewer/answering-a-driven-feature-from-the-viewer.int.test.ts
+  s_68501ece01b233::t_94d19c40911e9b 134,142
+docs/pipeline.md
+  s_68501ece01b233::t_94d19c40911e9b 89
+packages/viewer/test/feature-page.int.test.ts
+  s_68501ece01b233::t_94d19c40911e9b 670,687-696,699,704,706-707
+  s_68501ece01b233::t_f2e980b6c04d20 703,705
+docs/overlay/records.md
+  s_68501ece01b233::t_94d19c40911e9b 111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "966bae62aaf62e6f9f7694e5ba385e98d5bd8fe9",
+  "prompts": {},
+  "sessions": {
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
