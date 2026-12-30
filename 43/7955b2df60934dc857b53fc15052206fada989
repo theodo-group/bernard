@@ -1,0 +1,529 @@
+.factory/handoffs.ts
+  s_68501ece01b233::t_866a916fc22f12 1-103
+.factory/pipelines.ts
+  s_68501ece01b233::t_75acc505203c88 1,3,112,131,144-150,164-170,198
+.github/workflows/ci.yml
+  s_68501ece01b233::t_e876a45b12937b 54,113-117,119,122,128,133,135,137
+.github/workflows/release.yml
+  s_68501ece01b233::t_a3220c0d32379f 5
+CONTRIBUTING.md
+  s_68501ece01b233::t_1cdfe331d07462 7,45-46,77,95,123-124,129,133,137,173,181,186
+README.md
+  s_68501ece01b233::t_4d0e396744c297 106
+biome.json
+  s_68501ece01b233::t_08eb60da56f714 187,281,316,351,511,593,624,655,743-752
+core/README.md
+  s_68501ece01b233::t_0c11e10b30d197 3
+demo/scripts/env.sh
+  s_68501ece01b233::t_778459f19f5917 39
+demo/scripts/jaeger.sh
+  s_68501ece01b233::t_8be287f2bb2043 2
+demo/scripts/maintain/later-feature.mjs
+  s_68501ece01b233::t_8020338fcd8168 1
+demo/scripts/maintain/optimise.sh
+  s_68501ece01b233::t_20b52d11bce9b0 2,4-5
+demo/scripts/maintain/review-attempts.mjs
+  s_68501ece01b233::t_b01f837f79383e 3
+demo/scripts/maintain/stamp-usage.mjs
+  s_68501ece01b233::t_a9ecd8af6351ed 2
+demo/scripts/maintain/starters.sh
+  s_68501ece01b233::t_09fbcd219f188c 3
+demo/scripts/maintain/sync-hook.sh
+  s_68501ece01b233::t_15fca6f00c43d9 2
+demo/scripts/pipelines/graphs.sh
+  s_68501ece01b233::t_96c69e298aae99 2
+demo/scripts/pipelines/prompts.sh
+  s_68501ece01b233::t_96e2e64d162c55 2
+demo/scripts/records/otel.mjs
+  s_68501ece01b233::t_15f1023384d253 1
+demo/scripts/records/otel.sh
+  s_68501ece01b233::t_53601489f1434a 2
+demo/scripts/records/run-archive.sh
+  s_68501ece01b233::t_fa659a0976347d 2
+demo/scripts/replay.sh
+  s_68501ece01b233::t_a3d4282a300970 10-11,14,18,99
+demo/scripts/viewer.sh
+  s_68501ece01b233::t_371e5e5b1ad1a3 3
+docs/adr/0002-which-harness-a-project-runs-on.md
+  s_68501ece01b233::t_849542d106ee27 3,33,37
+docs/adr/0004-how-the-core-uses-external-tools.md
+  s_68501ece01b233::t_c9f1aff3b033ed 3,28,32-34
+docs/adr/0005-what-drives-the-pipeline.md
+  s_68501ece01b233::t_5d7b0a2a99e856 28
+docs/adr/0006-what-steps-hand-off-to-each-other.md
+  s_68501ece01b233::t_3aac062d9b517c 32,34-38
+docs/adr/0007-how-humans-take-part-in-the-pipeline.md
+  s_68501ece01b233::t_b93bd866e64f7c 3,28,30-32,34,38-39
+docs/adr/0008-where-a-steps-reviewers-run.md
+  s_68501ece01b233::t_3aa6661741fe6b 39,41,43,45,50
+docs/adr/0010-how-a-project-adapts-the-core.md
+  s_68501ece01b233::t_d184e91861f05f 42
+docs/adr/0011-how-the-factory-is-packaged-and-versioned.md
+  s_68501ece01b233::t_fa3237e7e74321 33
+docs/adr/0012-how-a-steps-failures-are-told-apart-and-routed.md
+  s_68501ece01b233::t_dc18cc18dd9c8e 3,35,37,41-43
+docs/adr/0013-when-code-lands.md
+  s_68501ece01b233::t_3ff17561b72694 18,35,40
+docs/adr/0014-what-a-step-may-change.md
+  s_68501ece01b233::t_089ed190647783 3,37-39,43-45
+docs/adr/0015-how-a-project-shapes-its-ticket-flow.md
+  s_68501ece01b233::t_0ea93100dd4188 3,45,47-54,59-61
+docs/adr/0016-which-core-the-factory-repo-runs.md
+  s_68501ece01b233::t_ffbdff7bb43a62 35,37,41-42
+docs/adr/0018-the-products-name.md
+  s_68501ece01b233::t_d49dab8018be7a 33,35,37,41
+docs/adr/0019-how-a-finding-is-answered-and-judged.md
+  s_68501ece01b233::t_8c2cb1fda67b1f 49-50,52-53,58-59
+docs/adr/0020-how-an-interrupted-run-resumes.md
+  s_68501ece01b233::t_90112afa5bb01c 3,36,38-41,45-47
+docs/adr/0022-who-names-the-branches.md
+  s_68501ece01b233::t_b05062b5deca01 3,36,38-40,42,46-47
+docs/adr/0024-what-a-delivered-workspace-leaves-behind.md
+  s_68501ece01b233::t_ca16766a2654c4 3,35-37,41,43
+docs/adr/0025-how-a-steps-handoff-is-written-and-checked.md
+  s_68501ece01b233::t_e6f9f7eaa12301 3,14,38,40,42,44,46,50-52
+docs/adr/0026-support-for-github-copilot.md
+  s_68501ece01b233::t_242efccf41bc8f 3,33,35,37,41-43
+docs/adr/0027-which-forge-a-project-is-on.md
+  s_68501ece01b233::t_7a939a887e9591 3,33,35,39-40
+docs/adr/0028-several-ticket-flows-in-one-pipeline.md
+  s_68501ece01b233::t_2ab4cf2150b617 3,14,19,38,40-43,47-48
+docs/adr/0029-the-branch-a-feature-works-on.md
+  s_68501ece01b233::t_9f194815310ec5 3,41,43-45,47,51-52,54
+docs/adr/0030-a-runner-without-coder.md
+  s_68501ece01b233::t_b9eafe6ef780f8 44-49,55-57
+docs/adr/0031-how-the-run-viewer-reads-its-runs.md
+  s_68501ece01b233::t_0d10b2016ac5b7 3,38,40-44,48-49
+docs/adr/0034-how-code-review-launches-its-reviewers.md
+  s_68501ece01b233::t_ce7ccaf8826151 33,39,43-45
+docs/adr/0035-how-the-package-is-published.md
+  s_68501ece01b233::t_27659e6dd1c1c6 38,40-42,46-47,49
+docs/adr/0037-how-a-team-reads-the-factorys-documentation.md
+  s_68501ece01b233::t_57148aeda8c7c9 38,40-43,49-51
+docs/adr/0038-where-adapters-live.md
+  s_68501ece01b233::t_0cf7e7d81d2989 7,36,38,42-43
+docs/adr/0040-how-json-from-outside-is-validated.md
+  s_68501ece01b233::t_1ae94123e3394b 40
+docs/adr/0042-how-secrets-are-kept-out-of-committed-records.md
+  s_68501ece01b233::t_e9a6e63a449c28 36,38-42,46-47,49
+docs/adr/0043-how-ticket-graphs-share-segments.md
+  s_68501ece01b233::t_756c0931a496b0 3,38,40-45,49-51
+docs/adr/0045-named-pipelines.md
+  s_68501ece01b233::t_0c6f995370cb7e 3,37,39-42,46-47
+docs/adr/0046-one-process-drives-a-feature.md
+  s_68501ece01b233::t_b755f6dd8d262e 3,19,34,36-39,44-46
+docs/adr/0047-where-the-orchestrator-runs.md
+  s_68501ece01b233::t_64ad4ba00515cf 3,39,41-46,50-51
+docs/adr/0048-how-a-run-reaches-an-opentelemetry-backend.md
+  s_68501ece01b233::t_2a5490170f9cbb 3,37,39-43,47-50
+docs/adr/0049-how-a-human-blocks-a-ticket.md
+  s_68501ece01b233::t_dfd577f0eecb02 39,41-44,48-50
+docs/adr/0050-how-the-viewer-drives-a-run.md
+  s_68501ece01b233::t_08fa9304297587 3,41-45,49
+docs/adr/0051-where-a-tickets-pull-request-goes.md
+  s_68501ece01b233::t_cc3705fa6637f5 3,37,39-44,49-50
+docs/adr/0053-how-generated-files-follow-an-edit-of-the-overlay.md
+  s_68501ece01b233::t_25c5303c25c57b 41-44,48-50
+docs/adr/0054-how-a-fix-to-the-factory-reaches-a-run-in-flight.md
+  s_68501ece01b233::t_5bc22f23c09ba1 12,67,69-75,77,84-86
+docs/adr/0055-how-the-factory-suggests-its-own-improvements.md
+  s_68501ece01b233::t_56a27787fca8d1 3,37,39,41,47-51
+docs/adr/0057-how-a-detached-step-is-found-again.md
+  s_68501ece01b233::t_cb82a71442f1a4 39-43,47-48
+docs/adr/0059-the-scope-check-is-a-step-of-its-own.md
+  s_68501ece01b233::t_aac4db465949d3 34-36,40-42
+docs/adr/0060-how-a-human-allows-a-step-to-write-outside-its-scope.md
+  s_68501ece01b233::t_64e471faead04e 3,37,39-44,49-50
+docs/adr/0061-a-run-is-visible-from-its-launch.md
+  s_68501ece01b233::t_63a9fe4ee7c356 36-39,43-44
+docs/adr/0062-the-orchestrators-work-is-traced-in-its-working-copys-turn.md
+  s_68501ece01b233::t_603a314076a202 35,37-38,40,45-46
+docs/adr/0063-where-a-runs-records-are-stored.md
+  s_68501ece01b233::t_be3434da572425 43,45-50,54,56-58
+docs/adr/0064-where-a-workspaces-image-comes-from.md
+  s_68501ece01b233::t_02a341d2669a71 53-57,61-64
+docs/adr/0065-how-the-tickets-step-learns-the-graphs.md
+  s_68501ece01b233::t_fc31f514c1f237 3,36-39,43-45
+docs/adr/0067-how-a-parked-ticket-is-retried-from-another-step.md
+  s_68501ece01b233::t_cac3d1e69529d1 37,39-44,48-49
+docs/adr/0068-how-a-run-session-is-kept-alive.md
+  s_68501ece01b233::t_802e68bb6ed6b5 38-41,45-46
+docs/adr/0069-what-the-tracker-port-speaks-in.md
+  s_68501ece01b233::t_19f0f01188060e 7,34,36,40-43
+docs/adr/0070-what-bernard-ships-as-open-source.md
+  s_68501ece01b233::t_a16f27fc3ae44b 40-48,53,55-56
+docs/adr/0071-how-upstream-is-written.md
+  s_68501ece01b233::t_d3a57c7e074a8b 41-45,49-51
+docs/adr/0072-how-the-project-page-reads-the-records.md
+  s_68501ece01b233::t_3e0e3324008f5e 7,12,34,39
+docs/adr/0073-where-a-runs-trace-outlives-its-host.md
+  s_68501ece01b233::t_768b9ec4cf19ec 40-45,49-52
+docs/assets/pipeline/feature-state-dark.svg
+  s_68501ece01b233::t_d9fa44724c9b7f 1
+docs/assets/pipeline/feature-state-light.svg
+  s_68501ece01b233::t_eb3454391b674c 1
+docs/getting-started.md
+  s_68501ece01b233::t_88d8d07a7f132f 42,136,142-143,160
+docs/github.md
+  s_68501ece01b233::t_d11b483e82abc5 72,82
+docs/glossary/factory-structure.md
+  s_68501ece01b233::t_4f67801ef4756f 12
+docs/glossary/pipeline.md
+  s_68501ece01b233::t_fadd45936f0aa0 16,48,56,60,67,102,113,121,125,129,137,153,157,176,180,199
+docs/glossary/work-units.md
+  s_68501ece01b233::t_10f25f91c29ae4 37
+docs/idr/branches-and-pull-requests.md
+  s_68501ece01b233::t_056fbdb00921ac 1-77
+docs/idr/failures-and-human-events.md
+  s_68501ece01b233::t_4821031bef8b7b 1-89
+docs/idr/handoffs-and-review.md
+  s_68501ece01b233::t_7e0fecca0572cd 1-107
+docs/idr/optimise.md
+  s_68501ece01b233::t_35ca75eb138e99 1-131
+docs/idr/overlay-and-harness-rendering.md
+  s_68501ece01b233::t_07cf2ffd5e5b7e 1-122
+docs/idr/packaging-and-process.md
+  s_68501ece01b233::t_8005d51ea0f4c4 1-96
+docs/idr/pipeline-graph.md
+  s_68501ece01b233::t_b864a1aef3190c 1-117
+docs/idr/ports-and-adapters.md
+  s_68501ece01b233::t_8b08c33246039c 1-86
+docs/idr/records-and-resume.md
+  s_68501ece01b233::t_679e9ab4441c23 1-111
+docs/idr/runner.md
+  s_68501ece01b233::t_a7c41e5be738e4 1-121
+docs/idr/steps-and-endings.md
+  s_68501ece01b233::t_0c63facf1b4882 26,36,79
+docs/idr/telemetry-and-viewer.md
+  s_68501ece01b233::t_442b9bbe4aa97a 1-158
+docs/idr/write-scope.md
+  s_68501ece01b233::t_7f7799d09faf4e 1-76
+docs/observability.md
+  s_68501ece01b233::t_3902bf2f6dc352 3,15,35,59,62,158,169,241,255
+docs/overlay.md
+  s_68501ece01b233::t_2a60ce074e29fe 3,156,164
+docs/overlay/coder.md
+  s_68501ece01b233::t_41905e16ca7a59 62,77,120
+docs/overlay/forge.md
+  s_68501ece01b233::t_665ab12115fc8f 81-82,84
+docs/overlay/pipeline.md
+  s_68501ece01b233::t_bc7feff4795c44 41,47,69-73,91,119,163,178,212,230,246-247
+docs/overlay/prompts.md
+  s_68501ece01b233::t_2122a0f5d72958 15,62
+docs/overlay/records.md
+  s_68501ece01b233::t_bc3bf01e34f7f4 9,41-43,68,88-126,131,164-168
+docs/overlay/runner.md
+  s_68501ece01b233::t_b6e04f1d4dc087 27,43-44,53,65,77-79,105,142,146,165-167,179
+docs/overlay/segments.md
+  s_68501ece01b233::t_a5974950ce821b 82
+docs/overlay/steps.md
+  s_68501ece01b233::t_22538130f51bde 28,53,257-258,268
+docs/overlay/telemetry.md
+  s_68501ece01b233::t_a50842df898dff 23,25,63
+docs/pipeline.md
+  s_68501ece01b233::t_71bf7b28500a9e 10,90,102-103
+docs/recipes/graphs.md
+  s_68501ece01b233::t_4a9681c751c45f 137,187
+docs/recipes/operate.md
+  s_68501ece01b233::t_6672d4dc5fea3c 3,37,39,48,67,125,134-137,145,201,268,272
+docs/recipes/review-and-prompts.md
+  s_68501ece01b233::t_dbd757ec5b7780 118,123,132,141
+fixtures/README.md
+  s_68501ece01b233::t_39dd8451f1a54e 7,9
+package.json
+  s_68501ece01b233::t_e99feea79a16d6 125
+packages/cli/src/adapters/coder/host-release.ts
+  s_68501ece01b233::t_54522239aa2051 44,93,111-117
+packages/cli/src/adapters/coder/runner.ts
+  s_68501ece01b233::t_ec3739f6fda9b7 112,191,198
+packages/cli/src/adapters/git/record-reads.ts
+  s_68501ece01b233::t_57266646ab5b66 1-4,15,17-20,25,27-60,78-87,93,100-104,121-127,166-168,179
+packages/cli/src/adapters/git/records.ts
+  s_68501ece01b233::t_f21025e3d3939b 21,30,63-64,71
+packages/cli/src/adapters/git/remote.ts
+  s_68501ece01b233::t_5e64cec48bec03 15
+packages/cli/src/adapters/github/token.ts
+  s_68501ece01b233::t_ec175c6710d137 1,27-29,31
+packages/cli/src/adapters/local/branches.ts
+  s_68501ece01b233::t_8160da36773e39 27-35,39,42,46,48,58-59,78-81,107
+packages/cli/src/adapters/local/runner.ts
+  s_68501ece01b233::t_c8da148569e77a 28,103
+packages/cli/src/adapters/local/session-env.ts
+  s_68501ece01b233::t_a12f1abb0fabc5 1
+packages/cli/src/adapters/mongodb/record-reads.ts
+  s_68501ece01b233::t_0abbbd431d7a1f 28
+packages/cli/src/answers/block.ts
+  s_68501ece01b233::t_331a89534766c5 15,30-31
+packages/cli/src/answers/command-line-event.ts
+  s_68501ece01b233::t_e35aa0a2c9fe74 38-44,57
+packages/cli/src/author.ts
+  s_68501ece01b233::t_a041fc379c660a 1,6-10,13,17
+packages/cli/src/commands/delivery.ts
+  s_68501ece01b233::t_1547abea1ca7c9 2,9,31-32,44-45
+packages/cli/src/commands/feature.ts
+  s_68501ece01b233::t_0e01f0457e3d78 91
+packages/cli/src/commands/optimise.ts
+  s_68501ece01b233::t_aaa416ff56c5bf 2,7,11
+packages/cli/src/commands/step-io.ts
+  s_68501ece01b233::t_b9cd5c309e492b 3,9-13,15,23
+packages/cli/src/config.test.ts
+  s_68501ece01b233::t_9f71ac8513dd7b 254-265
+packages/cli/src/config.ts
+  s_68501ece01b233::t_782d355d7deb4d 242-245
+packages/cli/src/credentials/credentials.ts
+  s_68501ece01b233::t_2405ab810c1cf7 5,18-19,114
+packages/cli/src/delivery/delivery.ts
+  s_68501ece01b233::t_dd754c649901d6 28
+packages/cli/src/forges/forge.ts
+  s_68501ece01b233::t_daa6d9e7443a87 56
+packages/cli/src/overlay/init.test.ts
+  s_68501ece01b233::t_2a72e3c1151cb5 17
+packages/cli/src/overlay/init.ts
+  s_68501ece01b233::t_ebf3d3401d6566 34
+packages/cli/src/overlay/pipeline.test.ts
+  s_68501ece01b233::t_b6f342c3553e34 29-37
+packages/cli/src/overlay/pipeline.ts
+  s_68501ece01b233::t_03cead3649ce18 84
+packages/cli/src/package.ts
+  s_68501ece01b233::t_102dd13161a254 11,42,51
+packages/cli/src/records/port.ts
+  s_68501ece01b233::t_15637d25e2ec08 8-9,25-26,51
+packages/cli/src/records/records.test.ts
+  s_68501ece01b233::t_5906377f7b1312 75-93
+packages/cli/src/records/records.ts
+  s_68501ece01b233::t_4599d8a5c3ac70 1,4,72,89-114
+packages/cli/src/records/remote-records.ts
+  s_68501ece01b233::t_e08d342836bfba 6,18,25,31-33,38-46,51,55,61,66,151,153,155,158
+packages/cli/src/run/run.ts
+  s_68501ece01b233::t_f96a59cfd207a9 73
+packages/cli/src/runners/attempt.ts
+  s_68501ece01b233::t_7101fdf17181c9 137
+packages/cli/src/runners/git/git.ts
+  s_68501ece01b233::t_91a4c9e5264b8b 43,64
+packages/cli/src/runners/push-scripts.ts
+  s_68501ece01b233::t_f53804601999eb 19,24
+packages/cli/src/runners/runner.test.ts
+  s_68501ece01b233::t_01b106f1239fa0 49-59,84,92
+packages/cli/src/runners/runner.ts
+  s_68501ece01b233::t_8e20028bab31dc 16,34-35,37,47,60,84,91,107,191,193,201
+packages/cli/src/runners/working-copy.ts
+  s_68501ece01b233::t_e39a9da5c67304 15-17
+packages/cli/src/secrets.ts
+  s_68501ece01b233::t_f09d827b13de07 27
+packages/cli/src/session/drive.test.ts
+  s_68501ece01b233::t_e340dc8305fb57 97,102,123-124,134-141,186,190-198
+packages/cli/src/session/drive.ts
+  s_68501ece01b233::t_9af6ba8c21c7c6 68-74,82
+packages/cli/src/session/flush.ts
+  s_68501ece01b233::t_1226fbca31883f 4
+packages/cli/src/session/progress.test.ts
+  s_68501ece01b233::t_3c6c8b2bddf5e3 19-29,58,66,73,84,92,101,110,145,152
+packages/cli/src/session/resume.ts
+  s_68501ece01b233::t_4f175102eea736 29-30
+packages/cli/src/session/session.ts
+  s_68501ece01b233::t_077b84e893d6b8 8,136-139,256
+packages/cli/src/status.ts
+  s_68501ece01b233::t_d61b630ea58ac2 37,125,127
+packages/cli/src/sync/sync.ts
+  s_68501ece01b233::t_58f46fa367c63f 41
+packages/cli/src/telemetry.ts
+  s_68501ece01b233::t_f7cdeffa948fed 3,6,25,29,33-34,38,47
+packages/cli/src/trackers/mirror.ts
+  s_68501ece01b233::t_657d7517ae1de7 19
+packages/cli/src/trackers/tracker.test.ts
+  s_68501ece01b233::t_74ef1437ac1881 227-238,240,248-249,251,263-265,278-280,284-285
+packages/cli/src/trackers/tracker.ts
+  s_68501ece01b233::t_d1189a0787b714 74
+packages/cli/src/viewer/view.ts
+  s_68501ece01b233::t_3383946bdd7487 23-25
+packages/cli/test/answers/inbox.int.test.ts
+  s_68501ece01b233::t_9a6832790a5a14 2,118-153
+packages/cli/test/bin/malformed-command-line.test.ts
+  s_68501ece01b233::t_a6de4b35e53f7d 85-92
+packages/cli/test/coder/release-host.int.test.ts
+  s_68501ece01b233::t_44efe9a1beeacd 98,107,116,134,146-161,174,302
+packages/cli/test/coder/sessions/step-folders.int.test.ts
+  s_68501ece01b233::t_4d8393e3da0e1f 122
+packages/cli/test/feature/status-refusals.int.test.ts
+  s_68501ece01b233::t_a9ba2ddd5ef963 1,47-72
+packages/cli/test/feature/status.int.test.ts
+  s_68501ece01b233::t_235106cc6fd40d 35-55,227-228,250-251,285,297,310
+packages/cli/test/optimise/digest.int.test.ts
+  s_68501ece01b233::t_dd5a12f6b74d00 698,757,761,805,825,837,862,901
+packages/cli/test/records/branch.int.test.ts
+  s_68501ece01b233::t_a0d5d4b4f7ef4c 8,10,293-309,371-486
+packages/cli/test/repo/checks/comments-only.int.test.ts
+  s_68501ece01b233::t_bc661703b37dd2 1-77
+packages/cli/test/repo/checks/lint-rules.int.test.ts
+  s_68501ece01b233::t_ab27565a1c6dd7 57-90
+packages/cli/test/repo/demo-overlay-handoffs.test.ts
+  s_68501ece01b233::t_2d9e651d934a92 27-28
+packages/cli/test/repo/docs-demo-graph.test.ts
+  s_68501ece01b233::t_1af10ae219ad79 107,111-112,160-161
+packages/cli/test/repo/ui-review-graph.test.ts
+  s_68501ece01b233::t_9ad4e5c22ade32 81,84-85,93
+packages/cli/test/run/visible-from-launch.int.test.ts
+  s_68501ece01b233::t_bb5699c67a2806 81
+packages/cli/test/steps/out-of-scope-patch.int.test.ts
+  s_68501ece01b233::t_8dd7063787d552 73-88
+packages/cli/test/ticket/worktree-release.int.test.ts
+  s_68501ece01b233::t_61c1f8aacff3e9 39-40
+packages/cli/test/ticket/worktrees.int.test.ts
+  s_68501ece01b233::t_43a6081d967e3f 62,76-92
+packages/cli/test/trackers/tracking-issues.int.test.ts
+  s_68501ece01b233::t_e75fa5b097813b 89
+packages/cli/test/viewer/listing-tracker-issues-from-the-viewer.int.test.ts
+  s_68501ece01b233::t_3b2e0b55dd2901 132
+packages/contracts/src/config.ts
+  s_68501ece01b233::t_29d96607a991fb 34,217-218
+packages/contracts/src/config/branch-naming.ts
+  s_68501ece01b233::t_5c876264ca669f 29,43
+packages/contracts/src/config/config-input.ts
+  s_68501ece01b233::t_a7ce90611000f3 42
+packages/contracts/src/config/runner-input.ts
+  s_68501ece01b233::t_275ae32c40969d 6,14,26,35,44,46-47
+packages/contracts/src/pipeline/ending.test.ts
+  s_68501ece01b233::t_f4bc1e27bfd019 81,88,141,159,167,171
+packages/contracts/src/pipeline/graph-problems.ts
+  s_68501ece01b233::t_b97dbb875066c3 87,90
+packages/contracts/src/pipeline/pipeline-input.ts
+  s_68501ece01b233::t_c4e0949f48dab4 61,80,135,189,198-202
+packages/contracts/src/record/record.test.ts
+  s_68501ece01b233::t_c835e656fd4b0f 100
+packages/contracts/src/record/record.ts
+  s_68501ece01b233::t_560847bddb4dfc 24
+packages/contracts/src/record/trace.ts
+  s_68501ece01b233::t_b1683d359d7f32 24,177
+packages/contracts/src/step/answer.test.ts
+  s_68501ece01b233::t_d465cf732879d8 315
+packages/contracts/src/step/answer.ts
+  s_68501ece01b233::t_fc44bde2105fb2 91
+packages/contracts/src/step/step-input.ts
+  s_68501ece01b233::t_936d12f5d340da 99-100,155
+packages/contracts/src/step/step.test.ts
+  s_68501ece01b233::t_c431e96ad7f05b 10-14
+packages/contracts/test/model-tiers.test.ts
+  s_68501ece01b233::t_7ea1eeaa44a4f9 11-12
+packages/docs/.vitepress/config.ts
+  s_68501ece01b233::t_a3000370f183d9 197
+packages/docs/.vitepress/theme/index.ts
+  s_68501ece01b233::t_646d8508642583 7
+packages/docs/README.md
+  s_68501ece01b233::t_acbd8a8614f4a1 3
+packages/harness-claude-code/src/driver.ts
+  s_68501ece01b233::t_7a858d4f1f70c3 58
+packages/harness-copilot/src/driver.ts
+  s_68501ece01b233::t_29e65ff7fe1ce1 21
+packages/orchestrator/src/failure/budget.ts
+  s_68501ece01b233::t_4daaf395df6472 28
+packages/orchestrator/src/feature/branch.ts
+  s_68501ece01b233::t_fcaa8d9ee61fb1 9
+packages/orchestrator/src/feature/feature.ts
+  s_68501ece01b233::t_1c39b96b5bf8e4 12,54,76,256
+packages/orchestrator/src/graph/describe.ts
+  s_68501ece01b233::t_065ef70bd684bb 48,69
+packages/orchestrator/src/graph/request-graphs.ts
+  s_68501ece01b233::t_80ab5bf0da9684 1,4,8,11
+packages/orchestrator/src/ports.ts
+  s_68501ece01b233::t_7217eea26f20dc 82,88,119-120
+packages/orchestrator/src/record/layout.ts
+  s_68501ece01b233::t_dffdd2afff4f53 17-19,76
+packages/orchestrator/src/record/record.ts
+  s_68501ece01b233::t_23f99ee81eed7a 39,70,97-98
+packages/orchestrator/src/session/write-scope.test.ts
+  s_68501ece01b233::t_e98e726d55f870 166-188
+packages/orchestrator/src/session/write-scope.ts
+  s_68501ece01b233::t_d6dbf834690ffd 36,46-47,49,56-61,231
+packages/orchestrator/src/status/answer.ts
+  s_68501ece01b233::t_272175071b8260 6,11
+packages/orchestrator/src/status/status.test.ts
+  s_68501ece01b233::t_aacd4af89a3594 136-142,144,153,167-172
+packages/orchestrator/src/status/status.ts
+  s_68501ece01b233::t_7274d208b3ffad 17,106,121-122,125,130,140-161,171
+packages/orchestrator/src/step/implementations.test.ts
+  s_68501ece01b233::t_02261d0ccfddbc 20,39
+packages/orchestrator/src/step/implementations.ts
+  s_68501ece01b233::t_c05e3aef9f3a31 184
+packages/orchestrator/src/step/request.ts
+  s_68501ece01b233::t_5bcb91594a9d2f 152
+packages/orchestrator/src/step/step.ts
+  s_68501ece01b233::t_a7c653412b3e0d 72,91,104,173,195-196
+packages/orchestrator/src/ticket/ticket-ref.ts
+  s_68501ece01b233::t_8defdca9cb2035 4,11,99
+packages/orchestrator/src/ticket/ticket.ts
+  s_68501ece01b233::t_eb18d44955fe90 46
+packages/orchestrator/test/block-and-resume.test.ts
+  s_68501ece01b233::t_788257d29aa940 515-531
+packages/orchestrator/test/feature-run.test.ts
+  s_68501ece01b233::t_d0c39576976025 263,278,350,808-848,979
+packages/orchestrator/test/fresh-start.test.ts
+  s_68501ece01b233::t_a9b46063ca5436 48,55
+packages/orchestrator/test/parallel.test.ts
+  s_68501ece01b233::t_2638a8c8fc5d2d 56-62,130,173,219,250,269,276,363,368-395,404,417-430,436,452,471,590,614,627,668,685,702,732,847,866,883
+packages/orchestrator/test/ticket-delivery.test.ts
+  s_68501ece01b233::t_03431f5a16ff84 46-49,96,169,185,310,346,357,463,492,506,548
+packages/orchestrator/test/tracking.test.ts
+  s_68501ece01b233::t_a3520646ecc2fa 36-55,69,132,141,200,223-224,305,342,351,355,366,379,391
+packages/orchestrator/test/upstream-graph.test.ts
+  s_68501ece01b233::t_090b021ee93ddf 16,30,95,103,148,152,160,170,179,183,221,225
+packages/orchestrator/test/write-scopes.test.ts
+  s_68501ece01b233::t_1a754c666880fc 14,19,48,76,110,119,148,156,169,184,197,229,246,262,285,319,335,357,386,408,423,437,452
+packages/telemetry/src/jsonl.ts
+  s_68501ece01b233::t_7025e68b9406a4 20,23
+packages/telemetry/src/otlp.ts
+  s_68501ece01b233::t_747e5f1e7ac51d 1,3,9-14,73
+packages/telemetry/src/runs/features.test.ts
+  s_68501ece01b233::t_1fe6503668889e 270,292
+packages/telemetry/src/spans/spans.ts
+  s_68501ece01b233::t_cc97de59708e49 1
+packages/telemetry/src/telemetry.ts
+  s_68501ece01b233::t_0322facd48220a 2
+packages/telemetry/src/trace.ts
+  s_68501ece01b233::t_bb82bfa13ab66d 2
+packages/telemetry/src/work-attribution.ts
+  s_68501ece01b233::t_1295fdd37e0c26 33
+packages/viewer/README.md
+  s_68501ece01b233::t_0e77f0392041c8 5,13,15,121,131,133
+packages/viewer/server/api.ts
+  s_68501ece01b233::t_181ff7e40e256e 40-41,256
+packages/viewer/server/serve.ts
+  s_68501ece01b233::t_7aa3d82858d7fa 19
+packages/viewer/shared/api.ts
+  s_68501ece01b233::t_2a067235e34628 1
+packages/viewer/src/components/attempt/handoff-view.tsx
+  s_68501ece01b233::t_3617bda8dd46a8 7
+packages/viewer/src/routes/__root.tsx
+  s_68501ece01b233::t_4e20c4824d242e 125
+packages/viewer/test/server/resumes.int.test.ts
+  s_68501ece01b233::t_85f41fb2f7f7da 68,78,95,105,110,141,169
+pnpm-lock.yaml
+  s_68501ece01b233::t_84c17e22b54709 99-101
+pnpm-workspace.yaml
+  s_68501ece01b233::t_97ede3921ba016 13
+scripts/biome/env-read.grit
+  s_68501ece01b233::t_a476d6e5bf5e59 1-15
+scripts/checks/knip-baseline.ts
+  s_68501ece01b233::t_07a08f44f39e59 1
+scripts/checks/layout/folder-size.ts
+  s_68501ece01b233::t_46d4c751dfd5ac 8,11
+scripts/comments-only.ts
+  s_68501ece01b233::t_5dcf1d5caced48 1-57
+tsdown.config.ts
+  s_68501ece01b233::t_98c4c731c580e8 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "437955b2df60934dc857b53fc15052206fada989",
+  "prompts": {},
+  "sessions": {
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
