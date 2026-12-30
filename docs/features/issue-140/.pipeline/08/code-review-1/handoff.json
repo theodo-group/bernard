@@ -1,0 +1,119 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-08.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 14,
+      "reviewed": 14
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 14,
+      "reviewed": 14
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 14,
+      "reviewed": 14
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/repo/checks/viewer-texts.int.test.ts",
+      "line": 357,
+      "rule": null,
+      "finding": "The test claims the check skips `className` and `class`, but both values it uses ('font-mono text-muted', 'flex items-center') already pass `isClassList`, and `className` is not one of the checked `ATTRIBUTES`. If you delete the `CLASS_ATTRIBUTES` skip at scripts/checks/viewer-texts.ts:256, the test stays green. With the skip gone, `<p className='text in progress'>` in src/components would be reported as a written text.",
+      "fix": "Give the className and class attributes a value that `isClassList` rejects, e.g. `<p className='text in progress'>` in src/components/card.tsx, so the test only passes when the attribute skip is in place. Keep the class-list string case as a separate scenario.",
+      "automatable": "Stryker mutation testing on scripts/checks/viewer-texts.ts (a surviving mutant on the CLASS_ATTRIBUTES branch)",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/cli/test/repo/checks/viewer-texts.int.test.ts",
+      "line": 70,
+      "rule": "docs/idr/viewer-texts.md § The check",
+      "finding": "The describe block 'a key missing from a language' also holds the plural-form tests (89, 97) and the variable tests (121-159). The IDR lists those as separate findings. So the full test names are false, e.g. \"a key missing from a language > passes a plural whose variable only some of its forms write\", where no key is missing.",
+      "fix": "Split the block into `describe('a key missing from a language')` (71-87), `describe('a plural form missing')` (89-119) and `describe('a variable missing')` (121-159), matching the IDR's rows.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/cli/test/repo/checks/viewer-texts.int.test.ts",
+      "line": 53,
+      "rule": null,
+      "finding": "`textsOf(sources)` returns the check's outcome (`{ status, problems }`), not the texts of the sources. The name is exact only by a loose reading, and its sibling `component` does not say that it runs the check either.",
+      "fix": "Name the helpers for what they return, e.g. `checkWith(sources)` and `checkComponent(path, body)`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/repo/checks/viewer-texts.int.test.ts",
+      "line": 244,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "One test covers five operator branches of `literalsOf` (||, ??, +, the right of &&, the left of && not counted). A failure prints one diff of the whole list, so the broken branch has to be picked out by hand. The title names the branches, so this is a nit.",
+      "fix": "Use `it.each` with one row per operator: `[\"title={name || 'Unnamed'}\", 'Unnamed'], …`, plus a separate passing test for `{'Shown' && open}`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/repo/checks/viewer-texts.int.test.ts",
+      "line": 378,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "One passing test covers five `isId` branches (literal type, property name, element access, case clause, equality). If one branch regresses, the failure shows up as a mixed list of findings. The title names all five, so this is a nit.",
+      "fix": "Use `it.each` over the five snippets, one id form per row.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/cli/test/repo/checks/viewer-texts.int.test.ts",
+      "line": 306,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "One test checks two behaviours: a property value is a text, and a non-Error constructor argument is a text. Its title names both.",
+      "fix": "Split it into 'fails on a text as the value of a property' and 'fails on a text passed to a constructor other than Error'.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "scripts/checks/viewer-texts.ts",
+      "line": 204,
+      "rule": "docs/glossary/pipeline.md § Finding",
+      "finding": "The type `Finding` names a text a component writes and the check reports. In the glossary, a Finding is a defect a controller step reports in its handoff, which the fixing step answers with a verdict. A reader of a factory repo who trusts the name expects a review or validation finding.",
+      "fix": "Rename the type for what it holds, e.g. `type WrittenText = { node: Literal; what: string }`, and keep `jsxTexts`, `attributeTexts` and `spacedStrings` returning `WrittenText[]`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "naming",
+      "file": "scripts/checks/viewer-texts.ts",
+      "line": 149,
+      "rule": null,
+      "finding": "`read(path)` reads nothing. It is a predicate: is this path a non-test, non-generated `.ts`/`.tsx` under `src/`? `readViewer` sits next to it and really does read files, so a caller like `Object.keys(sources).filter(read)` at line 283 reads as if it loads each file.",
+      "fix": "Rename it as a predicate that says what it selects, e.g. `const isCheckedSource = (path: string) => …`, and update its four call sites.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "bug",
+      "file": "scripts/checks/viewer-texts.ts",
+      "line": 229,
+      "rule": null,
+      "finding": "`isText(node.text)` tests the raw JSX source, where TypeScript has not decoded HTML entities yet. A component in src/ writing `<button>&times;</button>` or `<span>&nbsp;</span>` fails the check with `the JSX text \"&times;\" is written in the component`, even though the rendered text has no letter, which is the case docs/idr/viewer-texts.md § The check says passes.",
+      "fix": "Before testing for a letter, drop the entity references from JsxText, e.g. `isText(node.text.replace(/&(?:#\\d+|#x[\\da-f]+|[a-z]+\\d*);/gi, ''))`, and add a passing scenario for `<p>&times; &nbsp;</p>`.",
+      "reviewer": "review-security-bugs"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 5,
+    "nit": 4
+  }
+}
