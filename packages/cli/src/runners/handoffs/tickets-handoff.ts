@@ -3,7 +3,7 @@ import { attemptDir, parsePast } from '@bernard/orchestrator/record/layout'
 import { lastPassedTicketsAttempt } from '@bernard/orchestrator/record/records'
 import type { StepRequest, StepRun } from '@bernard/orchestrator/step/step'
 import type { RecordReads } from '#cli/records/port.ts'
-import type { Runner } from './runner.ts'
+import type { Runner } from '#cli/runners/runner.ts'
 
 type Reads = Pick<RecordReads, 'read' | 'readAttempt'>
 

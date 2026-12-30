@@ -54,6 +54,7 @@ const BaseRequest = {
   input: z.string().optional(),
   handoffDir: z.string().optional(),
   ticketsHandoffDir: z.string().optional(),
+  ticketStepHandoffs: z.array(z.string()).optional(),
   exhausted: z.literal(true).optional(),
 }
 
