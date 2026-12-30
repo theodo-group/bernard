@@ -77,15 +77,7 @@ adapters: { runner: { type: 'local', maxWorkspaces: 4 } },
 
 **Check it worked:** `bernard status my-feature` shows a ticket beyond the limit as `queued for a workspace slot, place 1`, and `pnpm demo:queue` shows it on the [demo](../../demo/README.md).
 
-What past runs on one local Coder measured, per step (293 attempts, medians):
-
-| Workspace | Phase | Peak memory | CPU |
-|---|---|---|---|
-| Feature | plan, tickets | ~275 MB | 0.1 to 0.2 core |
-| Feature | final tests, CI fixes | 1.5 to 2.4 GB | 1.0 to 1.7 cores |
-| Ticket | implement, validate, code review | 2.2 to 2.4 GB | 0.9 to 1.5 cores |
-
-**How to choose:** count 2.4 GB and a core and a half per busy workspace, then add one. A Docker with 8 GB holds about 3 busy tickets at their peak: `maxWorkspaces: 4` leaves 1 slot for tickets only. The default, 6, wants about 12 GB.
+**How to choose:** run one feature typical of your project, look at the peak memory and the CPU its workspaces take, and set the limit to the number of them your machine holds.
 
 A third of the limit, rounded down and at least 1, is the ticket reserve: a feature's workspace starts only while the features would hold no more than the rest, so features never fill the limit and wait on each other's tickets.
 

@@ -1,8 +1,8 @@
 # Steps and endings
 
-How an attempt is numbered, how a command step and a parallel step run, how many workspaces run at once, how a ticket, a feature and a run end, and what the core's `merge` and `ready-for-review` do.
+How an attempt is numbered, how a command step and a parallel step run, how a ticket, a feature and a run end, and what the core's `merge` and `ready-for-review` do.
 
-- **A project configures it in**: [Steps](../overlay/steps.md), [Runner](../overlay/runner.md#where-a-run-goes-on) and [its workspace limit](../overlay/runner.md#limit-the-workspaces-that-run-at-once), [Segments](../overlay/segments.md), [How a graph ends](../overlay/pipeline.md#how-a-graph-ends) and [Forge](../overlay/forge.md), which hold the fields, the exit codes and the green rule.
+- **A project configures it in**: [Steps](../overlay/steps.md), [Runner](../overlay/runner.md#where-a-run-goes-on), [Segments](../overlay/segments.md), [How a graph ends](../overlay/pipeline.md#how-a-graph-ends) and [Forge](../overlay/forge.md), which hold the fields, the exit codes and the green rule.
 - **Its words**: [Pipeline](../glossary/pipeline.md) and [Work units](../glossary/work-units.md).
 
 ## Attempts
@@ -27,21 +27,6 @@ How an attempt is numbered, how a command step and a parallel step run, how many
 - A write outside every lane's scope fails each lane whose session ran since the last check: nothing tells which one wrote it.
 - When no lane has a scope, nothing is checked: a lane with no scope is read-only only beside one that has a scope.
 - The trace marks an attempt of a lane with `bernard.step.lane_of`, the name of its parallel step.
-
-## How many workspaces run at once
-
-- `canStart` is the one rule: nothing starts at `total >= limit`; a ticket starts on any free slot, a feature only while `features + 1 <= limit - reserve`, with `reserve = max(1, floor(limit / 3))` (ADR-0083). The minimum limit, 2, leaves one slot to each.
-- The limit is `maxWorkspaces` of the config, or `BERNARD_MAX_WORKSPACES` of the run's environment when `.factory/factory.local.*` does not set it. `bernard run` and `bernard resume` forward it to the run session, so a run hosted on Coder never reads the machine's local file (ADR-0083).
-- The runner takes the slot as it places a step, before the attempt and its silence clock start: a wait is never silence, a failure or a crash, and the attempt number does not move.
-- The local runner takes a slot for a step only, never to read a record or check a scope; a rejoin keeps the worktree's slot without queuing. `park`, `discard` and the worktree's removal free it.
-- The Coder runner takes none for a workspace `coder list` shows `pending`, `starting` or `running`, which already counts. `stopWorkspace`, `deleteWorkspace`, `discard` and a failed `ensureWorkspace` free it.
-- The local count is the live claims `<scratch>/slots/<kind>.<name>.lock`, each a lock of its holder's pid. The Coder count is the person's workspaces of the template that hold a slot, plus the slots the process took and `coder list` does not show yet; a workspace is a feature's by its name.
-- Within one process, waiters are served first in, first out, each polled every 5 s. A wait tells its place once and again only when it moves; three counts that fail in a row fail every waiter.
-- A queued runner emits `environment` `queue` with its `place` and `of`, then `unqueue` once it takes the slot, with `error` when it gave up. The run traces the actor `queued` with its place while it is `running` in its machine; `standing` turns a queued actor no process drives into `left`. The trace's `queued` state and its fields are optional, so a trace without them still reads (ADR-0075).
-- A claim queued when the run stops leaves the queue and ends its git turn, so the run parks the working copy at once. The step that waited on it never settles, as no step settles once the run stops.
-- A launch queues as a file `<scratch>/launches/<time>-<pid>-<n>.lock`; only the first in name order takes `<scratch>/launch.lock`, checks `canStart` for a feature, and, on the local runner, hands its claim to the run session's pid, which adopts it. On Coder, a launch whose feature workspace already holds a slot takes it at once.
-- Aborting a queued launch, `SIGINT` or `SIGHUP` at a terminal or the viewer's close, throws `LaunchDroppedError`, `launch dropped: not started`, and leaves no claim.
-- Two runs on Coder that read the last free slot at once may go one over the limit: an accepted race (ADR-0083). Launches from one checkout never race for a feature slot.
 
 ## How a ticket and a feature end
 
@@ -98,10 +83,6 @@ How an attempt is numbered, how a command step and a parallel step run, how many
 - `packages/cli/src/delivery/merge.ts`, `ready-for-review.ts` and `green-checks.ts`: the two commands.
 - `packages/cli/src/session/drive.ts`, `session.ts` and `trap-signals.ts`: when a run that ends undone parks its working copies.
 - `packages/cli/src/adapters/coder/runner.ts` and `host-release.ts`: the stops, and the detached waiter with its checks.
-- `packages/cli/src/runners/working-copy/workspace-slots.ts`: `canStart`, the reserve, the in-process queue and its events.
-- `packages/cli/src/adapters/local/workspace-slots.ts` and `packages/cli/src/adapters/coder/workspace/slots.ts`: the two counts; `local/runner.ts` and `coder/runner.ts`: where a slot is taken and freed.
-- `packages/cli/src/runners/working-copy/launch-queue.ts` and `packages/cli/src/run/launch.ts`: the queue of launches, the drop, and the forwarded limit.
-- `packages/cli/src/config.ts`: `BERNARD_MAX_WORKSPACES`; `packages/cli/src/run/inspector.ts` and `packages/orchestrator/src/status/status.ts`: the `queued` state.
 
 ## Decisions
 
@@ -110,4 +91,3 @@ How an attempt is numbered, how a command step and a parallel step run, how many
 - [ADR-0056](../adr/0056-how-a-ticket-ends.md): the last step says how a ticket and a feature end.
 - [ADR-0066](../adr/0066-a-parallel-step-runs-its-lanes-at-once.md): steps that run together are the lanes of a parallel step.
 - [ADR-0082](../adr/0082-what-a-run-that-ends-undone-leaves-running.md): a run that ends undone stops its workspaces, its feature's own after a wait, and never deletes them.
-- [ADR-0083](../adr/0083-how-many-workspaces-run-at-once-and-where-the-rest-queue.md): one workspace limit with a reserve for tickets, and the runner's queue.
