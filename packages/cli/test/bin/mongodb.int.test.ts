@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
@@ -6,6 +5,7 @@ import { waiting } from '@bernard/testing/waits'
 import { MongoClient } from 'mongodb'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { exec } from '#cli/processes/process.ts'
 import { bin, jiraGitProject, runOnJira } from '#cli-test/helpers/projects/bin-fixtures.ts'
 
 const issueWith = (text: string) => ({
@@ -66,17 +66,17 @@ describe('bernard with the records in mongodb', () => {
 
   it.each([['status'], ['optimise', 'digest'], ['optimise', 'scope']])(
     'reports the missing connection string by its name for `bernard %s`',
-    (...args) => {
+    async (...args) => {
       const cwd = jiraGitProject('main', RECORDS)
       const request = join(tempFolder('factory-request-'), 'request.json')
       writeFileSync(request, JSON.stringify(REQUEST))
 
-      const { status, stderr } = spawnSync(process.execPath, [bin, ...args, '--cwd', cwd], {
+      const { code, stderr } = await exec(process.execPath, {
+        args: [bin, ...args, '--cwd', cwd],
         env: { ...machine, BERNARD_REQUEST: request },
-        encoding: 'utf8',
       })
 
-      expect(status).not.toBe(0)
+      expect(code).not.toBe(0)
       expect(stderr).toContain('BERNARD_RECORDS_MONGODB_URI')
     },
   )
@@ -113,27 +113,26 @@ describe('bernard with the records in mongodb', () => {
     expect(lines).not.toContain(uri)
   })
 
-  it('ends `bernard status` once it has printed the features of the database', () => {
+  it('ends `bernard status` once it has printed the features of the database', async () => {
     const cwd = jiraGitProject('main', RECORDS)
 
-    const { status, signal, stderr } = spawnSync(process.execPath, [bin, 'status', '--cwd', cwd], {
+    const { code, stderr } = await exec(process.execPath, {
+      args: [bin, 'status', '--cwd', cwd],
       env: { ...machine, BERNARD_RECORDS_MONGODB_URI: replSet.getUri() },
-      encoding: 'utf8',
-      timeout: 60_000,
     })
 
-    expect({ status, signal }, stderr).toEqual({ status: 0, signal: null })
+    expect(code, stderr).toBe(0)
   })
 
-  it('reports a feature with no record without naming a branch of the records', () => {
+  it('reports a feature with no record without naming a branch of the records', async () => {
     const cwd = jiraGitProject('main', RECORDS)
 
-    const { status, stderr } = spawnSync(process.execPath, [bin, 'status', 'unknown-feature', '--cwd', cwd], {
+    const { code, stderr } = await exec(process.execPath, {
+      args: [bin, 'status', 'unknown-feature', '--cwd', cwd],
       env: { ...machine, BERNARD_RECORDS_MONGODB_URI: replSet.getUri() },
-      encoding: 'utf8',
     })
 
-    expect(status).not.toBe(0)
+    expect(code).not.toBe(0)
     expect(stderr).toContain('feature unknown-feature has no record')
     expect(stderr).not.toContain(' on origin/')
   })

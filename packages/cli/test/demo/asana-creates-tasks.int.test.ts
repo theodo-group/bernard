@@ -1,8 +1,9 @@
-import { type ChildProcess, spawn, spawnSync } from 'node:child_process'
+import { type ChildProcess, spawn } from 'node:child_process'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { exec } from '#cli/processes/process.ts'
 import { listening } from '#cli-test/helpers/fakes/demo-stubs.ts'
 
 const PORT = 7392
@@ -422,24 +423,22 @@ describe('the Asana stub of the demo', () => {
 
 describe('the startup of the Asana stub', () => {
   const run = (env: Record<string, string>) =>
-    spawnSync('node', [SCRIPT], {
-      // biome-ignore lint/style/noProcessEnv: the stub runs on the machine's PATH
-      env: { PATH: process.env.PATH, ...env },
-      stdio: ['ignore', 'pipe', 'pipe'],
-      timeout: 10_000,
-    })
+    // biome-ignore lint/style/noProcessEnv: the stub runs on the machine's PATH
+    exec('node', { args: [SCRIPT], env: { PATH: process.env.PATH, ...env } })
 
-  it('exits with 2 when ASANA_TOKEN is unset', () => {
-    expect(run({ ASANA_STUB_PORT: String(CORRUPT_PORT), ASANA_STUB_STATE: join(dir, 'unset.json') }).status).toBe(2)
+  it('exits with 2 when ASANA_TOKEN is unset', async () => {
+    const { code } = await run({ ASANA_STUB_PORT: String(CORRUPT_PORT), ASANA_STUB_STATE: join(dir, 'unset.json') })
+
+    expect(code).toBe(2)
   })
 
-  it('refuses a state file that is not JSON instead of reseeding it', () => {
+  it('refuses a state file that is not JSON instead of reseeding it', async () => {
     const file = join(dir, 'corrupt.json')
     writeFileSync(file, 'not json')
 
-    const { status } = run({ ASANA_TOKEN: TOKEN, ASANA_STUB_PORT: String(CORRUPT_PORT), ASANA_STUB_STATE: file })
+    const { code } = await run({ ASANA_TOKEN: TOKEN, ASANA_STUB_PORT: String(CORRUPT_PORT), ASANA_STUB_STATE: file })
 
-    expect(status).toBe(1)
+    expect(code).toBe(1)
     expect(readFileSync(file, 'utf8')).toBe('not json')
   })
 })
