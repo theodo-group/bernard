@@ -89,7 +89,7 @@ export async function preflight(
       options.command === 'resume' || options.freshTicket !== undefined
         ? await recordedStatus({ cwd: root, feature, createRecordReads: options.createRecordReads, env: options.env })
         : undefined
-    const restart =
+    const shouldRestartAttached =
       status === undefined ? false : await settleLeftAttempts(options, { project, view: status.view, say: options.log })
     return {
       slot,
@@ -98,7 +98,7 @@ export async function preflight(
       session: runSessionOf(config, { root, host, feature }),
       log: progressLogOf(config, { root, feature }),
       credentials: Object.fromEntries(harness.secrets.map(({ name, value }) => [name, value])),
-      restartAttached: restart,
+      restartAttached: shouldRestartAttached,
     }
   } catch (error) {
     slot?.release()

@@ -25,9 +25,9 @@ export function pipelineInspector(
   telemetry: RunWriter,
   {
     trace,
-    say,
-    warn,
-  }: { trace: (event: TraceEntry) => void; say: (line: string) => void; warn: (line: string) => void },
+    say = () => {},
+    warn = () => {},
+  }: { trace: (event: TraceEntry) => void; say?: (line: string) => void; warn?: (line: string) => void },
 ): PipelineInspector {
   const lastTraced = new Map<string, string>()
   const latest = new Map<string, ActorSnapshot>()

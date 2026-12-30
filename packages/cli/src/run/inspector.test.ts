@@ -49,7 +49,7 @@ function ticketRun() {
       },
     },
   })
-  const inspector = pipelineInspector(writer, { trace: (event) => traced.push(event), say: () => {}, warn: () => {} })
+  const inspector = pipelineInspector(writer, { trace: (event) => traced.push(event) })
   const actor = createActor(machine, { id: 'ticket-01', inspect: inspector.inspect })
   actor.start()
   return { actor, traced, inspector }
@@ -90,11 +90,7 @@ describe('the states the run inspector traces', () => {
 
   it('traces nothing for an actor with no active path', () => {
     const traced: TraceEntry[] = []
-    const { inspect } = pipelineInspector(writer, {
-      trace: (event) => traced.push(event),
-      say: () => {},
-      warn: () => {},
-    })
+    const { inspect } = pipelineInspector(writer, { trace: (event) => traced.push(event) })
 
     createActor(createMachine({ context, type: 'parallel' }), { id: 'feature', inspect }).start()
 
@@ -109,7 +105,7 @@ function featureRun() {
     initial: 'plan',
     states: { plan: { initial: 'running', states: { running: {} } } },
   })
-  const inspector = pipelineInspector(writer, { trace: (event) => traced.push(event), say: () => {}, warn: () => {} })
+  const inspector = pipelineInspector(writer, { trace: (event) => traced.push(event) })
   createActor(machine, { id: 'feature', inspect: inspector.inspect }).start()
   return { traced, inspector }
 }
