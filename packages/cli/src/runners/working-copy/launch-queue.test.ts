@@ -15,19 +15,21 @@ function machine({ limit = 2 }: { limit?: number } = {}) {
   let held = 0
   let most = 0
   const handed: number[] = []
-  const slotOf = (overrides: Partial<FeatureSlot> = {}): FeatureSlot => ({
-    limit,
-    held: async () => ({ features: held, total: held }),
-    take: async () => {
-      held += 1
-      most = Math.max(most, held)
-    },
-    handOver: (pid) => {
-      handed.push(pid)
-    },
-    release: () => undefined,
-    ...overrides,
-  })
+  function slotOf(overrides: Partial<FeatureSlot> = {}): FeatureSlot {
+    return {
+      limit,
+      held: async () => ({ features: held, total: held }),
+      take: async () => {
+        held += 1
+        most = Math.max(most, held)
+      },
+      handOver: (pid) => {
+        handed.push(pid)
+      },
+      release: () => undefined,
+      ...overrides,
+    }
+  }
   const told: QueuePlace[][] = []
   const launch = (
     slot: FeatureSlot,

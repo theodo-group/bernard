@@ -12,30 +12,34 @@ import { fake } from '#cli-test/helpers/fakes/coder-checkout.ts'
 
 const SECOND = TicketIds.parse('02')
 
-const stepOf = (ticket: TicketId, { attempt = 1 }: { attempt?: number } = {}): StepRequest => ({
-  feature: id.FEATURE,
-  ticket,
-  step: id.defaultStep('implement'),
-  prompt: { params: {} },
-  subagents: [],
-  handoff: HandoffName.parse('implement'),
-  maxSilence: 1000,
-  attempt,
-  branch: BranchName.parse(`ticket/${id.FEATURE}-${ticket}`),
-  baseBranch: id.MAIN_BRANCH,
-})
+function stepOf(ticket: TicketId, { attempt = 1 }: { attempt?: number } = {}): StepRequest {
+  return {
+    feature: id.FEATURE,
+    ticket,
+    step: id.defaultStep('implement'),
+    prompt: { params: {} },
+    subagents: [],
+    handoff: HandoffName.parse('implement'),
+    maxSilence: 1000,
+    attempt,
+    branch: BranchName.parse(`ticket/${id.FEATURE}-${ticket}`),
+    baseBranch: id.MAIN_BRANCH,
+  }
+}
 
-const featureStep = (): StepRequest => ({
-  feature: id.FEATURE,
-  step: id.defaultStep('plan'),
-  prompt: { params: {} },
-  subagents: [],
-  handoff: HandoffName.parse('plan'),
-  maxSilence: 1000,
-  attempt: 1,
-  branch: BranchName.parse(`feat/${id.FEATURE}`),
-  baseBranch: id.MAIN_BRANCH,
-})
+function featureStep(): StepRequest {
+  return {
+    feature: id.FEATURE,
+    step: id.defaultStep('plan'),
+    prompt: { params: {} },
+    subagents: [],
+    handoff: HandoffName.parse('plan'),
+    maxSilence: 1000,
+    attempt: 1,
+    branch: BranchName.parse(`feat/${id.FEATURE}`),
+    baseBranch: id.MAIN_BRANCH,
+  }
+}
 
 async function hosting(limit: number) {
   const coder = fake()

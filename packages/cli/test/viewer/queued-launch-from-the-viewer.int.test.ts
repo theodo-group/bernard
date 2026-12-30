@@ -278,7 +278,9 @@ const queuedRun = (url: string) =>
     body: JSON.stringify({ launch: 'queued', feature: 'invoices', fresh: false }),
   }).catch(() => 'closed')
 
-const launchesOn = async (url: string): Promise<Launch[]> => (await fetch(`${url}/api/launches`)).json()
+async function launchesOn(url: string): Promise<Launch[]> {
+  return (await fetch(`${url}/api/launches`)).json()
+}
 
 async function served(
   project: CliProject,
@@ -315,7 +317,7 @@ async function served(
     log: () => {},
     warn: (line) => warned.push(line),
     bernard: [bernard],
-    isRefusal: (error): error is Error => error instanceof Error,
+    isRefusal: (error) => error instanceof Error,
   })
   onTestFinished(viewer.close)
   return { ...viewer, warned }

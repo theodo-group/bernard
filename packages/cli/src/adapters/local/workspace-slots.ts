@@ -17,7 +17,7 @@ export function localWorkspaceSlots(
   { limit, pollMs, launchedBy }: { limit: number; pollMs?: number | undefined; launchedBy?: number | undefined },
 ): WorkspaceSlots {
   const dir = slotsDir(checkout)
-  const count = async (): Promise<WorkspaceSlotCount> => {
+  async function count(): Promise<WorkspaceSlotCount> {
     const claims = existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.lock')) : []
     const live = claims.filter((name) => holderOf(join(dir, name)) !== undefined)
     return { features: live.filter((name) => name.startsWith('feature.')).length, total: live.length }

@@ -24,7 +24,9 @@ function telemetryWith(runs: Run[]) {
   return telemetry
 }
 
-const run = (lines: string[], extra: Partial<Run> = {}): Run => ({ feature: id.FEATURE, pid: 17, lines, ...extra })
+function run(lines: string[], extra: Partial<Run> = {}): Run {
+  return { feature: id.FEATURE, pid: 17, lines, ...extra }
+}
 
 describe('the queue for a workspace slot the run of a process shows', () => {
   it('gives each actor whose last state is queued its place, and none to one that left the queue', async () => {

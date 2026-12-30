@@ -42,7 +42,7 @@ const COUNT_FAILURES_TOLERATED = 3
 // Warning: a claim queued when the run stops never settles, as no step settles once the run stops.
 const unsettled = new Promise<never>(() => undefined)
 
-export const takeWorkspaceSlot = (
+export function takeWorkspaceSlot(
   slots: WorkspaceSlots,
   {
     owner,
@@ -50,7 +50,7 @@ export const takeWorkspaceSlot = (
     emit,
     signal,
   }: { owner: RecordOwner; name: string; emit: (event: RunnerEvent) => void; signal?: AbortSignal },
-): Promise<void> => {
+): Promise<void> {
   const ofTicket = owner.ticket === undefined ? {} : { ticket: owner.ticket }
   let queued = false
   return slots
@@ -148,7 +148,7 @@ export function workspaceSlots(
   }
 
   // A claim handed to this process while it waits, as a launch hands its slot to the run session it starts, is its own.
-  const adoptHanded = (): boolean => {
+  function adoptHanded(): boolean {
     for (const waiter of waiting) {
       const adopted = adopt?.(waiter.claim)
       if (adopted !== undefined) {
@@ -161,7 +161,7 @@ export function workspaceSlots(
     return false
   }
 
-  const countOrMiss = async (): Promise<WorkspaceSlotCount | undefined> => {
+  async function countOrMiss(): Promise<WorkspaceSlotCount | undefined> {
     try {
       const counted = await count()
       failures = 0

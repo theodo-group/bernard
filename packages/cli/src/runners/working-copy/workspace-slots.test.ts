@@ -11,8 +11,13 @@ import {
   workspaceSlots,
 } from './workspace-slots.ts'
 
-const feature = (name: string): WorkspaceSlotClaim => ({ kind: 'feature', name })
-const ticket = (name: string): WorkspaceSlotClaim => ({ kind: 'ticket', name })
+function feature(name: string): WorkspaceSlotClaim {
+  return { kind: 'feature', name }
+}
+
+function ticket(name: string): WorkspaceSlotClaim {
+  return { kind: 'ticket', name }
+}
 
 function holding(others: WorkspaceSlotClaim[], { limit = 6 }: { limit?: number } = {}) {
   const held = new Map<string, WorkspaceSlotKind>(others.map(({ kind, name }) => [name, kind]))

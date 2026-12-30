@@ -11,7 +11,9 @@ const HOLDING = new Set(['pending', 'starting', 'running'])
 
 export const holdsWorkspaceSlot = ({ status }: Pick<ListedWorkspace, 'status'>) => HOLDING.has(status)
 
-const kindOf = (name: string): WorkspaceSlotKind => (isFeatureWorkspace(name) ? 'feature' : 'ticket')
+function kindOf(name: string): WorkspaceSlotKind {
+  return isFeatureWorkspace(name) ? 'feature' : 'ticket'
+}
 
 export function coderWorkspaceSlots(
   { env, template }: { env: Record<string, string | undefined>; template: string },
@@ -19,7 +21,7 @@ export function coderWorkspaceSlots(
 ): WorkspaceSlots {
   // A slot this process took counts before `coder list` shows its workspace starting: the next claim cannot take it too.
   const taken = new Map<string, WorkspaceSlotKind>()
-  const count = async (): Promise<WorkspaceSlotCount> => {
+  async function count(): Promise<WorkspaceSlotCount> {
     const kinds = new Map(taken)
     for (const [name, workspace] of await listed(env)) {
       if (workspace.template === template && holdsWorkspaceSlot(workspace) && !kinds.has(name)) {

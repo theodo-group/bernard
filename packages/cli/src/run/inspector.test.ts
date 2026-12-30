@@ -115,20 +115,24 @@ function featureRun() {
 }
 
 describe('the states the run inspector traces while a workspace queues for a slot', () => {
-  const queue = (ticket: TicketId | undefined, place: number): RunnerEvent => ({
-    type: 'environment',
-    where: 'invoices',
-    action: 'queue',
-    ...(ticket === undefined ? {} : { ticket }),
-    place,
-    of: 2,
-  })
-  const unqueue = (ticket: TicketId | undefined): RunnerEvent => ({
-    type: 'environment',
-    where: 'invoices',
-    action: 'unqueue',
-    ...(ticket === undefined ? {} : { ticket }),
-  })
+  function queue(ticket: TicketId | undefined, place: number): RunnerEvent {
+    return {
+      type: 'environment',
+      where: 'invoices',
+      action: 'queue',
+      ...(ticket === undefined ? {} : { ticket }),
+      place,
+      of: 2,
+    }
+  }
+  function unqueue(ticket: TicketId | undefined): RunnerEvent {
+    return {
+      type: 'environment',
+      where: 'invoices',
+      action: 'unqueue',
+      ...(ticket === undefined ? {} : { ticket }),
+    }
+  }
   const views = (traced: TraceEntry[]) => traced.flatMap((event) => (event.type === 'state' ? [event.view] : []))
 
   it('traces the ticket queued at its place, then at its new place, then running once it takes its slot', () => {

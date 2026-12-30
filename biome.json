@@ -786,7 +786,7 @@
         "!packages/cli/src/answers/command-line-event.ts",
         "!packages/cli/src/answers/waits.test.ts",
         "!packages/cli/src/answers/waits.ts",
-        "!packages/cli/src/commands/init.test.ts",
+        "!packages/cli/src/commands/factory/init.test.ts",
         "!packages/cli/src/config.ts",
         "!packages/cli/src/credentials/credentials.ts",
         "!packages/cli/src/forges/forge.ts",

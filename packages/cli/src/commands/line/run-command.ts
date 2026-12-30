@@ -39,7 +39,9 @@ const HANDLERS: Record<Dispatched, Handler> = {
   'maintenance scope': (cli) => runMaintenanceScope(cli),
 }
 
-export const isDispatched = (command: string): command is Dispatched => command in HANDLERS
+export function isDispatched(command: string): command is Dispatched {
+  return command in HANDLERS
+}
 
 export async function runCommand(
   cli: Cli,

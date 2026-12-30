@@ -15,7 +15,7 @@ export interface LaunchSlot {
 
 let launches = 0
 
-const waitingIn = (dir: string): string[] => {
+function waitingIn(dir: string): string[] {
   const files = existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.lock')) : []
   return files
     .filter((name) => {
@@ -28,7 +28,7 @@ const waitingIn = (dir: string): string[] => {
     .sort()
 }
 
-const tryLock = (lock: string, host: Host | undefined): (() => void) | undefined => {
+function tryLock(lock: string, host: Host | undefined): (() => void) | undefined {
   try {
     return takeLock(lock, {
       ...(host && { host }),
