@@ -15,7 +15,7 @@ import { pssSmaps } from '#cli/runners/meter/pss-smaps.ts'
 import { windowsPrivate } from '#cli/runners/meter/windows-private.ts'
 import { quote, type Shell } from '#cli/runners/shell.ts'
 import { supervisedAttempt } from '#cli/runners/supervised-attempt.ts'
-import { alive, LONGER_THAN_A_TEST_MS } from '#cli-test/helpers/machine/processes.ts'
+import { killLeft, LONGER_THAN_A_TEST_MS } from '#cli-test/helpers/machine/processes.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { driver, localRunner, project, step, worktree } from '#cli-test/helpers/projects/local-project.ts'
 import { seen, written } from '#cli-test/helpers/runs/changes.ts'
@@ -46,9 +46,7 @@ const killingHeld = (where: string, onTestFinished: TestContext['onTestFinished'
   onTestFinished(() => {
     const file = join(where, 'held.pids')
     for (const pid of existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n') : []) {
-      if (alive(Number(pid))) {
-        process.kill(Number(pid), 'SIGKILL')
-      }
+      killLeft(Number(pid))
     }
   })
 

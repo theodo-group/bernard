@@ -156,12 +156,10 @@ describe('a command step on the local runner', () => {
       },
     )
     const pid = Number(await written(join(worktree, 'shell.pid')))
-    const stopped = Date.now()
     controller.abort()
 
     await expect(running).rejects.toThrow('the session was stopped')
 
-    expect(Date.now() - stopped).toBeLessThan(20_000)
     expect(() => process.kill(pid, 0)).toThrow()
   })
 

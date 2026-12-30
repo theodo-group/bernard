@@ -12,7 +12,14 @@ import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { quote, type Shell } from '#cli/runners/shell.ts'
 import { supervisedAttempt } from '#cli/runners/supervised-attempt.ts'
 import { git } from '#cli-test/helpers/machine/git.ts'
-import { alive, gone, killLeft, LONGER_THAN_A_TEST_MS, OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
+import {
+  alive,
+  gone,
+  killLeft,
+  killLeftGroup,
+  LONGER_THAN_A_TEST_MS,
+  OUTLIVES_THE_TEST,
+} from '#cli-test/helpers/machine/processes.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 import { driver, localRunner, project, step, worktree } from '#cli-test/helpers/projects/local-project.ts'
@@ -34,7 +41,7 @@ const killingTmux = (root: string, onTestFinished: TestContext['onTestFinished']
   })
 
 const killingGroup = (leader: ChildProcess, onTestFinished: TestContext['onTestFinished']) =>
-  onTestFinished(() => killLeft(-Number(leader.pid)))
+  onTestFinished(() => killLeftGroup(Number(leader.pid)))
 
 const IMPLEMENT_1 = { name: 'implement-1', script: 'tmp/factory/steps/implement-1/launch.sh' }
 
@@ -460,6 +467,7 @@ describe.concurrent('a step run attached', () => {
       .run(step({ maxSilence: LONGER_THAN_A_TEST_MS }), { signal: blocked.signal })
       .catch(() => undefined)
     const pid = await recordedPid(root, { onTestFinished })
+    await seen(gitDir(root), () => runs(root, 'none'))
     const job = Number(inWorktree(root, 'cat "$(git rev-parse --git-dir)"/bernard-step-*.pid'))
     const held = Number(execFileSync('ps', ['-o', 'ppid=', '-p', String(job)], { encoding: 'utf8' }).trim())
 

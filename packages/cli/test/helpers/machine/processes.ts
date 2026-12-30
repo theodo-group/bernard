@@ -14,11 +14,24 @@ export const alive = (pid: number) => {
 export const LONGER_THAN_A_TEST_MS = 3_600_000
 export const OUTLIVES_THE_TEST = `sleep ${LONGER_THAN_A_TEST_MS / 1_000}`
 
-export const killLeft = (pid: number) => {
-  if (alive(pid)) {
-    process.kill(pid, 'SIGKILL')
+// WARNING: 0, which an empty pid file gives, and a negative number would kill a whole process group, the one of the tests for 0.
+const killing = (pid: number, target: number) => {
+  if (!Number.isInteger(pid) || pid <= 0) {
+    return
+  }
+  try {
+    process.kill(target, 'SIGKILL')
+  } catch (error) {
+    // WARNING: macOS answers EPERM, not ESRCH, for a group whose members are all exiting.
+    if (!(error instanceof Error && 'code' in error && (error.code === 'ESRCH' || error.code === 'EPERM'))) {
+      throw error
+    }
   }
 }
+
+export const killLeft = (pid: number) => killing(pid, pid)
+
+export const killLeftGroup = (leader: number) => killing(leader, -leader)
 
 export function gone(pid: number): Promise<void> {
   return heard(() => !alive(pid), {

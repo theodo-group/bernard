@@ -3,7 +3,7 @@ import { once } from 'node:events'
 import { waiting } from '@bernard/testing/waits'
 import { afterEach, describe, it, type TestContext, vi } from 'vitest'
 import { exec, stoppable } from '#cli/processes/process.ts'
-import { alive, gone, killLeft, OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
+import { alive, gone, killLeft, killLeftGroup, OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
 
 const KILL_GRACE = 100
 const LONG_GRACE = 60_000
@@ -36,7 +36,10 @@ describe('a command run with a timeout', () => {
   it('kills a timed-out command that ignores SIGTERM once the grace is over', async ({ expect, onTestFinished }) => {
     const { printed, ended } = await timedOutOncePrinted(IGNORES_SIGTERM)
     onTestFinished(() => killLeft(Number(printed)))
-    vi.advanceTimersByTime(KILL_GRACE)
+    vi.advanceTimersByTime(KILL_GRACE - 1)
+    expect(alive(Number(printed))).toBe(true)
+    expect(vi.getTimerCount()).toBe(1)
+    vi.advanceTimersByTime(1)
     const result = await ended
     expect(result.timedOut).toBe(true)
     expect(result.stdout).toBe(printed)
@@ -87,7 +90,7 @@ describe('a command stopped on Windows', () => {
     onTestFinished: TestContext['onTestFinished'],
   ): Promise<{ child: ChildProcess; sleeping: number }> {
     const child = spawn('bash', ['-c', `(trap "" TERM; ${OUTLIVES_THE_TEST}) & echo $!; wait`], { detached: true })
-    onTestFinished(() => killLeft(-Number(child.pid)))
+    onTestFinished(() => killLeftGroup(Number(child.pid)))
     const [line] = await once(child.stdout, 'data')
     return { child, sleeping: Number(String(line).trim()) }
   }

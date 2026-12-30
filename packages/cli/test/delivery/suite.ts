@@ -478,6 +478,13 @@ export function describeForge(forge: ForgeUnderTest) {
         expect(readCount(fixture.state)).toBe(3)
       })
 
+      it('is blocked on the wait budget when it runs out before a check is registered', async () => {
+        scenario({ reads: reads('NONE') })
+        const driven = await reviewing({ registerPolls: 4, watchPolls: 2 })
+        expect(driven.code).toBe(75)
+        expect(driven.answer.error).toContain('no check is registered yet, and the wait ran out of time')
+      })
+
       it('polls again while a check is pending inside the watch window, then is ready', async () => {
         scenario({ reads: reads(['pending build'], ['passed build'], ['passed build']) })
         expect((await reviewing()).code).toBe(0)
