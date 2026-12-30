@@ -1,0 +1,19 @@
+packages/cli/test/feature/dry-run.int.test.ts
+  s_2e4aa8f6ff389a::t_298719dd09b6cb 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "995c61e431bc51c2760158457a239097158b1b8b",
+  "prompts": {},
+  "sessions": {
+    "s_2e4aa8f6ff389a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4241c2f9-a7bd-4e3e-9bc0-e09341220c6a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
