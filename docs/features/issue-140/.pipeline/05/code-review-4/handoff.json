@@ -1,0 +1,78 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-05.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 35,
+      "reviewed": 35
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 35,
+      "reviewed": 35
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 35,
+      "reviewed": 35
+    }
+  ],
+  "findings": [
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/src/run/decisions/decisions.test.ts",
+      "line": 120,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title says a gate's auto-approval is named after its step 'in either language', but the test asserts `questionOf` with the French `t` only. If `decisions.gate` were mistranslated in en.json, this test would stay green. Only the English assertion of another test, at line 104, would catch it.",
+      "fix": "Add `expect(decisionsOf(run).map((placed) => questionOf(placed, en))).toEqual([...])` to this test, as the answer test at lines 115-116 does, or drop 'in either language' from the title.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/run/notifications/notification.ts",
+      "line": 5,
+      "rule": null,
+      "finding": "One concept travels under two names in the new module: the file and its entry point say notification (`notification.ts`, `notificationOf`, the locals `notification` here at line 41 and in notify.ts line 46), while the type it returns and its helpers say toast (`ToastContent`, `stepEndToast`, `runEndToast`, `doneToast`). A reader of `const notification = stepEndToast(event)` has to work out that the two words mean the same value.",
+      "fix": "Pick one noun for the value notificationOf returns. Either rename the type and helpers (`Notification`, `stepEndNotification`, `runEndNotification`, `doneNotification`), or keep `toast` throughout and rename the file and function (`toast.ts`, `toastOf`).",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/run/notifications/notification.ts",
+      "line": 23,
+      "rule": null,
+      "finding": "`step` holds the interpolation values `{ who, step, attempt }`, not a step. The old code used `step` for the label string, and the name stayed after the value changed into an object that contains a field also called `step`.",
+      "fix": "Rename it to what it holds, e.g. `const attempt = { who: who(event), step: event.step, attempt: event.attempt }` or `values`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/feature-page.int.test.ts",
+      "line": 1022,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "The title promises 'each status in its tooltip', but the test asserts only that the tooltip contains 'awaiting: 1'. The fixture's spec #1 step then holds one awaiting and one confirmed decision, so a tooltip that dropped or mistranslated the confirmed line would still pass.",
+      "fix": "Assert the whole tooltip: `expect((await tooltip.innerText()).split('\\n')).toEqual(['awaiting: 1', 'confirmed: 1'])`, or narrow the title to the awaiting count.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 216,
+      "rule": null,
+      "finding": "The test copies the fixture by hand into a tmpdir, edits it and removes it in a try/finally. feature-page.int.test.ts already does the same through `copyOfFixture` (line 1015, same edit to '\"status\":\"awaiting\"'). The two copies of the same fixture setup can drift apart.",
+      "fix": "Share a fixture-copy helper in `test/helpers.ts` and use it in both browser tests.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 2,
+    "nit": 3
+  }
+}
