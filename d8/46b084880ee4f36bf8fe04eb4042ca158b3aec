@@ -1,0 +1,243 @@
+.claude/agents/review-quality.md
+  s_68501ece01b233::t_6937337fba6636 102
+.claude/agents/review-security-bugs.md
+  s_68501ece01b233::t_ab1ab79b502954 104
+.claude/agents/review-tests.md
+  s_68501ece01b233::t_370dc475db5103 79
+.claude/skills/code-review/SKILL.md
+  s_68501ece01b233::t_b402b38b797cfb 32
+.factory/README.md
+  s_68501ece01b233::t_3a31f4768b9148 1-11
+.factory/factory.lock.json
+  s_68501ece01b233::t_b935514e65eef1 5-7,10-11,13-14
+.factory/slots.ts
+  s_68501ece01b233::t_ba3ee9a45aabfa 9,18,28,38
+.github/workflows/release.yml
+  s_68501ece01b233::t_44515f8d43a708 54-55,80-83
+CHANGELOG.md
+  s_68501ece01b233::t_fc9125704d952d 1-55
+CONTRIBUTING.md
+  s_68501ece01b233::t_ba9ce8aa3ef70d 139-146
+README.md
+  s_68501ece01b233::t_bf7cc1b7ce26dd 93
+biome.json
+  s_68501ece01b233::t_2eab7986057312 753-1013,1044,1048
+demo/README.md
+  s_68501ece01b233::t_0a45ed2887b8c0 82
+docs/assets/harness-files-dark.svg
+  s_68501ece01b233::t_082c166348e2e3 3,26
+docs/assets/harness-files-light.svg
+  s_68501ece01b233::t_e8601116916436 3,26
+docs/features/issue-100/optimise.json
+  s_68501ece01b233::t_384a82388fc612 1-45
+docs/features/issue-101/optimise.json
+  s_68501ece01b233::t_2a0a57821b23bf 1-31
+docs/features/issue-103/optimise.json
+  s_68501ece01b233::t_ad569df7870d58 1-74
+docs/features/issue-74/optimise.json
+  s_68501ece01b233::t_70680f6d36b08f 1-234
+docs/features/issue-99/optimise.json
+  s_68501ece01b233::t_8828d96072ed22 1-143
+docs/features/maintenance-2026-12-24-2/optimise.json
+  s_68501ece01b233::t_61044b28993dfc 1-64
+docs/features/optimise-2026-12-30/plan.md
+  s_68501ece01b233::t_6dd888c75e9c7c 1-10
+docs/features/optimise-2026-12-30/tickets/01-analyse-the-records.md
+  s_68501ece01b233::t_909a344eb78035 1-14
+docs/getting-started.md
+  s_68501ece01b233::t_080e007bcb538c 129,183-184
+docs/glossary/pipeline.md
+  s_68501ece01b233::t_cf80b19d2cc28e 102
+docs/idr/failures-and-human-events.md
+  s_68501ece01b233::t_4c2fddf3772501 46
+docs/idr/overlay-and-harness-rendering.md
+  s_68501ece01b233::t_11c5aa702f1c26 63,84-85,99,114
+docs/idr/packaging-and-process.md
+  s_68501ece01b233::t_5e3dc265e4dce2 24,35-37,42,50,86,88
+docs/idr/records-and-resume.md
+  s_68501ece01b233::t_ab6c57bdb6cb02 83,85
+docs/idr/telemetry-and-viewer.md
+  s_68501ece01b233::t_cf99ef1c15423e 97,113
+docs/overlay.md
+  s_68501ece01b233::t_bfc616eba8a805 33
+docs/overlay/prompts.md
+  s_68501ece01b233::t_cd5270fe9adcde 152
+docs/overlay/records.md
+  s_68501ece01b233::t_d76bf2665075a2 111
+docs/pipeline.md
+  s_68501ece01b233::t_81c77fd60fa3b2 89
+docs/recipes/review-and-prompts.md
+  s_68501ece01b233::t_d094310654c149 111
+fixtures/claude-code/.factory/README.md
+  s_68501ece01b233::t_660430bf550784 1-11
+fixtures/claude-code/.factory/factory.lock.json
+  s_68501ece01b233::t_64aaeb2f0f668c 11-12
+fixtures/copilot/.factory/README.md
+  s_68501ece01b233::t_71e49429f21404 1-11
+fixtures/copilot/.factory/factory.lock.json
+  s_68501ece01b233::t_31773811243199 5
+fixtures/pi/.factory/README.md
+  s_68501ece01b233::t_a1432139c5132d 1-11
+fixtures/pi/.factory/factory.lock.json
+  s_68501ece01b233::t_0e306b4a73c149 5
+fixtures/starters/azure-devops/.factory/README.md
+  s_68501ece01b233::t_bbe83bc35163db 1-11
+fixtures/starters/azure-devops/.factory/factory.lock.json
+  s_68501ece01b233::t_739659c522f886 11-12
+fixtures/starters/github/.factory/README.md
+  s_68501ece01b233::t_2baf2dfff0cf42 1-11
+fixtures/starters/github/.factory/factory.lock.json
+  s_68501ece01b233::t_300d7838375354 11-12
+fixtures/starters/gitlab/.factory/README.md
+  s_68501ece01b233::t_3c23d1d22436f7 1-11
+fixtures/starters/gitlab/.factory/factory.lock.json
+  s_68501ece01b233::t_737c4752f35642 11-12
+package.json
+  s_68501ece01b233::t_fd25f1b9c1c468 43
+packages/cli/src/adapters/local/process-run-host.ts
+  s_68501ece01b233::t_eb3790556ef273 99-101
+packages/cli/src/answers/inbox-drain.test.ts
+  s_68501ece01b233::t_c9675d2d56ec95 17,39-64,88-90,150-181
+packages/cli/src/answers/inbox-drain.ts
+  s_68501ece01b233::t_b6eea6b2476549 7,56-57,60-65
+packages/cli/src/answers/inbox.test.ts
+  s_68501ece01b233::t_5f8ffaf232322a 47
+packages/cli/src/answers/inbox.ts
+  s_68501ece01b233::t_bd81ad6c786dc2 6,14,77-78,115,125,128,131-133
+packages/cli/src/answers/resume-command.ts
+  s_68501ece01b233::t_dbcb9ab06ab0e2 5
+packages/cli/src/answers/waits.ts
+  s_68501ece01b233::t_71311c69bec5ca 2,142-145,147-148
+packages/cli/src/commands/command-catalogue.ts
+  s_68501ece01b233::t_70acc5e6ab2a74 69
+packages/cli/src/commands/sync.ts
+  s_68501ece01b233::t_ed2550e6854ac5 2,7,27-33,53-58,66-67,75
+packages/cli/src/overlay/init.test.ts
+  s_68501ece01b233::t_1d8454525413d1 44-46
+packages/cli/src/overlay/init.ts
+  s_68501ece01b233::t_606d1a112285c4 9-11,43,49
+packages/cli/src/overlay/pipeline.ts
+  s_68501ece01b233::t_6322cbc71ff4d7 83
+packages/cli/src/overlay/readme.ts
+  s_68501ece01b233::t_5758651cd31a99 1-24
+packages/cli/src/overlay/upgrade.ts
+  s_68501ece01b233::t_cb7025f2fa2dae 1-12
+packages/cli/src/package.ts
+  s_68501ece01b233::t_b5063f8b7d8cb4 11-14,16-18
+packages/cli/src/records/remote-records.ts
+  s_68501ece01b233::t_691d7eaf8c727f 38-40
+packages/cli/src/runners/git/steps.ts
+  s_68501ece01b233::t_6bd9f40900f09a 23
+packages/cli/src/runners/shell.ts
+  s_68501ece01b233::t_7159a885c5e29f 13-18
+packages/cli/src/session/drive.test.ts
+  s_68501ece01b233::t_c8a19198fc3748 6,10,82-157
+packages/cli/src/session/progress.test.ts
+  s_68501ece01b233::t_47155d700c1ea1 21-30
+packages/cli/src/sync/sync.test.ts
+  s_68501ece01b233::t_374ab8da8dd8b9 9,78,293-327
+packages/cli/src/sync/sync.ts
+  s_68501ece01b233::t_a6998183ebfa1b 10,13,41,51-54,71,86,90,98,115
+packages/cli/src/viewer/generated-names.test.ts
+  s_68501ece01b233::t_2c1cf72c8f2de3 1-56
+packages/cli/src/viewer/generated-names.ts
+  s_68501ece01b233::t_26491640d39d8c 15-58,75-85,92-94,96,100,104
+packages/cli/test/answers/inbox.int.test.ts
+  s_68501ece01b233::t_bee88e66e57fac 169-199,254
+packages/cli/test/bin/sync.int.test.ts
+  s_68501ece01b233::t_ae6058180e50c1 22,39-55
+packages/cli/test/coder/agent-wait.int.test.ts
+  s_68501ece01b233::t_819d09e47fe394 26-34,60,70,85
+packages/cli/test/coder/local-coder-bootstrap.int.test.ts
+  s_68501ece01b233::t_6fcbe9fb17d46e 103
+packages/cli/test/credentials/harness-credentials.int.test.ts
+  s_68501ece01b233::t_3f7b1f6b57cdc0 4,17,31,400
+packages/cli/test/feature/generated-feature-from-the-viewer.int.test.ts
+  s_68501ece01b233::t_9e253fa5f475f2 4,8,30,51-55,57-60,68-70,78-80,92-94,104-106,109-117,119,133-136,138,145,147-155,162-168,170,179,181-189,191,200,202-210,212,221-223,225-234,236,244-251,253,258,266-267,272-274,282-284,292-294,302,311
+packages/cli/test/feature/generated-feature-name.int.test.ts
+  s_68501ece01b233::t_ae208cc3c594ec 3,7,20,26-31,39,42,46-47,50-52,54-55,57-58,64-66,69,72,74,78-79,82-85,87-88,90,96-97,101-102,129-130,140,148-149,157,165-166,170,173,175,177,184-185,187,189,197-198,205,208,213,216,225,236,248-249,260-262
+packages/cli/test/helpers/machine/processes.ts
+  s_68501ece01b233::t_4c84bbe75eb780 13-14,22,24
+packages/cli/test/helpers/machine/tmux.ts
+  s_68501ece01b233::t_9031617f614371 2,6,22-49
+packages/cli/test/helpers/projects/cli-project.ts
+  s_68501ece01b233::t_abd2d556ab8579 12-33
+packages/cli/test/helpers/runs/changes.ts
+  s_68501ece01b233::t_34ed43feb639e9 9-11,27-28,43,45-46,56,58-59,67,69-71
+packages/cli/test/helpers/runs/terminal.ts
+  s_68501ece01b233::t_64fa2908218490 1,5-6,21-23,32,34-35,54-55,61
+packages/cli/test/records/branch.int.test.ts
+  s_68501ece01b233::t_03a9d9a1f40600 7,49-53,115,137,194,213,231,324-329,339,347,360,376,443,481,498,590,602
+packages/cli/test/repo/checks/adr-check.int.test.ts
+  s_68501ece01b233::t_48f790c0291cb4 49-57
+packages/cli/test/repo/checks/changelog.int.test.ts
+  s_68501ece01b233::t_07ac0889fc0195 1-54
+packages/cli/test/repo/checks/lint-rules.int.test.ts
+  s_68501ece01b233::t_9d7797ea59c864 32-42
+packages/cli/test/resume/stall.int.test.ts
+  s_68501ece01b233::t_378b7c6430ef10 35,38,40-41
+packages/cli/test/sync/sync-hook.int.test.ts
+  s_68501ece01b233::t_7210113ebad800 153-168
+packages/cli/test/viewer/answering-a-driven-feature-from-the-viewer.int.test.ts
+  s_68501ece01b233::t_56303aafe02c09 133,141
+packages/contracts/src/record/inbox.test.ts
+  s_68501ece01b233::t_bc8fe2900e7650 35-43,47
+packages/contracts/src/record/inbox.ts
+  s_68501ece01b233::t_bec536bb56c521 2,5,9,16,20
+packages/docs/.vitepress/config.ts
+  s_68501ece01b233::t_ca97e4b1575c29 40
+packages/docs/diagrams/sources/harness-files.ts
+  s_68501ece01b233::t_b8e70d4d74bdcd 6,23-30
+packages/harness-claude-code/src/sync-hook.ts
+  s_68501ece01b233::t_fea910f7f188b6 74-78
+packages/orchestrator/src/session/write-scope.ts
+  s_68501ece01b233::t_bd8af101c3c095 36-42,54-78
+packages/telemetry/src/jsonl.test.ts
+  s_68501ece01b233::t_e9e5b3ff3e40ce 9,216-230
+packages/testing/src/waits.ts
+  s_68501ece01b233::t_b9b1efaad65fc5 36,39-40,60,66-67,76,78,81-82,89
+packages/viewer/README.md
+  s_68501ece01b233::t_579caac9efa0b9 147
+packages/viewer/src/components/actions/wait-actions.tsx
+  s_68501ece01b233::t_5242de6dd762e7 15
+packages/viewer/src/run/waits.test.ts
+  s_68501ece01b233::t_2b78a1f168f0a8 146,151
+packages/viewer/src/run/waits.ts
+  s_68501ece01b233::t_315bd1a5cddff8 31,43
+packages/viewer/test/feature-page.int.test.ts
+  s_68501ece01b233::t_71c76212e3eb5d 670,687-696,699,703-707
+packages/viewer/test/screenshots.int.test.ts
+  s_68501ece01b233::t_25224af817a70a 1-2,16,18,20,260-267,307-308,317,319-320,326,330,344,347,352-353,360,362
+scripts/biome/arrow-return-type.grit
+  s_68501ece01b233::t_bba6105d7fafc9 1-5
+scripts/changelog.ts
+  s_68501ece01b233::t_db865850b164a9 1-51
+scripts/checks/adrs.ts
+  s_68501ece01b233::t_e812d27393215a 11
+scripts/checks/arrow-baseline.ts
+  s_68501ece01b233::t_02bdaedbb8d6b0 1-51
+scripts/checks/changelog.ts
+  s_68501ece01b233::t_24651da8e1cd07 1-10
+scripts/checks/package.sh
+  s_68501ece01b233::t_3d05598899f17e 21-22
+scripts/checks/run.sh
+  s_68501ece01b233::t_1184734684e50a 11,25,95
+scripts/release.ts
+  s_68501ece01b233::t_f398a55c35b9ff 1,5,17,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d846b084880ee4f36bf8fe04eb4042ca158b3aec",
+  "prompts": {},
+  "sessions": {
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
