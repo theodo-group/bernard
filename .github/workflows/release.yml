@@ -51,8 +51,8 @@ jobs:
       # Trusted publishing needs npm 11.5.1 or later.
       - run: npm install -g npm@11
       - run: pnpm install --frozen-lockfile
-      # sync makes sure the lock files record the version of package.json.
-      - run: pnpm check sync
+      # sync makes sure the lock files record the version of package.json, changelog that CHANGELOG.md says what it changes.
+      - run: pnpm check sync changelog
       - run: scripts/checks/package.sh
       # npm shows the packed README and resolves its relative images and links outside the repo: rewrite them to
       # the package on jsDelivr and to the tag on GitHub, in this checkout only.
@@ -77,6 +77,9 @@ jobs:
           done
           .factory/node_modules/.bin/bernard --version
       # The release creates the tag on the merge commit. A version with a suffix, such as 0.1.0-beta.0, is a pre-release.
-      - run: gh release create "$TAG" --target "$GITHUB_SHA" --generate-notes ${{ env.DIST_TAG == 'next' && '--prerelease' || '' }}
+      # GitHub's list of the merged pull requests follows the notes.
+      - run: |
+          node scripts/changelog.ts "${TAG#v}" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --target "$GITHUB_SHA" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes ${{ env.DIST_TAG == 'next' && '--prerelease' || '' }}
         env:
           GH_TOKEN: ${{ github.token }}

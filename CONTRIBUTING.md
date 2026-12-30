@@ -134,10 +134,14 @@ An adapter, code tied to one outside tool, goes in `<package>/src/adapters/<tool
 
 A version is published on npm, and a GitHub release of this repo holds its notes ([IDR](docs/idr/packaging-and-process.md#a-release)).
 
-1. On a branch, run `pnpm release` and pick the next version. It writes it to `package.json` and runs `pnpm sync:all`, so the lock files record it.
-2. Commit, open a pull request, and merge it.
+1. On a branch, run `pnpm release` and pick the next version. It writes it to `package.json`, adds its section to [CHANGELOG.md](CHANGELOG.md) and runs `pnpm sync:all`, so the lock files record it.
+2. Fill the section from what was merged since the last version, with the `git log` command it prints, for the developers and the agents of the projects that upgrade. `pnpm check changelog` fails while a part is empty.
+   - **Upgrade**: the ordered steps to follow in `.factory/`, with a before and an after when a field changes, or "Nothing to change."
+   - **Highlights**: what a project can now do, each with its config field or command. Leave out what only changes this repo.
+   - Link the guides on GitHub at the version's tag: the section is also read in the package and in the GitHub release.
+3. Commit, open a pull request, and merge it.
 
-That is all: don't create a tag, and don't publish by hand. Once merged, the [Release workflow](.github/workflows/release.yml) sees a version with no tag yet: a merge that leaves the version as it is releases nothing. It checks the package, rewrites the README for npm ([packages/docs/README.md](packages/docs/README.md#home-page-and-skim-shape)), publishes the tarball `pnpm pack` writes on npm with npm's trusted publishing, installs the version from npm as a project does, then creates the GitHub release and the tag `vX.Y.Z` on the merge commit. A version with a suffix, such as `-beta.0`, is a pre-release, under the dist-tag `next`; any other under `latest`. A run that failed before the tag finishes the release when its failed jobs are run again.
+That is all: don't create a tag, and don't publish by hand. Once merged, the [Release workflow](.github/workflows/release.yml) sees a version with no tag yet: a merge that leaves the version as it is releases nothing. It checks the changelog and the package, rewrites the README for npm ([packages/docs/README.md](packages/docs/README.md#home-page-and-skim-shape)), publishes the tarball `pnpm pack` writes on npm with npm's trusted publishing, installs the version from npm as a project does, then creates the GitHub release and the tag `vX.Y.Z` on the merge commit. A version with a suffix, such as `-beta.0`, is a pre-release, under the dist-tag `next`; any other under `latest`. A run that failed before the tag finishes the release when its failed jobs are run again.
 
 ## How a run fits together
 

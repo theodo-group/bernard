@@ -37,7 +37,7 @@ const GLOSSARY = ['docs/glossary/factory-structure.md', 'docs/glossary/pipeline.
 // split into several is a group: the sidebar nests its `pages` under it.
 type Group = { file: string; pages: string[] }
 const SECTIONS: { text: string; files: (string | Group)[] }[] = [
-  { text: 'Bernard', files: ['README.md'] },
+  { text: 'Bernard', files: ['README.md', 'CHANGELOG.md'] },
   {
     text: 'Guides',
     files: [
