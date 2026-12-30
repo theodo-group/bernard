@@ -1,0 +1,73 @@
+packages/cli/src/answers/inbox.ts
+  s_03106822440474::t_038ba5c0f9d5e5 6,14,77-78,115,125,128,131-133
+packages/cli/src/answers/inbox-drain.test.ts
+  s_03106822440474::t_038ba5c0f9d5e5 40,42,44-66,92,153-183
+  s_03106822440474::t_f84e9af94955c2 16,39,41,43,184
+docs/pipeline.md
+  s_03106822440474::t_038ba5c0f9d5e5 89
+packages/cli/test/answers/inbox.int.test.ts
+  s_03106822440474::t_038ba5c0f9d5e5 152-161
+  s_03106822440474::t_3335df56637d4e 149-151,162-177,232
+README.md
+  s_6e6794959622d9::t_792408c274b92c 93
+docs/glossary/pipeline.md
+  s_6e6794959622d9::t_d33899b5a56544 102
+docs/idr/failures-and-human-events.md
+  s_6e6794959622d9::t_f1359619429961 46
+docs/idr/records-and-resume.md
+  s_6e6794959622d9::t_14e93cb0796358 83,85
+docs/idr/telemetry-and-viewer.md
+  s_6e6794959622d9::t_8b11afcb526714 120
+docs/overlay/records.md
+  s_6e6794959622d9::t_c072a822352fc7 111
+packages/cli/src/answers/inbox-drain.ts
+  s_6e6794959622d9::t_d00535851ab41f 7,56-57,60-65
+packages/cli/src/answers/inbox.test.ts
+  s_6e6794959622d9::t_5c691e13cea4d3 47
+packages/cli/src/answers/waits.ts
+  s_6e6794959622d9::t_bcb40c808ce6f4 2,142-145,147-148
+packages/cli/src/commands/command-catalogue.ts
+  s_6e6794959622d9::t_ff2dfafcd42406 69
+packages/cli/src/overlay/pipeline.ts
+  s_6e6794959622d9::t_77e4c28df30455 83
+packages/cli/test/viewer/answering-a-driven-feature-from-the-viewer.int.test.ts
+  s_6e6794959622d9::t_b9c3d7beca23fb 134,142
+packages/contracts/src/record/inbox.test.ts
+  s_6e6794959622d9::t_a865388215a366 35-43,47
+packages/contracts/src/record/inbox.ts
+  s_6e6794959622d9::t_ca9d9aedf9d64c 2,5,9,16,20
+packages/viewer/README.md
+  s_6e6794959622d9::t_e6958536166fee 147
+packages/viewer/src/components/actions/wait-actions.tsx
+  s_6e6794959622d9::t_11907cdcfb17d0 15
+packages/viewer/src/run/waits.test.ts
+  s_6e6794959622d9::t_e19a89213c2189 146,151
+packages/viewer/src/run/waits.ts
+  s_6e6794959622d9::t_b5d1059a7f8d09 31,43
+packages/viewer/test/feature-page.int.test.ts
+  s_6e6794959622d9::t_2503ca1d8ef37f 670,692-701,704,708-712
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d7d87ab61e172b5eea55f744edff414e6f382f2c",
+  "prompts": {},
+  "sessions": {
+    "s_03106822440474": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "49734741-744b-4fd5-b293-671f612e7449",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    },
+    "s_6e6794959622d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3a0da7f-273b-4cba-83c7-0ff45a8af47f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
