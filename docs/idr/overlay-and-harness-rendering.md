@@ -76,8 +76,9 @@ How a project adapts the core, how a prompt reaches a session, and what `bernard
 
 - `.factory/factory.lock.json` lists each generated file with its hash, the bernard version, the harness and the default delivery graph's hash.
 - Outside a merged settings file, sync overwrites or deletes a file only while it is the one the lock records. Otherwise it refuses, and writes nothing (ADR-0078).
-- Every file of the last lock that this render lacks is deleted, with the folders it leaves empty: a settings file goes whole, the project's own keys included.
-- A settings file is merged: read, changed and written back, and never refused for a hand edit while the harness emits it.
+- Every file of the last lock that this render lacks is deleted, with the folders it leaves empty.
+- A settings file of the harness the project left loses the factory's entries only, and is deleted when nothing else is in it.
+- A settings file is merged: read, changed and written back, and never refused for a hand edit. One that cannot be read stops the sync before it writes anything.
 - A bernard older than the lock's refuses to sync, before it loads the config.
 - `--check` writes nothing, and fails on a file or a lock that differs from what sync would write.
 - Sync warns of a core default delivery graph that changed, when a project has its own, and of a [step with no handoff](handoffs-and-review.md#named-handoffs).

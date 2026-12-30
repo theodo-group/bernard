@@ -200,6 +200,15 @@ describe('sync', () => {
       expect(settingsOf(cwd, '.pi')).toEqual({ packages: ['npm:mine'], theme: 'dark' })
     })
 
+    it('writes nothing when it cannot read the settings it leaves', async () => {
+      const cwd = switched(await syncedWith('claude-code', {}), 'copilot')
+      write(cwd, { '.claude/settings.json': JSON.stringify({ hooks: [] }) })
+
+      await expect(sync({ cwd })).rejects.toThrow('.claude/settings.json')
+
+      expect(existsSync(join(cwd, '.github'))).toBe(false)
+    })
+
     it('deletes a settings file that held nothing but its own entries', async () => {
       const cwd = switched(await syncedWith('claude-code', {}), 'copilot')
 

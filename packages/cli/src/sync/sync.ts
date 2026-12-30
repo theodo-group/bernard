@@ -99,6 +99,8 @@ async function syncOnce({ cwd, check = false }: SyncOptions): Promise<SyncReport
       ].join('\n'),
     )
   }
+  // Warning: read before the first write, so that a settings file it cannot read leaves nothing half synced.
+  const { removed, rewritten } = releaseStale(root, stale)
   for (const [path, content] of files) {
     const absolute = join(root, path)
     if (read(absolute) === content) {
@@ -107,7 +109,6 @@ async function syncOnce({ cwd, check = false }: SyncOptions): Promise<SyncReport
     mkdirSync(dirname(absolute), { recursive: true })
     writeFileSync(absolute, content)
   }
-  const { removed, rewritten } = releaseStale(root, stale)
   for (const path of removed) {
     removeWithEmptyParents(root, path)
   }
