@@ -19,7 +19,8 @@ const parse = (upstream: unknown, extra: Record<string, unknown> = {}) =>
 const messages = (result: { error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
   result.error?.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`)
 
-const FOLLOWS = 'DONE follows a call to the segment "merge" or "ready-for-review", or an agent step named "report"'
+const FOLLOWS =
+  'DONE follows a call to the segment "merge" or "ready-for-review", or an agent or command step named "report"'
 
 const review = { start: 'review', exits: ['done'], steps: { review: agentStep({ onPass: 'done' }) } }
 

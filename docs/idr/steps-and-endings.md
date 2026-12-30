@@ -30,7 +30,7 @@ How an attempt is numbered, how a command step and a parallel step run, how a ti
 
 ## How a ticket and a feature end
 
-- A call is an ending by the name of its segment, so a project that replaces the segment keeps the ending. `report` is one by the name of the agent step, whatever its prompt.
+- A call is an ending by the name of its segment, so a project that replaces the segment keeps the ending. `report` is one by the name of the agent or command step, whatever its prompt or its command.
 - A ticket that ends on `merge` counts as merged at `DONE`, but its dependents and the downstream wait for its `landed` line in the feature's record.
 - `bernard status` names such a ticket, done but not landed yet, among those its dependents wait for.
 - A blocked feature starts no downstream, even once every ticket is done, until a `retry` of the feature.

@@ -195,7 +195,7 @@ nightly: { feature: 'generated', upstream: { /* … */ } },
 ```
 
 - `bernard run --pipeline nightly` names the feature `nightly-<YYYY-MM-DD>`, on the UTC date, prints it, and asks nothing, at a terminal or not.
-- A second run the same day gets `nightly-<date>-2`, then `-3`: a name is taken when it has a record, records of its tickets, or a run that holds it. The records of the first are left as they are.
+- A second run the same day gets `nightly-<date>-2`, then `-3`: a name is taken when it has a record, records of its tickets, a run that holds it, or a `bernard run` of the same checkout that is still launching it: launches started at once each get their own. The records of the first are left as they are.
 - A feature you give is used as is, a tracker key included.
 - `--fresh` needs the feature to restart: without one, it is a usage error.
 - In the viewer, *New run* disables *Feature* and *Start from scratch* on such a pipeline, and the server names the feature as `bernard run` does.
@@ -271,7 +271,7 @@ merge: { segment: 'merge', exits: { merged: 'DONE' } },
 // The team merges the ticket's pull request
 'ready-for-review': { segment: 'ready-for-review', exits: { ready: 'DONE' } },
 
-// A graph that lands no code, such as a spike: an agent step named `report` says what it found
+// A graph that lands no code, such as a spike: an agent or command step named `report` says what it found
 report: agent(report(), { onPass: 'DONE' }),
 ```
 

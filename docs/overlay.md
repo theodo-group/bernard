@@ -71,6 +71,7 @@ Your editor shows what each field sets, and its default:
 | `models.<harness>` | on Claude Code only | The model of each tier: [below](#choose-the-models). |
 | `claudeCode.trusted` | `[]` | What the Claude Code sessions may reach beyond the repo: [below](#trust-a-host-or-a-bucket). |
 | `maintenance` | audits with pnpm or npm, and reads every source file | What the [maintenance](recipes/maintenance.md#choose-what-it-looks-at) audits and reads. |
+| `dryRun` | a timer of 60 seconds | The command of the [dry run](recipes/dry-run.md#check-more-than-the-runner). |
 | `defaultPipeline` | `default` without `.factory/pipelines.ts`, else none | The [pipeline](overlay/pipeline.md) `bernard run` uses without `--pipeline`. |
 | `branches` | `feat/{feature}-{slug}`, `ticket/{feature}-{ticket}` | The names of the feature branch and of the ticket branch: [below](#name-the-branches). |
 | `adapters.forge` | required | [Forge](overlay/forge.md) |

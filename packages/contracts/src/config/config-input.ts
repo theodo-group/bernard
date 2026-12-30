@@ -2,6 +2,7 @@ import type { coreSlots } from '#contracts/core/slots.ts'
 import type { Prompt } from '#contracts/prompt/prompt.ts'
 import type { SlotDeclaration, SlotsInput } from '#contracts/prompt/slots.ts'
 import type { Subagent } from '#contracts/prompt/subagent.ts'
+import type { DryRunInput } from './dry-run-input.ts'
 import type { MaintenanceInput } from './maintenance-input.ts'
 import type { CoderRunnerInput, LocalRunnerInput } from './runner-input.ts'
 import type { AsanaTrackerInput, GithubTrackerInput, JiraTrackerInput } from './tracker-input.ts'
@@ -34,6 +35,8 @@ export interface FactoryConfigInput<OwnSlots extends SlotDeclaration = Record<ne
   claudeCode?: ClaudeCodeInput | undefined
   /** What the core's `maintenance` pipeline audits and reads. */
   maintenance?: MaintenanceInput | undefined
+  /** What the core's `dry-run` pipeline runs. */
+  dryRun?: DryRunInput | undefined
   /**
    * The pipeline `bernard run` uses without `--pipeline`. It must be one `.factory/pipelines.ts` declares. Default:
    * `default` without `.factory/pipelines.ts`, none otherwise: `bernard run` then needs `--pipeline`.

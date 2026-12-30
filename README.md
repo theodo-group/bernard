@@ -103,6 +103,7 @@ What works today:
 - A run resumed from the records it commits on the project's `bernard/records` branch, and parked with `bernard block`.
 - A tracker, Jira Cloud, GitHub issues or Asana, which can create the tickets' issues, the run viewer, and OpenTelemetry traces ([observability](docs/observability.md)).
 - The `maintenance` pipeline: a daily CI job that turns vulnerable dependencies, forgotten review comments and code hygiene into small pull requests ([recipe](docs/recipes/maintenance.md)).
+- The `dry-run` pipeline: a single timer step that tests a project's setup, or a command of yours ([recipe](docs/recipes/dry-run.md)).
 - The `optimise` pipeline: the causes that cost the most attempts in the features that ended become a pull request of changes to the overlay ([recipe](docs/recipes/operate.md#suggest-improvements-to-your-overlay-from-past-runs)).
 
 What is planned:

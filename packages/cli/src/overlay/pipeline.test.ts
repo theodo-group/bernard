@@ -53,7 +53,13 @@ describe('pipeline', () => {
 
     it('draws each pipeline under its own heading', async () => {
       const { page } = await pipelinePage({ cwd: project() })
-      expect(page.match(/^## `.*`$/gm)).toEqual(['## `feature`', '## `bugfix`', '## `optimise`', '## `maintenance`'])
+      expect(page.match(/^## `.*`$/gm)).toEqual([
+        '## `feature`',
+        '## `bugfix`',
+        '## `optimise`',
+        '## `maintenance`',
+        '## `dry-run`',
+      ])
       expect(page).toContain('A feature goes through `triage` → `tickets`')
     })
 

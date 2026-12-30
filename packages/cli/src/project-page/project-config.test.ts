@@ -116,6 +116,7 @@ describe('configSummary', () => {
       { name: 'side', upstream: ['triage', 'review', 'interview', 'tickets', 'rework'] },
       expect.objectContaining({ name: 'optimise' }),
       expect.objectContaining({ name: 'maintenance' }),
+      { name: 'dry-run', upstream: ['report'] },
     ])
   })
 

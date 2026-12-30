@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { factoryConfigSchema, resolvePipeline } from '#contracts/config.ts'
 import { MERGE_SEGMENT } from '#contracts/pipeline/default-segments.ts'
 import { endingOf } from '#contracts/pipeline/ending.ts'
-import { deliveryGraphs, downstreamGraph } from '#contracts/pipeline/pipeline.ts'
+import { deliveryGraphs, downstreamGraph, upstreamGraph } from '#contracts/pipeline/pipeline.ts'
 import { agentStep, coreStep, recorded } from '#contracts-test/agent.ts'
 
 const RENDERED = {
@@ -178,6 +178,37 @@ describe('the config', () => {
         expect(config?.pipelines.maintenance?.baseBranch).toBe('develop')
       })
 
+      const dryRunOf = (extra: Record<string, unknown>) => {
+        const config = parse(extra).data
+        const resolved = config && resolvePipeline(config, 'dry-run')
+        if (resolved === undefined || 'error' in resolved) {
+          throw new Error('dry-run does not resolve')
+        }
+        return resolved.pipeline
+      }
+
+      it('ends the dry-run pipeline on its single command, a timer by default, tried once', () => {
+        const { upstream } = dryRunOf({})
+        expect(Object.keys(upstream.steps)).toEqual(['report'])
+        expect(upstream.steps.report).toMatchObject({
+          command: expect.stringContaining('sleep'),
+          onPass: 'DONE',
+          onExhausted: 'BLOCK',
+          maxFailures: 0,
+        })
+        expect(endingOf(upstreamGraph(dryRunOf({})))).toBe('report')
+      })
+
+      it('runs the command a project sets in the dry-run pipeline, on the base branch of its default pipeline', () => {
+        const pipeline = dryRunOf({
+          dryRun: { command: './check-access.sh' },
+          pipelines: { feature: { baseBranch: 'develop' } },
+          defaultPipeline: 'feature',
+        })
+        expect(pipeline.upstream.steps.report).toMatchObject({ command: './check-access.sh' })
+        expect(pipeline.baseBranch).toBe('develop')
+      })
+
       it('keeps the default pipeline as it was', () => {
         const config = parse({}).data
         expect(config?.defaultPipeline).toBe('default')
@@ -186,13 +217,19 @@ describe('the config', () => {
         expect(config?.pipelines.default?.feature).toBe('required')
       })
 
-      it('generates the feature of the maintenance and optimise pipelines, and requires it of the others', () => {
+      it('generates the feature of the core’s own pipelines, and requires it of the others', () => {
         const config = parse({ pipelines: { bugfix: {}, feature: {} }, defaultPipeline: 'feature' }).data
         expect(
           Object.fromEntries(
             Object.entries(config?.pipelines ?? {}).map(([name, pipeline]) => [name, pipeline.feature]),
           ),
-        ).toEqual({ bugfix: 'required', feature: 'required', optimise: 'generated', maintenance: 'generated' })
+        ).toEqual({
+          bugfix: 'required',
+          feature: 'required',
+          optimise: 'generated',
+          maintenance: 'generated',
+          'dry-run': 'generated',
+        })
       })
 
       it('refuses a segment or a pipeline with a name of the core', () => {
@@ -204,6 +241,9 @@ describe('the config', () => {
         ])
         expect(messages({ pipelines: { maintenance: {} } })).toEqual([
           'pipelines.maintenance: "maintenance" is a pipeline of the core: it cannot be declared',
+        ])
+        expect(messages({ pipelines: { 'dry-run': {} } })).toEqual([
+          'pipelines.dry-run: "dry-run" is a pipeline of the core: it cannot be declared',
         ])
       })
 

@@ -26,15 +26,17 @@ const OPTIMISE_STEP = 'optimise'
 
 const OPTIMISE_CALL = 'optimise'
 
-const OPTIMISE_PIPELINE = 'optimise'
+export const OPTIMISE_PIPELINE = 'optimise'
 
 export const MAINTENANCE_PIPELINE = 'maintenance'
+
+export const DRY_RUN_PIPELINE = 'dry-run'
 
 export const HYGIENE_STEPS = { 'app-hygiene': 'improve-app', 'test-hygiene': 'improve-tests' } as const
 
 export const NOTHING_TO_FIX = 'nothing-to-fix'
 
-export const CORE_PIPELINE_NAMES: readonly string[] = [OPTIMISE_PIPELINE, MAINTENANCE_PIPELINE]
+export const CORE_PIPELINE_NAMES: readonly string[] = [OPTIMISE_PIPELINE, MAINTENANCE_PIPELINE, DRY_RUN_PIPELINE]
 
 export const CORE_SEGMENTS: Segments = SegmentsSchema.parse({
   optimise: {
@@ -49,7 +51,7 @@ export const CORE_SEGMENTS: Segments = SegmentsSchema.parse({
 
 export const corePipelines = (
   featuresFolder: string,
-  { baseBranch, renderedFolders }: { baseBranch: string; renderedFolders: string[] },
+  { baseBranch, renderedFolders, dryRun }: { baseBranch: string; renderedFolders: string[]; dryRun: string },
 ): Record<string, PipelineDefinition> => ({
   [OPTIMISE_PIPELINE]: PipelineDefinitionSchema.parse({
     feature: 'generated',
@@ -95,6 +97,14 @@ export const corePipelines = (
     },
   }),
   [MAINTENANCE_PIPELINE]: maintenancePipeline(featuresFolder, { baseBranch, renderedFolders }),
+  [DRY_RUN_PIPELINE]: PipelineDefinitionSchema.parse({
+    feature: 'generated',
+    baseBranch,
+    upstream: {
+      start: REPORT,
+      steps: { [REPORT]: { command: dryRun, onPass: 'DONE', maxFailures: 0, timeout: '1h' } },
+    },
+  }),
 })
 
 const MAINTENANCE_GRAPHS: Record<string, { step: string; prompt: () => Prompt; description: string }> = {

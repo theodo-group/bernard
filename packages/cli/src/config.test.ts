@@ -298,7 +298,7 @@ export default definePipelines({ pipelines: { feature: { upstream: { start: 'pla
 
   it('resolves the pipelines of .factory/pipelines.ts as the config would hold them', async () => {
     const config = await loadConfig(factory({ pipelines: Pipelines }))
-    expect(Object.keys(config.pipelines)).toEqual(['feature', 'optimise', 'maintenance'])
+    expect(Object.keys(config.pipelines)).toEqual(['feature', 'optimise', 'maintenance', 'dry-run'])
     expect(config.pipelines.feature?.upstream.steps.plan).toMatchObject({ onPass: 'tickets' })
     expect(config.defaultPipeline).toBeUndefined()
     const { pipelines: _split, defaultPipeline: _chosen, ...setup } = config
@@ -308,7 +308,7 @@ export default definePipelines({ pipelines: { feature: { upstream: { start: 'pla
 
   it("applies the core's default pipeline without a pipelines file", async () => {
     const config = await loadConfig(factory())
-    expect(Object.keys(config.pipelines)).toEqual(['default', 'optimise', 'maintenance'])
+    expect(Object.keys(config.pipelines)).toEqual(['default', 'optimise', 'maintenance', 'dry-run'])
     expect(config.defaultPipeline).toBe('default')
   })
 

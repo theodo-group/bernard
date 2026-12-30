@@ -3,6 +3,7 @@ import { branchesIssues } from './config/branch-checks.ts'
 import { BranchTemplatesSchema } from './config/branch-naming.ts'
 import { handoffIssues, type Issue, recordsIssues, runsIssues, structureIssues } from './config/config-checks.ts'
 import { defineConfig, defineSkills, type FactoryConfigInput } from './config/config-input.ts'
+import { DryRunSchema } from './config/dry-run.ts'
 import { defineLocalConfig, LOCAL_CONFIG_KEYS, type LocalConfigInput } from './config/local-config.ts'
 import { MaintenanceSchema } from './config/maintenance.ts'
 import { tierIssues } from './config/tier-checks.ts'
@@ -106,6 +107,7 @@ const ConfigObjectSchema = z.strictObject({
     })
     .prefault({}),
   maintenance: MaintenanceSchema,
+  dryRun: DryRunSchema,
   segments: SegmentsSchema,
   pipelines: PipelinesSchema.optional(),
   defaultPipeline: KebabCase.optional(),
@@ -216,8 +218,8 @@ export type RenderedFolders = Record<HarnessName, string[]>
  * `.factory/factory.config.ts`, with the `pipelines`, `segments` and `handoffs` of `.factory/pipelines.ts`: what a
  * project sets on top of the core (IDR overlay-and-harness-rendering). It parses `FactoryConfigInput` and `PipelinesInput`. Each pipeline is
  * checked on its own, against the segments global to the file (IDR pipeline-graph). A config that declares no `pipelines` gets
- * the core's, named `default` and the default one. The core's segments and pipelines (`optimise`
- * and `maintenance`) are merged into every config, scoped by the `renderedFolders` of the team's harness:
+ * the core's, named `default` and the default one. The core's segments and pipelines (`optimise`,
+ * `maintenance` and `dry-run`) are merged into every config, scoped by the `renderedFolders` of the team's harness:
  * `teamHarness`, when a local config runs another one, else the config's `harness`.
  */
 export const factoryConfigSchema = (renderedFolders: RenderedFolders, teamHarness?: HarnessName) =>
@@ -236,6 +238,7 @@ export const factoryConfigSchema = (renderedFolders: RenderedFolders, teamHarnes
         ...corePipelines(config.paths.features, {
           baseBranch: defaultDefinition?.baseBranch ?? 'main',
           renderedFolders: renderedFolders[rendered],
+          dryRun: config.dryRun.command,
         }),
       },
       defaultPipeline:

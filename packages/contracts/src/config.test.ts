@@ -353,6 +353,7 @@ describe('the config', () => {
       harness: 'pi',
       teamHarness: 'pi',
       maintenance: { app: [expect.any(String)], tests: expect.any(Array), exclude: [] },
+      dryRun: { command: expect.any(String) },
       project: { name: 'Acme', language: 'English' },
       paths: { features: 'docs/features', scratch: 'tmp/factory' },
       branches: { feature: 'feat/{feature}-{slug}', ticket: 'ticket/{feature}-{ticket}' },
@@ -509,6 +510,7 @@ describe('the config', () => {
             steps: { report: coreStep({ onPass: 'DONE', onExhausted: 'BLOCK' }) },
           },
         },
+        'dry-run': expect.objectContaining({ feature: 'generated' }),
       },
       defaultPipeline: 'default',
       slots: {},
@@ -637,7 +639,13 @@ describe('the config', () => {
           bugfix: { upstream: { start: 'tickets', steps: { tickets: agentStep({ onPass: 'DELIVER' }) } } },
         },
       })
-      expect(Object.keys(parsed.data?.pipelines ?? {})).toEqual(['feature', 'bugfix', 'optimise', 'maintenance'])
+      expect(Object.keys(parsed.data?.pipelines ?? {})).toEqual([
+        'feature',
+        'bugfix',
+        'optimise',
+        'maintenance',
+        'dry-run',
+      ])
       expect(parsed.data?.defaultPipeline).toBeUndefined()
       expect(parseWith({ pipelines: { feature: {} }, defaultPipeline: 'feature' }).data?.defaultPipeline).toBe(
         'feature',

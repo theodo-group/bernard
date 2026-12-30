@@ -21,7 +21,8 @@ const merge = { segment: 'merge', exits: { merged: 'DONE' } }
 const ready = { segment: 'ready-for-review', exits: { ready: 'DONE' } }
 const report = agentStep({ onPass: 'DONE' })
 
-const FOLLOWS = 'DONE follows a call to the segment "merge" or "ready-for-review", or an agent step named "report"'
+const FOLLOWS =
+  'DONE follows a call to the segment "merge" or "ready-for-review", or an agent or command step named "report"'
 
 const parse = (extra: Record<string, unknown>) => PipelineSchema.safeParse(extra)
 const graphOf = (steps: Steps, start = Object.keys(steps)[0]) =>
@@ -42,6 +43,7 @@ describe('the ending of a graph', () => {
     ['merge', merge],
     ['ready-for-review', ready],
     ['report', report],
+    ['report', { command: 'pnpm report', onPass: 'DONE' }],
   ] as const)('accepts a graph that ends on %s', (name, step) => {
     const parsed = graphOf({ implement: agentStep({ onPass: name }), [name]: step })
     expect(messages(parsed)).toEqual([])
@@ -103,7 +105,6 @@ describe('the ending of a graph', () => {
   })
 
   it.each([
-    { title: 'a command named report', steps: { report: { command: 'pnpm report', onPass: 'DONE' } } },
     {
       title: 'a step named pull-request, which is no ending name',
       steps: { 'pull-request': agentStep({ onPass: 'DONE' }) },

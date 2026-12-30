@@ -108,7 +108,7 @@ bernard run my-feature --pipeline bugfix
 ```
 
 - Without the flag, `defaultPipeline` of the config runs. With neither, `bernard run` asks for the pipeline at a terminal, then for the feature when that pipeline needs one, and elsewhere lists the declared pipelines.
-- A project without `.factory/pipelines.ts` runs the core's, named `default`. Every project also has the core's [`optimise`](../recipes/operate.md#suggest-improvements-to-your-overlay-from-past-runs) and [`maintenance`](../recipes/maintenance.md), with nothing to declare, which [name their feature](../recipes/graphs.md#run-a-pipeline-with-no-feature-to-name).
+- A project without `.factory/pipelines.ts` runs the core's, named `default`. Every project also has the core's [`optimise`](../recipes/operate.md#suggest-improvements-to-your-overlay-from-past-runs), [`maintenance`](../recipes/maintenance.md) and [`dry-run`](../recipes/dry-run.md), with nothing to declare, which [name their feature](../recipes/graphs.md#run-a-pipeline-with-no-feature-to-name).
 - A feature resumes on the pipeline its record names. The record and the viewer show the name.
 - The record holds each agent step's prompt by its params, never its text, and its subagents by their names. A resume checks that each recorded agent step is still an agent step in the config, with the same params and the same subagents, and refuses the record otherwise, or one written before steps carried their prompt: run that feature afresh. A prompt's text is not recorded, so a resume does not detect an edit to a prompt's source, nor one prompt swapped for another with equal params.
 
@@ -258,7 +258,7 @@ delivery: {
 |---|---|---|
 | `ready-for-review` | The team, on the forge | Opens the pull request, or updates it, waits until it is green and has no conflict, and takes it out of draft. The core's default. |
 | `merge` | The factory | Lands the branch on its target, with no pull request. |
-| `report` | Nobody | An agent step named `report`, such as `agent(report(), { onPass: 'DONE' })`, which lands no code. |
+| `report` | Nobody | An agent or command step named `report`, such as `agent(report(), { onPass: 'DONE' })`, which lands no code. |
 
 To merge after a human, write `ready-for-review`, a gate, then `merge` ([recipe](../recipes/graphs.md#end-a-graph)).
 
@@ -268,7 +268,7 @@ To merge after a human, write `ready-for-review`, a gate, then `merge` ([recipe]
 - **`merge`** lands on the feature's branch, or on the base branch with `per-ticket`. The checks it waits for are those a push triggers in your CI.
 - **`ready-for-review`:** the ticket is not known to be merged, so its dependents stack on its branch. How its merge is learned is left for later.
 - **`report`:** what the steps before it pushed stays unmerged on the remote. Give it your own prompt to reach outside the repo, such as a message on Slack.
-- The elements that lead to `DONE` are each a call to a core segment, or an agent step named `report`, and all name the same ending. The config load refuses anything else, a gate included.
+- The elements that lead to `DONE` are each a call to a core segment, or an agent or command step named `report`, and all name the same ending. The config load refuses anything else, a gate included.
 - The feature's pull request is opened by the [downstream](#the-downstream), not by its tickets, or by an upstream that [ends the feature](#end-the-feature-without-tickets) on `ready-for-review`.
 
 </details>

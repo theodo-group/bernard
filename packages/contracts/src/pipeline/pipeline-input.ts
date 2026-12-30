@@ -28,7 +28,7 @@ interface PipelineInput {
    * Besides the steps of a delivery graph, a step may be `interactive`. The graph ends at `DELIVER`, which hands the
    * feature to tracking, then to the delivery of its tickets, or at `DONE`, which ends the feature: no ticket, no
    * tracking, no `downstream`. Only the `tickets` step goes to `DELIVER`. `DONE` follows one of the three core endings,
-   * as in a ticket graph: a call to the segment `merge` or `ready-for-review`, or an agent step named `report`,
+   * as in a ticket graph: a call to the segment `merge` or `ready-for-review`, or an agent or command step named `report`,
    * by its `onPass`, its `onExhausted` or a call's exit. `BLOCK` parks the feature as `onExhausted` does in a delivery
    * graph.
    *
@@ -46,7 +46,7 @@ interface PipelineInput {
    * The graph of steps after the delivery: written like a delivery graph, with a `start` and routed steps. It runs once
    * on the feature's branch, when every ticket is `DONE`, and always targets the pipeline's `baseBranch`. Like a ticket
    * graph, it ends on one of the three core endings, a call to the segment `merge` or `ready-for-review` or an agent
-   * step named `report`, and `DONE` follows it directly. Default: `ready-for-review`, which opens the feature's
+   * or command step named `report`, and `DONE` follows it directly. Default: `ready-for-review`, which opens the feature's
    * pull request and makes it ready for the team. Step ids are one namespace across upstream and downstream.
    */
   downstream?: DownstreamInput | undefined
@@ -133,7 +133,7 @@ interface DeliveryInput {
   /**
    * The graphs, by name in kebab-case. Setting it replaces the core's graph, named `ticket`. With several graphs,
    * every ticket names the one it goes through in its `graph` (IDR pipeline-graph). `DONE` follows a call to the segment `merge`
-   * or `ready-for-review`, or an agent step named `report`, all of one ending: a gate before `DONE`, or any
+   * or `ready-for-review`, or an agent or command step named `report`, all of one ending: a gate before `DONE`, or any
    * other step, is refused. A graph that ends on `merge` lands its tickets; to merge after a human, write
    * `ready-for-review`, a gate, then `merge` (IDR steps-and-endings).
    */

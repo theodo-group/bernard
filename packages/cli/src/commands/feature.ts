@@ -6,7 +6,7 @@ import { type CommandLineEvent, eventArgs, parseEvent } from '#cli/answers/comma
 import { answerDriven } from '#cli/answers/inbox.ts'
 import { authorOf, STARTED_BY } from '#cli/author.ts'
 import { loadConfig } from '#cli/config.ts'
-import { freeGeneratedFeature } from '#cli/feature-name.ts'
+import { freeGeneratedFeature, reserveName } from '#cli/feature-name.ts'
 import { chosenPipeline, openProject } from '#cli/project.ts'
 import { RecordError } from '#cli/records/records.ts'
 import { type RunOptions, run } from '#cli/run/run.ts'
@@ -52,15 +52,18 @@ async function chooseFeature(
     if (values.fresh) {
       usage('nothing to restart: --fresh needs the feature to restart')
     }
+    const { config, pipeline } = pipelineChoice
+    const root = resolve(cwd)
     return {
       chosen: undefined,
-      feature: await freeGeneratedFeature(pipelineChoice.config, {
-        pipeline: pipelineChoice.pipeline.name,
-        root: resolve(cwd),
+      feature: await freeGeneratedFeature(config, {
+        pipeline: pipeline.name,
+        root,
         env: process.env,
         createRecordReads: wiring.createRecordReads,
         createRunHost: wiring.createRunHost,
         now: () => new Date(),
+        reserve: (name) => reserveName({ root, scratch: config.paths.scratch }, name),
       }),
       generated: true,
     }
