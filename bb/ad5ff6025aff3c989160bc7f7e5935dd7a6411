@@ -1,0 +1,23 @@
+biome.json
+  s_360b38a843416c::t_f505f82ad9ebed 826
+packages/cli/src/runners/handoffs/tickets-handoff.test.ts
+  s_360b38a843416c::t_5173139e9871e8 7
+packages/cli/src/runners/handoffs/tickets-handoff.ts
+  s_360b38a843416c::t_7dcbe211f52e9d 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bbad5ff6025aff3c989160bc7f7e5935dd7a6411",
+  "prompts": {},
+  "sessions": {
+    "s_360b38a843416c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-af4789e2d589dc042",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
