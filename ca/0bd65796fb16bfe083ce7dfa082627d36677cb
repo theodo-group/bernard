@@ -1,0 +1,51 @@
+demo/scripts/runs/left.ts
+  s_68501ece01b233::t_9bc59f9974afc3 25
+demo/scripts/runs/stop.ts
+  s_68501ece01b233::t_6094caac06fa3f 31,76
+packages/cli/test/helpers/fakes/claude.ts
+  s_68501ece01b233::t_d41b916a5d900f 52
+packages/cli/test/helpers/fakes/coder-checkout.ts
+  s_68501ece01b233::t_b43ebf9e21d2c1 90
+packages/cli/test/helpers/machine/processes.ts
+  s_68501ece01b233::t_0c3257f754217e 1,22-28
+packages/cli/test/helpers/projects/local-project.ts
+  s_68501ece01b233::t_d652507b90e952 142,160,183
+packages/cli/test/helpers/runs/terminal.ts
+  s_68501ece01b233::t_5d561ffaea7564 38
+packages/cli/test/resume/interrupting-a-run.int.test.ts
+  s_68501ece01b233::t_8f55bb465f7798 5,27,41,44,61,64,81,84,101,110,112,130-133,135,139
+packages/cli/test/resume/lock-holder-stopped.int.test.ts
+  s_68501ece01b233::t_aa4870b8c6df22 10,12-13
+packages/cli/test/run/on-coder/fresh-run.int.test.ts
+  s_68501ece01b233::t_652bad03cd9617 32
+packages/cli/test/run/on-coder/on-coder.int.test.ts
+  s_68501ece01b233::t_55e25eda8b0386 26
+packages/cli/test/run/writes-how-it-ended.int.test.ts
+  s_68501ece01b233::t_a4cf7f64c118db 6,20,34,37
+packages/cli/test/helpers/runs/waiting-on-files.int.test.ts
+  s_1a0fb802a9d92c::t_a86d043d892a23 46-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ca0bd65796fb16bfe083ce7dfa082627d36677cb",
+  "prompts": {},
+  "sessions": {
+    "s_1a0fb802a9d92c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a6c6d1b2d0f602e26",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    },
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
