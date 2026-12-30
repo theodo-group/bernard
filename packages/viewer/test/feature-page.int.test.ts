@@ -667,7 +667,7 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     const page = await liveWait({ inbox: true })
     await page
       .getByText(
-        'Un process pilote la feature : la réponse à la gate lui est transmise, les autres actions reviennent quand il s’arrête.',
+        'Un process pilote la feature : les réponses aux gates et les relances lui sont transmises, les autres actions reviennent quand il s’arrête.',
       )
       .first()
       .waitFor({ timeout: TIMEOUT_MS })
@@ -689,16 +689,27 @@ describe.skipIf(skipsBrowserTests)("the feature's page", () => {
     expect(await Promise.all(GateButtons.map((name) => isEnabled(page, name)))).toEqual([false, false, false])
   }, 60_000)
 
-  it('keeps Relancer disabled on a live run though its process takes a gate’s answer through its inbox', async () => {
-    const page = await liveWait({ inbox: true, waiting: RetryWait })
+  it('sends a retry to the inbox from a live run and opens no launch', async () => {
+    const resumes: Resume[] = []
+    const page = await liveWait({
+      inbox: true,
+      waiting: RetryWait,
+      resume: ({ feature, ticket, event }) => {
+        resumes.push({ ticket, event })
+        return Promise.resolve({ answered: feature })
+      },
+    })
     await page
       .getByText(
-        'Un process pilote la feature : la réponse à la gate lui est transmise, les autres actions reviennent quand il s’arrête.',
+        'Un process pilote la feature : les réponses aux gates et les relances lui sont transmises, les autres actions reviennent quand il s’arrête.',
       )
       .first()
       .waitFor({ timeout: TIMEOUT_MS })
-    await page.waitForLoadState('networkidle')
-    expect(await isEnabled(page, 'Relancer')).toBe(false)
+    await expect.poll(() => isEnabled(page, 'Relancer'), { timeout: TIMEOUT_MS }).toBe(true)
+    await page.getByRole('button', { name: 'Relancer', exact: true }).click()
+    await page.getByText('Réponse transmise au process qui pilote payroll-export').waitFor({ timeout: TIMEOUT_MS })
+    expect(resumes).toEqual([{ ticket: undefined, event: { type: 'retry' } }])
+    expect(new URL(page.url()).pathname).toBe('/features/payroll-export')
   }, 60_000)
 
   it('sends an approval to the inbox from a live run and opens no launch', async () => {

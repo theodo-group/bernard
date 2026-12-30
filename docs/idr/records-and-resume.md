@@ -80,9 +80,9 @@ What a record's lines are, who writes and reads them, how secrets stay out, how 
 
 ## The inbox
 
-- An answer is a file of `<paths.scratch>/inbox/<feature>/`, `{ feature, ticket?, step, event }`, written aside then renamed. Only `gate.approved`, `gate.changesRequested` and `pr.merged` go there.
+- An answer is a file of `<paths.scratch>/inbox/<feature>/`, `{ feature, ticket?, step, event }`, written aside then renamed. Only `gate.approved`, `gate.changesRequested`, `pr.merged` and `retry` go there.
 - The sender checks the answer against the records, as a resume would. The process that drives checks it again, against its machines, and is the one that records it.
-- It takes one answer a second, once its replay and its writes have settled. One whose gate no longer waits is deleted, with its reason.
+- It takes one answer a second, once its replay and its writes have settled. One whose step no longer waits on it is deleted, with its reason.
 - A run that ends, or that a signal stops, closes its inbox and drops what is left, saying each. `bernard block` does so too, as it takes no answer.
 - A run killed with `SIGKILL` or that crashed leaves its answers to the next one.
 - A sender that finds it closed goes on as a plain resume, which the lock refuses if it is still held.

@@ -44,7 +44,7 @@ describe("a feature's inbox", () => {
     const inbox = freshInbox()
     mkdirSync(inbox, { recursive: true })
     const path = join(inbox, '1765000000100-cccc.json')
-    writeFileSync(path, JSON.stringify({ ...approval, event: { type: 'retry' } }))
+    writeFileSync(path, JSON.stringify({ ...approval, event: { type: 'fresh' } }))
     const [file] = readAnswers(inbox)
     expect(file).toEqual({ id: '1765000000100-cccc', path, error: expect.stringContaining(`${path} does not parse`) })
   })

@@ -117,7 +117,7 @@ What a run writes for whoever follows it, where it goes, and how the viewer read
 
 - An action starts `bernard run` or `resume` in the feature's run session, after the same preflight, with no prompt (ADR-0050).
 - `run` refuses a feature that has a record, unless `fresh`. `resume` refuses an event the records do not wait on.
-- A gate's answer for a feature driven from this checkout goes to its [inbox](records-and-resume.md#the-inbox), and starts nothing.
+- A gate's answer or a retry for a feature driven from this checkout goes to its [inbox](records-and-resume.md#the-inbox), and starts nothing.
 - The waits shown are the snapshots' `waiting`, which the run writes by the rules of `bernard status` (ADR-0050).
 - A launch ends once a run of its feature, shown on its page, lists the pid of its process (ADR-0061). It fails when that process ends first. Its log is the feature's `progress.log`.
 - At a terminal, `bernard view` logs in to the harness as it starts, unless it is `pi`. The page never asks for a credential.

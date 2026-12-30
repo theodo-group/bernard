@@ -1,4 +1,5 @@
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import type { InboxEvent } from '@bernard/contracts/record/inbox'
 import type { StateName } from '@bernard/contracts/step/step'
 import { literalGlob } from '@bernard/orchestrator/session/write-scope'
 import { shownPath, shownProse } from '@bernard/orchestrator/shown-text'
@@ -138,9 +139,13 @@ export function rerunQuestion(view: FeatureView, ticket: TicketId | undefined): 
   return `${name}: ${describeActor(actor)}.\nRejoin or run ${actor.step} #${actor.attempt} again? [Y/n] `
 }
 
-export function gateStep(view: FeatureView, ticket: TicketId | undefined): StateName | undefined {
+export function stepWaitingOn(
+  view: FeatureView,
+  { ticket, event }: { ticket?: TicketId | undefined; event: InboxEvent },
+): StateName | undefined {
   const actor = actorsOf(view).find((named) => named.ticket === ticket)?.actor
-  return actor?.state === 'waiting' && actor.on === 'human' ? actor.step : undefined
+  const on = event.type === 'retry' ? 'retry' : 'human'
+  return actor?.state === 'waiting' && actor.on === on ? actor.step : undefined
 }
 
 export function crashed(actor: ActorView): actor is Extract<ActorView, { state: 'left' }> {

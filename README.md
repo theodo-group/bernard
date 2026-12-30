@@ -90,7 +90,7 @@ Commit `.factory/` and the harness's folder, `.claude/` here. [Getting started](
 
 - **`bernard run --pipeline maintenance`** names the feature itself, `maintenance-<date>`, as on `optimise` and any pipeline whose `feature` is `generated`.
 - **`bernard run --fresh`** starts again from the base branch, records included. With `-t <ticket>`, it starts that ticket afresh and keeps the rest of the feature.
-- **`bernard resume`** answers with `--approve`, `--request-changes`, `--merged`, `--retry` (`--from <step>` for a ticket), `--allow` or `--answer`. While a process drives the feature, a gate's answer goes to its inbox, which that process takes within a tick.
+- **`bernard resume`** answers with `--approve`, `--request-changes`, `--merged`, `--retry` (`--from <step>` for a ticket), `--allow` or `--answer`. While a process drives the feature, a gate's answer or a retry goes to its inbox, which that process takes within a tick.
 
 `bernard --help` lists every command, and `bernard <command> --help` the guide of one, with its flags. A mistyped command prints a few lines, its error and its synopsis, rather than the whole usage. At a terminal, a bare `bernard` picks the command, and each command asks for what it leaves out.
 

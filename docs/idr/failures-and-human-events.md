@@ -43,7 +43,7 @@ What a step can end on, how a crash counts, and what each event of a human does 
 
 - Nothing else is asked of a human, and no event comes from a forge or a tracker (ADR-0007).
 - The CLI checks an event against the records before it sends it, but `step.completed`. A refusal names what the target waits on, and the command that answers it.
-- While a process drives the feature, only the answers of a gate go through, by the [inbox](records-and-resume.md#the-inbox).
+- While a process drives the feature, only the answers of a gate and a `retry` go through, by the [inbox](records-and-resume.md#the-inbox).
 
 ## Block
 
