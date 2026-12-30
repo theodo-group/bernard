@@ -56,6 +56,14 @@ describe('the branch names', () => {
     expect(naming.branchSlug(feature, naming.featureBranch(feature, 'my-slug'))).toBe('my-slug')
   })
 
+  it('tell the named branch of a feature from the unnamed one of a feature numbered after it', () => {
+    const nightly = FeatureName.parse('nightly')
+    const numbered = DEFAULT_BRANCH_NAMING.featureBranch(FeatureName.parse('nightly-2'))
+    expect(DEFAULT_BRANCH_NAMING.isNamedFeatureBranch(nightly, numbered)).toBe(false)
+    expect(DEFAULT_BRANCH_NAMING.isNamedFeatureBranch(nightly, 'feat/nightly-2-factor')).toBe(true)
+    expect(DEFAULT_BRANCH_NAMING.isNamedFeatureBranch(nightly, 'feat/nightly')).toBe(false)
+  })
+
   it.each([
     { what: 'the unnamed branch', branch: 'feat/372' },
     { what: 'a branch with an empty slug', branch: 'feat/372_' },

@@ -97,9 +97,9 @@ export function createBranches(root: string, naming: BranchNaming): Branches {
     ).stdout
       .split('\n')
       .filter(Boolean)
-    return [...new Set(refs.map((ref) => ref.replace(/^refs\/(heads|remotes\/origin)\//, '')))].map((name) =>
-      BranchName.parse(name),
-    )
+    return [...new Set(refs.map((ref) => ref.replace(/^refs\/(heads|remotes\/origin)\//, '')))]
+      .filter((name) => naming.isNamedFeatureBranch(feature, name))
+      .map((name) => BranchName.parse(name))
   }
 
   const featureBranchesOf = async (checkout: Checkout): Promise<{ branch: BranchName; from: string | undefined }> => {

@@ -3,21 +3,22 @@ import { type CliProject, cliProject, generatedFeatureOverlay } from '#cli-test/
 import { recordFile } from '#cli-test/helpers/records/records-on-remote.ts'
 import { killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
 
-const overlay = (command?: string) => {
+const overlay = (command: string) => {
   const generated = generatedFeatureOverlay()
-  return command === undefined
-    ? generated
-    : { ...generated, config: generated.config.replace('adapters:', `dryRun: { command: '${command}' },\n  adapters:`) }
+  return {
+    ...generated,
+    config: generated.config.replace('adapters:', `dryRun: { command: '${command}' },\n  adapters:`),
+  }
 }
 
 const it = base.extend<{ timed: CliProject }>({
   timed: async ({ onTestFinished }, use) => {
-    await use(cliProject(overlay(), onTestFinished))
+    await use(cliProject(overlay('sleep 1'), onTestFinished))
   },
 })
 
 const dryRun = (project: CliProject, args: string[]) =>
-  project.bernard(['run', ...args, '--pipeline', 'dry-run', '--yes'], { DRY_RUN_SECONDS: '1' })
+  project.bernard(['run', ...args, '--pipeline', 'dry-run', '--yes'])
 
 const featureLog = (project: CliProject, feature: string) =>
   recordFile(project.cwd, `docs/features/${feature}/.pipeline/feature/log.jsonl`)
@@ -25,7 +26,7 @@ const featureLog = (project: CliProject, feature: string) =>
 const nameIn = (output: string) => /✓ feature (dry-run-\S+)\n/.exec(output)?.[1] ?? ''
 
 describe.concurrent('bernard run --pipeline dry-run', { timeout: 300_000 }, () => {
-  it('ends the feature it names after its timer, with no session', async ({ timed }) => {
+  it('ends the feature it names after its command, with no session', async ({ timed }) => {
     const { status, output } = await dryRun(timed, ['--foreground'])
 
     expect(status, output).toBe(0)

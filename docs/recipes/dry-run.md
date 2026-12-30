@@ -8,12 +8,7 @@ bernard run --pipeline dry-run
 
 **Check it worked:** `bernard status` shows the feature `dry-run-<date>`, on the UTC date, done after a minute.
 
-Both of its inputs are optional:
-
-| Input | Default | How to set it |
-|---|---|---|
-| The feature's name | `dry-run-<date>`, then `-2`, `-3`… | `bernard run my-check --pipeline dry-run` |
-| The seconds the timer lasts | `60` | `DRY_RUN_SECONDS=300 bernard run --pipeline dry-run`, with `--forward DRY_RUN_SECONDS` on Coder |
+Its only input, the feature's name, is optional: `bernard run my-check --pipeline dry-run`. Left out, it is `dry-run-<date>`, then `-2`, `-3`….
 
 Before the run, `bernard run` checks the credential of your sessions, as for any pipeline.
 
@@ -25,11 +20,12 @@ Before the run, `bernard run` checks the credential of your sessions, as for any
 To see how your machine or your Coder takes several runs at once:
 
 ```sh
-for i in {1..8}; do DRY_RUN_SECONDS=300 bernard run --pipeline dry-run --yes --forward DRY_RUN_SECONDS & done; wait
+for i in {1..8}; do bernard run --pipeline dry-run --yes & done; wait
 ```
 
 - Each launch takes a name of its own, even when they start at once.
 - `bernard status` or `bernard view` shows them side by side.
+- For the runs to overlap, the timer must last longer than their launches take, above all on Coder: [set it](#check-more-than-the-runner) to `sleep 600`.
 - Each run holds one workspace, its feature's: a dry run has no ticket.
 
 ## Check more than the runner

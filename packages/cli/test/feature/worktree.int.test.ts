@@ -183,6 +183,17 @@ describe.concurrent('the feature’s worktree and branch', () => {
     expect(git(root, 'branch', '--list', 'feat/*')).toBe('')
   })
 
+  it('starts a feature on its own branch beside those of the features numbered after it', async () => {
+    const root = project()
+    git(root, 'branch', 'feat/invoices-2')
+    git(root, 'branch', 'feat/invoices-3')
+    const { ready } = localRunner(root)
+
+    await began(await ready, { feature: id.FEATURE })
+
+    expect(git(worktree(root), 'branch', '--show-current')).toBe('feat/invoices')
+  })
+
   it('refuses to pick between several named branches of a feature', async () => {
     const root = project()
     git(root, 'branch', 'feat/invoices-one')

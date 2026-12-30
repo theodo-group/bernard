@@ -64,7 +64,9 @@ export function adoptFeatureBranch(naming: BranchNaming, feature: FeatureName): 
   const unnamed = quote(naming.featureBranch(feature))
   return [
     `[ "$(git branch --show-current)" = ${unnamed} ] || exit 0`,
-    `named=$(git ls-remote --heads origin ${quote(naming.featureBranchGlob(feature))} | sed 's#.*refs/heads/##')`,
+    `prefix=${quote(naming.featureBranchPrefix(feature))}`,
+    // Warning: a branch that adds only a number is the unnamed one of another feature (isNamedFeatureBranch).
+    `named=$(git ls-remote --heads origin ${quote(naming.featureBranchGlob(feature))} | sed 's#.*refs/heads/##' | while read -r branch; do case "\${branch#"$prefix"}" in *[!0-9]*) echo "$branch" ;; esac; done)`,
     '[ -n "$named" ] || exit 0',
     '[ "$(printf \'%s\\n\' "$named" | wc -l)" -eq 1 ] || { echo "several branches for the feature: $named" >&2; exit 1; }',
     'git fetch -q origin "+refs/heads/$named:refs/remotes/origin/$named"',
