@@ -1,0 +1,9 @@
+{
+  "summary": "Tree was clean with 25 commits beyond origin/main, no conflict failure, so no commit, merge or check was needed. Wrote the feature pull request description.",
+  "description": {
+    "kind": "feature",
+    "featureTitle": "feat(#140): internationalise the viewer in English and French",
+    "featureSection": "The viewer now speaks the reader's language, English or French: it detects the browser language on a first visit, lets the reader switch it in the header (remembered per browser), and formats dates, numbers and plurals, `<html lang>` and HeroUI texts to match. Texts live in i18next catalogues (ADR-0083), CI fails on a missing key, an unused key or a text written straight into a component, and `bernard status` shows unambiguous local dates. Tickets delivered:\n\n- `01-viewer-i18n-foundation` Viewer i18n foundation\n- `02-cli-dates` CLI dates\n- `03-viewer-i18n-feature-pages` Feature pages\n- `04-viewer-i18n-attempts` Attempts\n- `05-viewer-i18n-decisions` Decisions\n- `06-viewer-i18n-project-page` Project page\n- `07-viewer-i18n-launches-and-errors` Launches and errors\n- `08-viewer-texts-check` CI check for viewer texts\n- `09-viewer-languages-docs-and-demo` Docs and demo in both languages\n\n**Tested:** the checks (lint, typecheck, unit tests, `pnpm check` including the new viewer-texts check) passed in the validate step; browser tests run in a fixed language and one covers detection, switch and remembered choice.\n\n**Not run:** no commit-step checks, since there was no merge conflict to resolve; CI runs them again.",
+    "featureCloses": "Closes #140"
+  }
+}

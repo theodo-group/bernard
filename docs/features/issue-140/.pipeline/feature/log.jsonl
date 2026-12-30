@@ -26,3 +26,4 @@
 {"at":"2026-12-30T09:48:47.376Z","kind":"landed","ticket":"08"}
 {"at":"2026-12-30T09:48:50.740Z","kind":"result","step":"sync--pull","attempt":1,"outcome":{"result":"passed","decisions":[]},"usage":{"durationMs":3017,"cpuMs":1218,"peakMemoryBytes":21637120,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
 {"at":"2026-12-30T09:57:52.384Z","kind":"result","step":"int-tests","attempt":1,"outcome":{"result":"passed","decisions":[]},"usage":{"durationMs":539977,"cpuMs":1059771,"peakMemoryBytes":1945549824,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
+{"at":"2026-12-30T09:58:11.763Z","kind":"result","step":"ready-for-review--describe","attempt":1,"outcome":{"result":"passed","decisions":[]},"usage":{"inputTokens":83303,"outputTokens":942,"costUsd":0.1281356,"durationMs":12243,"cpuMs":2608,"peakMemoryBytes":261893120,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}},"model":"claude-sonnet-5-5"}
