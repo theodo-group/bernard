@@ -25,3 +25,4 @@
 {"at":"2026-12-29T17:24:39.750Z","kind":"crash","step":"int-tests","attempt":2,"error":"the command crashed (exit 124): timed out after 1800 s","usage":{"durationMs":1803130,"cpuMs":33,"peakMemoryBytes":1295419392,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
 {"at":"2026-12-29T17:54:47.740Z","kind":"crash","step":"int-tests","attempt":3,"error":"the command crashed (exit 124): timed out after 1800 s","usage":{"durationMs":1803378,"cpuMs":119,"peakMemoryBytes":1389142016,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
 {"at":"2026-12-29T18:24:52.094Z","kind":"crash","step":"int-tests","attempt":4,"error":"the command crashed (exit 124): timed out after 1800 s","usage":{"durationMs":1801831,"cpuMs":28,"peakMemoryBytes":1288561664,"machine":{"runner":"coder","platform":"linux","method":"pss-smaps"}}}
+{"at":"2026-12-30T08:39:39.035Z","kind":"event","event":{"type":"retry","step":"int-tests"}}
