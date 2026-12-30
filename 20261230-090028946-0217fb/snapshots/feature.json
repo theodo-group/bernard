@@ -1,0 +1,612 @@
+{
+  "status": "active",
+  "value": "BLOCK",
+  "context": {
+    "feature": "issue-140",
+    "naming": {},
+    "trackerKey": "#140",
+    "input": "# Internationalise the viewer, in English and French to start with\n\n## Why\n\nThe viewer mixes two languages, and nobody can choose either:\n\n- its home page, a feature's pages, its launches and its dialogs are in French, and `index.html` declares `lang=\"fr\"`;\n- its project page is in English;\n- its dates are always formatted for France (`fr-FR` in `packages/viewer/src/format.ts`).\n\nBernard is now open source, and its CLI and documentation are in English. Someone who does not read French can run the factory, but not follow a run or answer a gate in the viewer. French-speaking teams already use the French text, so replacing it with English would only move the problem.\n\nThe texts are written straight into the components: at least 41 source files of `packages/viewer/src` hold French. Nothing lists them, so nothing can tell that one is missing or untranslated.\n\n## What\n\nThe viewer speaks the reader's language: English and French to start with, and another language can be added without touching the components.\n\n## Decisions\n\n1. **English is the source language.** A text is written in English first, and French is a translation of it. The current French wording is kept as that translation.\n2. **The ADR on how texts are translated is written in this run's upstream**, by the `plan` step. A human accepts it at the `adr--review` gate, before the tickets are split.\n3. **The CLI's dates are part of this feature, in a ticket of their own**, which the `tickets` step cuts. `packages/cli/src/status.ts` and `packages/cli/src/session.ts` format dates in `fr-FR` inside English sentences.\n4. **One run delivers the whole feature.** It is not split on the board.\n\n## Expected output\n\n1. Every text the viewer writes exists in English and in French: pages, dialogs, tooltips, accessible names, notifications, page titles and error pages, on the project page as on the others.\n2. On a first visit, the viewer takes the first of the browser's languages that it supports, whatever the region (`fr-CA` gives French), and English when there is none.\n3. The header lets the reader switch language on every page. The page changes without losing its place, and the choice is remembered in that browser, as the theme is.\n4. Dates, numbers and plurals follow the chosen language, as do `<html lang>` and the texts HeroUI brings.\n5. CI fails on a key missing from a language, on a key nothing uses, and on a text written straight into a component of the viewer.\n6. `bernard status` shows dates in one unambiguous format, the same on every machine, such as `2026-12-23 14:05`. No `fr-FR` is left in `packages/cli/src` or `packages/viewer/src`.\n7. The browser tests run in a fixed language, and one of them covers the detection, the switch and the remembered choice.\n8. `CONTRIBUTING.md` says how to add a text and how to add a language.\n9. The docs and demos that quote the viewer's labels in French quote the English ones.\n10. A demo shows the viewer in both languages, listed under _What it shows_ in `demo/README.md`.\n\n## Macro-strategy\n\n### 1. Upstream: the ADR\n\n**The question: how are the viewer's texts translated?** Who translates a text, where, and how the translation comes back to the repo. It sets the format of the catalogues, which every component then depends on.\n\nCriteria, most important first:\n\n1. **Never out of step**: a text added in a pull request cannot ship untranslated without anyone knowing.\n2. **Autonomous runs**: Bernard can add a text and its translations in one ticket, with no access to an outside service.\n3. **Little to run**: no server, account or secret to maintain for a few hundred texts.\n4. **Open to contributors**: someone who does not code can fix or add a language.\n\nOptions to compare, Weblate included:\n\n| Option | How it works | Known facts and points to check |\n|---|---|---|\n| **Texts in the components** (today) | Each text is written in one language, in the code | The baseline: it does not meet the need |\n| **Catalogues in the repo, no platform** | One file per language, translated in the pull request by its author or an agent, and reviewed there | Nothing to host. A translator needs Git |\n| **Catalogues in the repo, with [Weblate](https://weblate.org) hosted** | The same files, edited in Weblate, which sends translations back through Git, as pull requests if we want | [Gratis Libre plan](https://weblate.org/en/hosting/) for public libre projects, on application. Its [GitHub App](https://docs.weblate.org/en/latest/admin/code-hosting.html) needs access to the repo. Check how its pull requests pass our CI |\n| **Catalogues in the repo, with Weblate self-hosted** | The same, on our own server | Free software (GPL-3.0), no paid licence. A server to run, upgrade and back up |\n| **Another platform: Crowdin or Tolgee** | The same idea, in another tool | Check their terms for open-source projects, and whether Git stays the source of truth |\n\nThe ADR also says whether a platform is needed with two languages, or what would make us adopt one later, such as a third language or a first outside translator.\n\n**If it picks a platform**, this run stops at what lives in the repo: catalogues in a format the platform reads, and its configuration file if it has one. Creating the account, installing the GitHub App and applying for a free plan are for a human, in a follow-up ticket.\n\n**The library** is chosen in the plan. It must fit Vite and React 19, type its keys, handle plurals, and store its catalogues in a format Weblate [reads](https://docs.weblate.org/en/latest/formats.html), whatever the ADR decides, so that the choice stays open: i18next JSON, FormatJS JSON or gettext PO, for instance. Candidates: react-i18next, FormatJS, Lingui, Paraglide. It gets its own ADR only if it passes the gate of the `adr` skill.\n\n### 2. The tickets, as a starting point\n\n```\n1. foundation: library, detection, switch, dates, one page moved\n   ├──→ 2. the other pages, in one or more tickets ──→ 3. CI check, CONTRIBUTING.md\n   │                                               └─→ 4. docs and demo\n5. the CLI's dates (depends on nothing)\n```\n\nThe CI check comes last: it can only pass once no page has a text left in its components.\n\n## Out of scope\n\n- The CLI's messages and the core prompts, which stay in English. Where the viewer shows a message of the CLI, such as the reason a launch was refused, it stays in English too.\n- What Bernard shows but did not write: handoffs, logs, ticket titles, step names. The language of a project's deliverables is already its own setting (`project.language`).\n- The development bar (`packages/viewer/dev/`), which the build leaves out.\n- The documentation site.\n- Any language beyond English and French.\n\n## Pointers\n\n- **Dates and units**: `packages/viewer/src/format.ts`. Decimal comma written by hand: `packages/viewer/src/run/environment-line.ts`.\n- **Plurals written by hand**: `components/handoff-view.tsx`, `components/log-panel.tsx`, `components/pipeline.tsx` and `components/project/features-table.tsx`, among others.\n- **Texts outside components**: `packages/viewer/src/run/`, such as `notify.ts`, `done-toast.ts` and `derive.ts`.\n- **The header, and a remembered choice to copy**: `ThemeSwitch` in `packages/viewer/src/routes/__root.tsx`, `packages/viewer/src/theme.ts`, and the script of `packages/viewer/index.html` that applies it before the page draws.\n- **Tests**: the browser tests and `packages/viewer/screenshots/shoot.ts` already open their pages in `en-US`, so they will see English where they look for French today.\n- **French labels quoted elsewhere**: `packages/viewer/README.md`, `docs/observability.md`, `docs/overlay/tracker.md`, `demo/scripts/started-by.ts`, `demo/scripts/started-by.sh`, `demo/scripts/stop.ts`, `demo/scripts/viewer.sh`.\n\n## Related\n\n- #138 and #69, the desktop viewer: a second interface would have to share the catalogues. Neither blocks the other, but the ADR should take it into account.\n- #68, the tabs a project adds to a step: their text belongs to the project.\n- #74 changes the \"Nouveau run\" form: whichever lands second moves the form's new texts.",
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "library",
+        "question": "Which i18n library?",
+        "choice": "i18next + react-i18next, no ADR of its own",
+        "why": "JSON catalogues Weblate reads, typed keys, no compiler plugin. It fails the ADR gate's hard-to-reverse test because the format is portable.",
+        "options": [
+          "Lingui",
+          "FormatJS",
+          "Paraglide"
+        ],
+        "status": "taken-alone",
+        "detail": "Which i18n library? i18next + react-i18next, no ADR of its own"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "platform",
+        "question": "Does the ADR adopt a translation platform now?",
+        "choice": "No platform. Repo catalogues, checked in CI. Hosted Weblate is adopted at a third language or a first outside translator.",
+        "why": "It meets the three criteria that bind today (never out of step, autonomous runs, little to run). Only the open-to-contributors criterion is partly met.",
+        "options": [
+          "Weblate hosted",
+          "Weblate self-hosted",
+          "Crowdin/Tolgee"
+        ],
+        "status": "taken-alone",
+        "detail": "Does the ADR adopt a translation platform now? No platform. Repo catalogues, checked in CI. Hosted Weblate is adopted at a third language or a first outside translator."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "lang-attr",
+        "question": "How is html lang set before first paint?",
+        "choice": "index.html declares lang=\"en\" and has no inline script. i18n is initialised synchronously before render, and an effect keeps lang equal to the language.",
+        "why": "No visible flash, and it avoids duplicating the detection logic in the HTML.",
+        "options": [
+          "Inline script as for the theme"
+        ],
+        "status": "taken-alone",
+        "detail": "How is html lang set before first paint? index.html declares lang=\"en\" and has no inline script. i18n is initialised synchronously before render, and an effect keeps lang equal to the language."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "cli-dates",
+        "question": "Which zone for the CLI's unambiguous date?",
+        "choice": "Local zone, YYYY-MM-DD HH:mm; the session log line keeps seconds",
+        "why": "The format is the same on every machine, and it matches the reader's shell `date`.",
+        "options": [
+          "UTC"
+        ],
+        "status": "taken-alone",
+        "detail": "Which zone for the CLI's unambiguous date? Local zone, YYYY-MM-DD HH:mm; the session log line keeps seconds"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "format-hook",
+        "question": "How do the format helpers know the language?",
+        "choice": "A useFormat() hook for render-time use. Event-time modules read the i18n instance.",
+        "why": "The code style caps a function at two parameters, and the hook re-renders on a language change.",
+        "options": [
+          "A locale parameter on each helper"
+        ],
+        "status": "taken-alone",
+        "detail": "How do the format helpers know the language? A useFormat() hook for render-time use. Event-time modules read the i18n instance."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "text-check",
+        "question": "How does CI detect a text written straight into a component?",
+        "choice": "A TypeScript-AST script in scripts/checks, with no allow-list at first",
+        "why": "Biome covers only JSX text, not attributes or the run/ modules.",
+        "options": [
+          "Biome noJsxLiterals"
+        ],
+        "status": "taken-alone",
+        "detail": "How does CI detect a text written straight into a component? A TypeScript-AST script in scripts/checks, with no allow-list at first"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split",
+        "question": "How is the feature cut?",
+        "choice": "Nine tickets: foundation with home page; CLI dates; five page-area tickets (feature, attempts, decisions, project, launches/errors); CI check with CONTRIBUTING; docs and demo.",
+        "why": "Follows the plan's refinement: the viewer graph for visible changes, the ticket graph for the CLI, the check and the demo (which need scripts/ and root package.json, outside docs-demo's scope).",
+        "status": "taken-alone",
+        "detail": "How is the feature cut? Nine tickets: foundation with home page; CLI dates; five page-area tickets (feature, attempts, decisions, project, launches/errors); CI check with CONTRIBUTING; docs and demo."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "idr-place",
+        "question": "Which ticket writes the IDR?",
+        "choice": "Foundation writes docs/idr/viewer-texts.md; the check ticket adds the check's rules.",
+        "why": "The plan says the code-landing ticket writes it, but the check lands last.",
+        "status": "taken-alone",
+        "detail": "Which ticket writes the IDR? Foundation writes docs/idr/viewer-texts.md; the check ticket adds the check's rules."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "parallel-catalogues",
+        "question": "Do the page tickets run in parallel despite sharing the catalogues?",
+        "choice": "Yes, each in its own key area, depending only on the foundation.",
+        "why": "Conflicts in the JSON are mechanical to resolve and serialising would stack them needlessly.",
+        "status": "taken-alone",
+        "detail": "Do the page tickets run in parallel despite sharing the catalogues? Yes, each in its own key area, depending only on the foundation."
+      },
+      {
+        "step": "ready-for-review--describe",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "inbox-wording",
+        "question": "How are main's new inbox-note and retry-on-live-run texts, which main wrote in French, carried over?",
+        "choice": "The catalogue key `inbox` says in English \"gate answers and retries go to it\", and in French keeps main's wording. The retry tests are in English. The viewer README keeps the Coder sentence and lists Retry among the actions that stay enabled.",
+        "why": "The branch holds its texts in the catalogues, and main changed the wording, not the mechanism.",
+        "status": "taken-alone",
+        "detail": "How are main's new inbox-note and retry-on-live-run texts, which main wrote in French, carried over? The catalogue key `inbox` says in English \"gate answers and retries go to it\", and in French keeps main's wording. The retry tests are in English. The viewer README keeps the Coder sentence and lists Retry among the actions that stay enabled."
+      },
+      {
+        "step": "ready-for-review--describe",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "arrow-types",
+        "question": "How are the arrow-return-type lint errors from main's new rule fixed in the branch's new code?",
+        "choice": "Function declarations in the viewer i18n modules, the viewer-texts check and the touched tests.",
+        "why": "The rule says to infer the type or write a declaration, and several of these functions are recursive.",
+        "status": "taken-alone",
+        "detail": "How are the arrow-return-type lint errors from main's new rule fixed in the branch's new code? Function declarations in the viewer i18n modules, the viewer-texts check and the touched tests."
+      }
+    ],
+    "history": [
+      {
+        "step": "plan",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "adr--proposed",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "adr-proposed"
+      },
+      {
+        "step": "adr--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "adr--accept",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "invalid-tickets"
+      },
+      {
+        "step": "tickets",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "sync--pull",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "int-tests",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "conflict"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "conflict"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "The viewer speaks English and French: foundation and home page",
+        "dependsOn": [],
+        "graph": "viewer"
+      },
+      {
+        "id": "02",
+        "title": "`bernard status` shows unambiguous dates",
+        "dependsOn": [],
+        "graph": "ticket"
+      },
+      {
+        "id": "03",
+        "title": "The feature page, its graph, filters and actions speak both languages",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "viewer"
+      },
+      {
+        "id": "04",
+        "title": "The attempt page and its drawers speak both languages",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "viewer"
+      },
+      {
+        "id": "05",
+        "title": "The decisions and gates speak both languages",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "viewer"
+      },
+      {
+        "id": "06",
+        "title": "The project page speaks both languages",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "viewer"
+      },
+      {
+        "id": "07",
+        "title": "Launches, the Bernard mascot and the error pages speak both languages",
+        "dependsOn": [
+          "01"
+        ],
+        "graph": "viewer"
+      },
+      {
+        "id": "08",
+        "title": "CI checks the viewer's texts",
+        "dependsOn": [
+          "01",
+          "03",
+          "04",
+          "05",
+          "06",
+          "07"
+        ],
+        "graph": "ticket"
+      },
+      {
+        "id": "09",
+        "title": "Docs quote the English labels, and a demo shows both languages",
+        "dependsOn": [
+          "01",
+          "03",
+          "04",
+          "05",
+          "06",
+          "07"
+        ],
+        "graph": "ticket"
+      }
+    ],
+    "started": [
+      "01",
+      "02",
+      "03",
+      "04",
+      "05",
+      "06",
+      "07",
+      "08",
+      "09"
+    ],
+    "done": [
+      "02",
+      "01",
+      "06",
+      "04",
+      "07",
+      "05",
+      "03",
+      "09",
+      "08"
+    ],
+    "merged": [
+      "02",
+      "01",
+      "06",
+      "04",
+      "07",
+      "05",
+      "03",
+      "09",
+      "08"
+    ],
+    "landed": [
+      "02",
+      "01",
+      "06",
+      "07",
+      "04",
+      "05",
+      "03",
+      "09",
+      "08"
+    ],
+    "failureCounts": {
+      "adr--proposed": 1,
+      "ready-for-review--publish": 2
+    },
+    "exhausted": [
+      "ready-for-review--publish"
+    ],
+    "slug": "viewer-i18n-english-french",
+    "failures": [
+      {
+        "step": {
+          "id": "ready-for-review--publish",
+          "attempt": 3
+        },
+        "class": "conflict",
+        "error": "merging origin/main conflicts in: scripts/checks/run.sh (already aborted)"
+      }
+    ],
+    "resume": "ready-for-review--describe",
+    "steps": {
+      "plan": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "slug": "viewer-i18n-english-french",
+          "decisions": [
+            {
+              "id": "library",
+              "question": "Which i18n library?",
+              "choice": "i18next + react-i18next, no ADR of its own",
+              "why": "JSON catalogues Weblate reads, typed keys, no compiler plugin. It fails the ADR gate's hard-to-reverse test because the format is portable.",
+              "options": [
+                "Lingui",
+                "FormatJS",
+                "Paraglide"
+              ]
+            },
+            {
+              "id": "platform",
+              "question": "Does the ADR adopt a translation platform now?",
+              "choice": "No platform. Repo catalogues, checked in CI. Hosted Weblate is adopted at a third language or a first outside translator.",
+              "why": "It meets the three criteria that bind today (never out of step, autonomous runs, little to run). Only the open-to-contributors criterion is partly met.",
+              "options": [
+                "Weblate hosted",
+                "Weblate self-hosted",
+                "Crowdin/Tolgee"
+              ]
+            },
+            {
+              "id": "lang-attr",
+              "question": "How is html lang set before first paint?",
+              "choice": "index.html declares lang=\"en\" and has no inline script. i18n is initialised synchronously before render, and an effect keeps lang equal to the language.",
+              "why": "No visible flash, and it avoids duplicating the detection logic in the HTML.",
+              "options": [
+                "Inline script as for the theme"
+              ]
+            },
+            {
+              "id": "cli-dates",
+              "question": "Which zone for the CLI's unambiguous date?",
+              "choice": "Local zone, YYYY-MM-DD HH:mm; the session log line keeps seconds",
+              "why": "The format is the same on every machine, and it matches the reader's shell `date`.",
+              "options": [
+                "UTC"
+              ]
+            },
+            {
+              "id": "format-hook",
+              "question": "How do the format helpers know the language?",
+              "choice": "A useFormat() hook for render-time use. Event-time modules read the i18n instance.",
+              "why": "The code style caps a function at two parameters, and the hook re-renders on a language change.",
+              "options": [
+                "A locale parameter on each helper"
+              ]
+            },
+            {
+              "id": "text-check",
+              "question": "How does CI detect a text written straight into a component?",
+              "choice": "A TypeScript-AST script in scripts/checks, with no allow-list at first",
+              "why": "Biome covers only JSX text, not attributes or the run/ modules.",
+              "options": [
+                "Biome noJsxLiterals"
+              ]
+            }
+          ]
+        }
+      },
+      "adr--proposed": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "adr-proposed",
+          "error": "a human accepts the Proposed ADRs: docs/adr/0083-how-the-viewers-texts-are-translated.md",
+          "decisions": []
+        },
+        "error": "a human accepts the Proposed ADRs: docs/adr/0083-how-the-viewers-texts-are-translated.md"
+      },
+      "adr--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "adr--accept": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "tickets": {
+        "crashes": 1,
+        "last": {
+          "result": "passed",
+          "tickets": [
+            {
+              "id": "01",
+              "title": "The viewer speaks English and French: foundation and home page",
+              "dependsOn": [],
+              "graph": "viewer"
+            },
+            {
+              "id": "02",
+              "title": "`bernard status` shows unambiguous dates",
+              "dependsOn": [],
+              "graph": "ticket"
+            },
+            {
+              "id": "03",
+              "title": "The feature page, its graph, filters and actions speak both languages",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "viewer"
+            },
+            {
+              "id": "04",
+              "title": "The attempt page and its drawers speak both languages",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "viewer"
+            },
+            {
+              "id": "05",
+              "title": "The decisions and gates speak both languages",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "viewer"
+            },
+            {
+              "id": "06",
+              "title": "The project page speaks both languages",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "viewer"
+            },
+            {
+              "id": "07",
+              "title": "Launches, the Bernard mascot and the error pages speak both languages",
+              "dependsOn": [
+                "01"
+              ],
+              "graph": "viewer"
+            },
+            {
+              "id": "08",
+              "title": "CI checks the viewer's texts",
+              "dependsOn": [
+                "01",
+                "03",
+                "04",
+                "05",
+                "06",
+                "07"
+              ],
+              "graph": "ticket"
+            },
+            {
+              "id": "09",
+              "title": "Docs quote the English labels, and a demo shows both languages",
+              "dependsOn": [
+                "01",
+                "03",
+                "04",
+                "05",
+                "06",
+                "07"
+              ],
+              "graph": "ticket"
+            }
+          ],
+          "decisions": []
+        }
+      },
+      "sync--pull": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "int-tests": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "inbox-wording",
+              "question": "How are main's new inbox-note and retry-on-live-run texts, which main wrote in French, carried over?",
+              "choice": "The catalogue key `inbox` says in English \"gate answers and retries go to it\", and in French keeps main's wording. The retry tests are in English. The viewer README keeps the Coder sentence and lists Retry among the actions that stay enabled.",
+              "why": "The branch holds its texts in the catalogues, and main changed the wording, not the mechanism."
+            },
+            {
+              "id": "arrow-types",
+              "question": "How are the arrow-return-type lint errors from main's new rule fixed in the branch's new code?",
+              "choice": "Function declarations in the viewer i18n modules, the viewer-texts check and the touched tests.",
+              "why": "The rule says to infer the type or write a declaration, and several of these functions are recursive."
+            }
+          ]
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "conflict",
+          "error": "merging origin/main conflicts in: scripts/checks/run.sh (already aborted)",
+          "decisions": []
+        },
+        "error": "merging origin/main conflicts in: scripts/checks/run.sh (already aborted)"
+      },
+      "ready-for-review--ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  },
+  "waiting": {
+    "step": "ready-for-review--publish",
+    "on": "retry",
+    "error": "merging origin/main conflicts in: scripts/checks/run.sh (already aborted)"
+  }
+}

@@ -1,0 +1,355 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-140",
+    "ticket": "08",
+    "graph": "ticket",
+    "naming": {},
+    "slug": "viewer-i18n-english-french",
+    "featureTrackerKey": "#140",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "library",
+        "question": "Which i18n library?",
+        "choice": "i18next + react-i18next, no ADR of its own",
+        "why": "JSON catalogues Weblate reads, typed keys, no compiler plugin. It fails the ADR gate's hard-to-reverse test because the format is portable.",
+        "options": [
+          "Lingui",
+          "FormatJS",
+          "Paraglide"
+        ],
+        "status": "taken-alone",
+        "detail": "Which i18n library? i18next + react-i18next, no ADR of its own"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "platform",
+        "question": "Does the ADR adopt a translation platform now?",
+        "choice": "No platform. Repo catalogues, checked in CI. Hosted Weblate is adopted at a third language or a first outside translator.",
+        "why": "It meets the three criteria that bind today (never out of step, autonomous runs, little to run). Only the open-to-contributors criterion is partly met.",
+        "options": [
+          "Weblate hosted",
+          "Weblate self-hosted",
+          "Crowdin/Tolgee"
+        ],
+        "status": "taken-alone",
+        "detail": "Does the ADR adopt a translation platform now? No platform. Repo catalogues, checked in CI. Hosted Weblate is adopted at a third language or a first outside translator."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "lang-attr",
+        "question": "How is html lang set before first paint?",
+        "choice": "index.html declares lang=\"en\" and has no inline script. i18n is initialised synchronously before render, and an effect keeps lang equal to the language.",
+        "why": "No visible flash, and it avoids duplicating the detection logic in the HTML.",
+        "options": [
+          "Inline script as for the theme"
+        ],
+        "status": "taken-alone",
+        "detail": "How is html lang set before first paint? index.html declares lang=\"en\" and has no inline script. i18n is initialised synchronously before render, and an effect keeps lang equal to the language."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "cli-dates",
+        "question": "Which zone for the CLI's unambiguous date?",
+        "choice": "Local zone, YYYY-MM-DD HH:mm; the session log line keeps seconds",
+        "why": "The format is the same on every machine, and it matches the reader's shell `date`.",
+        "options": [
+          "UTC"
+        ],
+        "status": "taken-alone",
+        "detail": "Which zone for the CLI's unambiguous date? Local zone, YYYY-MM-DD HH:mm; the session log line keeps seconds"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "format-hook",
+        "question": "How do the format helpers know the language?",
+        "choice": "A useFormat() hook for render-time use. Event-time modules read the i18n instance.",
+        "why": "The code style caps a function at two parameters, and the hook re-renders on a language change.",
+        "options": [
+          "A locale parameter on each helper"
+        ],
+        "status": "taken-alone",
+        "detail": "How do the format helpers know the language? A useFormat() hook for render-time use. Event-time modules read the i18n instance."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "text-check",
+        "question": "How does CI detect a text written straight into a component?",
+        "choice": "A TypeScript-AST script in scripts/checks, with no allow-list at first",
+        "why": "Biome covers only JSX text, not attributes or the run/ modules.",
+        "options": [
+          "Biome noJsxLiterals"
+        ],
+        "status": "taken-alone",
+        "detail": "How does CI detect a text written straight into a component? A TypeScript-AST script in scripts/checks, with no allow-list at first"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split",
+        "question": "How is the feature cut?",
+        "choice": "Nine tickets: foundation with home page; CLI dates; five page-area tickets (feature, attempts, decisions, project, launches/errors); CI check with CONTRIBUTING; docs and demo.",
+        "why": "Follows the plan's refinement: the viewer graph for visible changes, the ticket graph for the CLI, the check and the demo (which need scripts/ and root package.json, outside docs-demo's scope).",
+        "status": "taken-alone",
+        "detail": "How is the feature cut? Nine tickets: foundation with home page; CLI dates; five page-area tickets (feature, attempts, decisions, project, launches/errors); CI check with CONTRIBUTING; docs and demo."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "idr-place",
+        "question": "Which ticket writes the IDR?",
+        "choice": "Foundation writes docs/idr/viewer-texts.md; the check ticket adds the check's rules.",
+        "why": "The plan says the code-landing ticket writes it, but the check lands last.",
+        "status": "taken-alone",
+        "detail": "Which ticket writes the IDR? Foundation writes docs/idr/viewer-texts.md; the check ticket adds the check's rules."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "parallel-catalogues",
+        "question": "Do the page tickets run in parallel despite sharing the catalogues?",
+        "choice": "Yes, each in its own key area, depending only on the foundation.",
+        "why": "Conflicts in the JSON are mechanical to resolve and serialising would stack them needlessly.",
+        "status": "taken-alone",
+        "detail": "Do the page tickets run in parallel despite sharing the catalogues? Yes, each in its own key area, depending only on the foundation."
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "check-test-layer",
+        "question": "The ticket asks for a unit test of scripts/checks/viewer-texts.ts. Where does it live, and at which layer?",
+        "choice": "packages/cli/test/repo/checks/viewer-texts.int.test.ts, an integration test. Each case writes a small viewer (catalogues and sources) into a temp folder and runs the script with node, as folder-size.int.test.ts and adr-check.int.test.ts do.",
+        "why": "vitest's unit project reads only packages/, and Biome's noRestrictedImports refuses a '../' import from a package test into scripts/. Every existing scripts/checks test spawns its script. The 49 cases run in about 6 s.",
+        "options": [
+          "A unit test that imports the script's functions",
+          "Keep the pure functions in a package so a unit test can import them"
+        ],
+        "status": "taken-alone",
+        "detail": "The ticket asks for a unit test of scripts/checks/viewer-texts.ts. Where does it live, and at which layer? packages/cli/test/repo/checks/viewer-texts.int.test.ts, an integration test. Each case writes a small viewer (catalogues and sources) into a temp folder and runs the script with node, as folder-size.int.test.ts and adr-check.int.test.ts do.",
+        "ticket": "08"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "ts-parser",
+        "question": "Which TypeScript AST does the check use, given that the repo is on TypeScript 7 (tsgo)?",
+        "choice": "typescript/unstable/sync, the API of TypeScript 7, with a virtual file system made by createVirtualFileSystem: a generated tsconfig (noLib, noResolve, jsx preserve) that lists the sources. One tsgo process per run, about 300 ms on the whole viewer.",
+        "why": "The plan asks for the TypeScript compiler API, and this adds no dependency. Its 'unstable' entry points can change on a TypeScript upgrade.",
+        "options": [
+          "oxc-parser, added as a devDependency",
+          "@babel/parser"
+        ],
+        "status": "taken-alone",
+        "detail": "Which TypeScript AST does the check use, given that the repo is on TypeScript 7 (tsgo)? typescript/unstable/sync, the API of TypeScript 7, with a virtual file system made by createVirtualFileSystem: a generated tsconfig (noLib, noResolve, jsx preserve) that lists the sources. One tsgo process per run, about 300 ms on the whole viewer.",
+        "ticket": "08"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "text-rule-scope",
+        "question": "Does 'in src/run, src/components and format.ts' limit all three rules of §5, or only the string with a space between letters?",
+        "choice": "The JSX text and attribute rules look at every .ts/.tsx of src/ (routes included). The spaced-string rule looks only at src/run/, src/components/ and src/format.ts.",
+        "why": "Routes are where the pages render their JSX text, so leaving them out would miss the main case. A spaced string in a route is often an id or a class list, which is why the plan limits that rule.",
+        "options": [
+          "Apply all three rules only to src/run, src/components and format.ts"
+        ],
+        "status": "taken-alone",
+        "detail": "Does 'in src/run, src/components and format.ts' limit all three rules of §5, or only the string with a space between letters? The JSX text and attribute rules look at every .ts/.tsx of src/ (routes included). The spaced-string rule looks only at src/run/, src/components/ and src/format.ts.",
+        "ticket": "08"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "false-positive-rules",
+        "question": "Which literals are not texts, given the rule of no allow-list (a false positive is fixed in the check)?",
+        "choice": "These are not looked at or not counted: a file name (progress.log); a class list, where each word is a utility-class token or one of a short list of single-word Tailwind utilities; an id (a property name, a literal type, a case, an index, a side of ===/!==/==/!=); the message of new Error(…). In an attribute, the literals counted are both branches of ?:, both sides of ||, ?? and +, and the right side of &&.",
+        "why": "The first run on the repo flagged comparisons ('retry' === …), class constants, SVG path templates and developer error messages. None of them is a text a reader sees translated.",
+        "options": [
+          "Flag every string literal in an attribute expression",
+          "Move file names and identifiers into the catalogues"
+        ],
+        "status": "taken-alone",
+        "detail": "Which literals are not texts, given the rule of no allow-list (a false positive is fixed in the check)? These are not looked at or not counted: a file name (progress.log); a class list, where each word is a utility-class token or one of a short list of single-word Tailwind utilities; an id (a property name, a literal type, a case, an index, a side of ===/!==/==/!=); the message of new Error(…). In an attribute, the literals counted are both branches of ?:, both sides of ||, ?? and +, and the right side of &&.",
+        "ticket": "08"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "lane-fallbacks",
+        "question": "Are the 'feature' and 'ticket' lane fallbacks and the 'v' before the version texts to translate?",
+        "choice": "Yes: new keys common.lane.feature, common.lane.ticket and root.version ('v{{version}}'), with the same wording in French.",
+        "why": "The project page (ticket 06) already translates its 'feature' lane badge as project.flow.feature, so this is consistent with it, and the English output does not change.",
+        "options": [
+          "Teach the check that these words are ids"
+        ],
+        "status": "taken-alone",
+        "detail": "Are the 'feature' and 'ticket' lane fallbacks and the 'v' before the version texts to translate? Yes: new keys common.lane.feature, common.lane.ticket and root.version ('v{{version}}'), with the same wording in French.",
+        "ticket": "08"
+      },
+      {
+        "step": "merge--prepare",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split-check",
+        "question": "scripts/checks/viewer-texts.ts hit 341 lines, over the 300-line file-size check. How is it split?",
+        "choice": "The entry script keeps the catalogue and unused-key checks. The written-text detection (TypeScript AST) moved to scripts/checks/viewer-texts/written.ts, which also exports the shared `read` source filter.",
+        "why": "The file-size check blocked the commit. The split follows concepts and leaves the script path that run.sh and the tests use unchanged.",
+        "status": "taken-alone",
+        "detail": "scripts/checks/viewer-texts.ts hit 341 lines, over the 300-line file-size check. How is it split? The entry script keeps the catalogue and unused-key checks. The written-text detection (TypeScript AST) moved to scripts/checks/viewer-texts/written.ts, which also exports the shared `read` source filter.",
+        "ticket": "08"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "08",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "08",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "08",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "08",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "08",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "check-test-layer",
+              "question": "The ticket asks for a unit test of scripts/checks/viewer-texts.ts. Where does it live, and at which layer?",
+              "choice": "packages/cli/test/repo/checks/viewer-texts.int.test.ts, an integration test. Each case writes a small viewer (catalogues and sources) into a temp folder and runs the script with node, as folder-size.int.test.ts and adr-check.int.test.ts do.",
+              "why": "vitest's unit project reads only packages/, and Biome's noRestrictedImports refuses a '../' import from a package test into scripts/. Every existing scripts/checks test spawns its script. The 49 cases run in about 6 s.",
+              "options": [
+                "A unit test that imports the script's functions",
+                "Keep the pure functions in a package so a unit test can import them"
+              ]
+            },
+            {
+              "id": "ts-parser",
+              "question": "Which TypeScript AST does the check use, given that the repo is on TypeScript 7 (tsgo)?",
+              "choice": "typescript/unstable/sync, the API of TypeScript 7, with a virtual file system made by createVirtualFileSystem: a generated tsconfig (noLib, noResolve, jsx preserve) that lists the sources. One tsgo process per run, about 300 ms on the whole viewer.",
+              "why": "The plan asks for the TypeScript compiler API, and this adds no dependency. Its 'unstable' entry points can change on a TypeScript upgrade.",
+              "options": [
+                "oxc-parser, added as a devDependency",
+                "@babel/parser"
+              ]
+            },
+            {
+              "id": "text-rule-scope",
+              "question": "Does 'in src/run, src/components and format.ts' limit all three rules of §5, or only the string with a space between letters?",
+              "choice": "The JSX text and attribute rules look at every .ts/.tsx of src/ (routes included). The spaced-string rule looks only at src/run/, src/components/ and src/format.ts.",
+              "why": "Routes are where the pages render their JSX text, so leaving them out would miss the main case. A spaced string in a route is often an id or a class list, which is why the plan limits that rule.",
+              "options": [
+                "Apply all three rules only to src/run, src/components and format.ts"
+              ]
+            },
+            {
+              "id": "false-positive-rules",
+              "question": "Which literals are not texts, given the rule of no allow-list (a false positive is fixed in the check)?",
+              "choice": "These are not looked at or not counted: a file name (progress.log); a class list, where each word is a utility-class token or one of a short list of single-word Tailwind utilities; an id (a property name, a literal type, a case, an index, a side of ===/!==/==/!=); the message of new Error(…). In an attribute, the literals counted are both branches of ?:, both sides of ||, ?? and +, and the right side of &&.",
+              "why": "The first run on the repo flagged comparisons ('retry' === …), class constants, SVG path templates and developer error messages. None of them is a text a reader sees translated.",
+              "options": [
+                "Flag every string literal in an attribute expression",
+                "Move file names and identifiers into the catalogues"
+              ]
+            },
+            {
+              "id": "lane-fallbacks",
+              "question": "Are the 'feature' and 'ticket' lane fallbacks and the 'v' before the version texts to translate?",
+              "choice": "Yes: new keys common.lane.feature, common.lane.ticket and root.version ('v{{version}}'), with the same wording in French.",
+              "why": "The project page (ticket 06) already translates its 'feature' lane badge as project.flow.feature, so this is consistent with it, and the English output does not change.",
+              "options": [
+                "Teach the check that these words are ids"
+              ]
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "split-check",
+              "question": "scripts/checks/viewer-texts.ts hit 341 lines, over the 300-line file-size check. How is it split?",
+              "choice": "The entry script keeps the catalogue and unused-key checks. The written-text detection (TypeScript AST) moved to scripts/checks/viewer-texts/written.ts, which also exports the shared `read` source filter.",
+              "why": "The file-size check blocked the commit. The split follows concepts and leaves the script path that run.sh and the tests use unchanged."
+            }
+          ]
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
