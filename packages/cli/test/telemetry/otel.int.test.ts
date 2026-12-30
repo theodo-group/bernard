@@ -46,7 +46,7 @@ function traceOf({ cwd }: CliProject): Record<string, unknown>[] {
   )
 }
 
-describe('bernard run with an OTLP endpoint', () => {
+describe.concurrent('bernard run with an OTLP endpoint', () => {
   it('exports the whole trace of a run that reaches done, leaving no span open', async ({ onTestFinished }) => {
     const backend = await endpoint(onTestFinished)
     const project = invoices({ onTestFinished })
