@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { SupervisorKind } from '@bernard/contracts/config'
 import type { StepId } from '@bernard/contracts/ids'
 import type { Exec } from '#cli/processes/process.ts'
-import { type AwakeClock, awakeClock } from './awake-clock.ts'
+import { type AwakeClock, awakeClock, MACHINE_TIME, type Time } from './awake-clock.ts'
 import { excludeFromGit, RECORDS_EXCLUDE } from './git/exclude.ts'
 import type { Meter } from './meter/meter.ts'
 import { METERS } from './meter/meters.ts'
@@ -105,6 +105,7 @@ export function supervisedAttempt(
     supervisors,
     keep = () => [],
     meters = METERS,
+    time = MACHINE_TIME,
   }: {
     scratch: string
     at: StepAt
@@ -112,6 +113,7 @@ export function supervisedAttempt(
     supervisors: readonly Supervisor[]
     keep?: () => string[]
     meters?: readonly Meter[]
+    time?: Time
   },
 ): SupervisedAttempt {
   const step = supervisedStep(scratch, at)
@@ -162,7 +164,7 @@ export function supervisedAttempt(
   let heldShell: AbortController | undefined
 
   const runningWithin = async (ms: number): Promise<boolean> => {
-    const clock = awakeClock({ longestGap: LONGEST_READ + FIRST_POLL })
+    const clock = awakeClock({ longestGap: LONGEST_READ + FIRST_POLL, time })
     const deadline = clock.now() + ms
     for (;;) {
       if ((await status().catch(() => 'missing')) === 'running') {
@@ -171,7 +173,7 @@ export function supervisedAttempt(
       if (clock.now() >= deadline) {
         return false
       }
-      await pauseFor(FIRST_POLL, undefined)
+      await time.pause(FIRST_POLL, undefined)
     }
   }
 
@@ -271,7 +273,7 @@ export function supervisedAttempt(
     },
 
     async follow({ pollMs = POLL_INTERVAL, maxSilence, signal, onChunk }) {
-      const clock = awakeClock({ longestGap: POLL_TIMEOUT + pollMs })
+      const clock = awakeClock({ longestGap: POLL_TIMEOUT + pollMs, time })
       const progress = { offset: 0, grew: clock.now() }
       let pause = Math.min(FIRST_POLL, pollMs)
       for (;;) {
@@ -288,13 +290,9 @@ export function supervisedAttempt(
         if (clock.now() - progress.grew >= maxSilence) {
           return { end: 'silent' }
         }
-        await pauseFor(pause, signal)
+        await time.pause(pause, signal)
         pause = Math.min(pause * 2, pollMs)
       }
     },
   }
-}
-
-function pauseFor(ms: number, signal: AbortSignal | undefined): Promise<void> {
-  return sleep(ms, undefined, signal === undefined ? {} : { signal }).catch(() => undefined)
 }
