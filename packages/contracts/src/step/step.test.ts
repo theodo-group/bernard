@@ -7,6 +7,11 @@ import type { PromptContext } from '#contracts/prompt/context.ts'
 import { agentStep, CORE_REVIEWERS, coreStep, PROMPT, recorded } from '#contracts-test/agent.ts'
 import { edgesOf, failureRoutes, isAgent, isCall, isCommand, isGate, isParallel, passTarget, stepKind } from './step.ts'
 
+const graphWith = (steps: Record<string, unknown>) =>
+  PipelineSchema.safeParse({
+    delivery: { graphs: { ticket: { steps: { ...steps, report: agentStep({ onPass: 'DONE' }) } } } },
+  })
+
 describe('an agent step', () => {
   const ctx: PromptContext = {
     slots: {},
@@ -70,10 +75,6 @@ describe('an agent step', () => {
 })
 
 describe('a command step', () => {
-  const graphWith = (steps: Record<string, unknown>) =>
-    PipelineSchema.safeParse({
-      delivery: { graphs: { ticket: { steps: { ...steps, report: agentStep({ onPass: 'DONE' }) } } } },
-    })
   const lint = { onPass: 'report' }
   const withStep = (step: Record<string, unknown>) =>
     graphWith({ implement: agentStep({ onPass: 'lint' }), lint: { ...lint, ...step } })
@@ -200,10 +201,6 @@ describe('the effort of a step', () => {
 })
 
 describe('a parallel step', () => {
-  const graphWith = (steps: Record<string, unknown>) =>
-    PipelineSchema.safeParse({
-      delivery: { graphs: { ticket: { steps: { ...steps, report: agentStep({ onPass: 'DONE' }) } } } },
-    })
   const within = (checks: Record<string, unknown>) =>
     graphWith({
       implement: agentStep({ onPass: 'checks' }),
