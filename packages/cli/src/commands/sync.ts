@@ -1,9 +1,10 @@
 import { text } from 'node:stream/consumers'
+import { editContext } from '@bernard/harness-claude-code/sync-hook'
 import { RenderError } from '@bernard/render/render'
 import { ConfigError } from '#cli/config.ts'
 import { syncOnEdit } from '#cli/sync/hook.ts'
 import { SyncBusyError } from '#cli/sync/lock.ts'
-import { OutdatedFactoryError, SyncConflictError, sync } from '#cli/sync/sync.ts'
+import { OutdatedFactoryError, pendingUpgrade, SyncConflictError, sync } from '#cli/sync/sync.ts'
 import type { Cli } from './cli.ts'
 import { usage } from './usage.ts'
 
@@ -23,7 +24,13 @@ export async function runSync(cli: Cli) {
     await runSyncHook(cli)
     return
   }
-  const report = await sync({ cwd, check: values.check })
+  const report = await sync({ cwd, check: values.check }).catch((error: unknown) => {
+    if (isSyncRefusal(error)) {
+      noticeUpgrade(pendingUpgrade(cwd))
+    }
+    throw error
+  })
+  noticeUpgrade(report.upgrade)
   for (const warning of report.warnings) {
     console.warn(`warning: ${warning}`)
   }
@@ -43,6 +50,12 @@ export async function runSync(cli: Cli) {
   }
 }
 
+function noticeUpgrade(upgrade: string | undefined) {
+  if (upgrade !== undefined) {
+    console.warn(upgrade)
+  }
+}
+
 async function runSyncHook({ values, cwd }: Cli) {
   if (values.check) {
     usage('bernard sync takes --check or --hook, not both')
@@ -50,7 +63,8 @@ async function runSyncHook({ values, cwd }: Cli) {
   try {
     const report = await syncOnEdit({ cwd, payload: await text(process.stdin) })
     if (report !== undefined) {
-      console.log(`✓ .factory/ edited: ${report.written.length} file(s) in sync`)
+      const synced = `✓ .factory/ edited: ${report.written.length} file(s) in sync`
+      console.log(report.upgrade === undefined ? synced : editContext(`${synced}\n${report.upgrade}`))
     }
   } catch (error) {
     if (!isSyncRefusal(error)) {
@@ -58,6 +72,7 @@ async function runSyncHook({ values, cwd }: Cli) {
     }
     // Exit 2 is how a PostToolUse hook hands its stderr to the session, which then fixes the overlay.
     console.error(`✗ bernard sync: ${error.message}`)
+    noticeUpgrade(pendingUpgrade(cwd))
     process.exit(2)
   }
 }

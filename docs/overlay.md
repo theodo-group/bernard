@@ -30,6 +30,7 @@ Only the config is required:
 ├── pipelines.ts           # the pipelines
 ├── factory.local.ts       # your own machine's settings, git-ignored
 ├── factory.lock.json      # written by bernard sync: commit it
+├── README.md              # written by bernard sync: the links to the guides, at your version
 ├── prompts/<name>.ts      # your prompts, which the config and the pipelines import
 └── scripts/<name>         # the scripts your command steps run
 ```
@@ -183,7 +184,7 @@ A team with developers on both Claude Code and GitHub Copilot picks `claude-code
    models: { copilot: { fast: 'claude-haiku-5.5', balanced: 'claude-sonnet-5.5', deep: 'claude-opus-5.5' } },
    ```
 
-3. Run `bernard sync`. It writes the new harness's files and deletes the old one's. Commit both.
+3. Run `bernard sync`. It writes the new harness's files and deletes the old one's. `.claude/settings.json` and `.pi/settings.json` lose only the factory's entries, and are deleted when nothing else is left in them. Commit both.
 
 `bernard run` drives Claude Code and GitHub Copilot. A Copilot session reads its token from `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` or `GITHUB_TOKEN`: a fine-grained personal access token with the _Copilot Requests_ permission.
 

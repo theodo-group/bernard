@@ -24,7 +24,10 @@ interface Endpoint {
  * A local OTLP backend: every request it takes, and the spans of every body it could read. It closes with the test
  * that opened it, which concurrent tests each do on their own context.
  */
-export async function endpoint(onFinished: (teardown: () => void) => void): Promise<Endpoint> {
+export async function endpoint(
+  onFinished: (teardown: () => void) => void,
+  { status = 200 }: { status?: number } = {},
+): Promise<Endpoint> {
   const requests: Endpoint['requests'] = []
   const spans: Span[] = []
   const server = createServer((request, response) => {
@@ -34,6 +37,7 @@ export async function endpoint(onFinished: (teardown: () => void) => void): Prom
       requests.push({ method: request.method, url: request.url })
       const body: Body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
       spans.push(...body.resourceSpans.flatMap((r) => r.scopeSpans.flatMap((scope) => scope.spans)))
+      response.statusCode = status
       response.setHeader('content-type', 'application/json')
       response.end('{}')
     })

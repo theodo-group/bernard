@@ -6,6 +6,9 @@ import { z } from 'zod'
 import { ConfigError, loadConfig } from '#cli/config.ts'
 import { type Forge, maintenanceJob, starterDir } from '#cli/package.ts'
 import { LOCK_FILE } from './factory-lock.ts'
+import { README_FILE } from './readme.ts'
+
+const GENERATED = [LOCK_FILE, README_FILE]
 
 export interface InitOptions {
   /** The project root, where `.factory/` is written. */
@@ -37,13 +40,13 @@ export async function init({ cwd, harness, forge, name }: InitOptions): Promise<
   const root = resolve(cwd)
   const factoryDir = join(root, '.factory')
   const starterFrom = starterDir(forge)
-  const starter = readdirSync(starterFrom).filter((entry) => entry !== LOCK_FILE)
+  const starter = readdirSync(starterFrom).filter((entry) => !GENERATED.includes(entry))
   const taken = starter.filter((entry) => existsSync(join(factoryDir, entry)))
   if (taken.length > 0) {
     throw new ConfigError(`${factoryDir} already holds ${taken.join(', ')}: bernard init only starts an overlay`)
   }
 
-  cpSync(starterFrom, factoryDir, { recursive: true, filter: (path) => basename(path) !== LOCK_FILE })
+  cpSync(starterFrom, factoryDir, { recursive: true, filter: (path) => !GENERATED.includes(basename(path)) })
   const configFile = join(factoryDir, 'factory.config.ts')
   let config: Awaited<ReturnType<typeof loadConfig>>
   try {

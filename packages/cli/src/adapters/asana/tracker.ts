@@ -1,20 +1,14 @@
 import { missingOf } from '@bernard/contracts/env'
-import type { NewIssue, Tracker, TrackerEvent, TrackerIssue } from '@bernard/contracts/tracker'
+import type { NewIssue, Tracker, TrackerIssue } from '@bernard/contracts/tracker'
 import { ConfigError } from '#cli/config.ts'
 import { MissingVariablesError } from '#cli/trackers/missing-variables.ts'
 import { openIssuesOf } from '#cli/trackers/open-issues.ts'
+import { requiredField } from '#cli/trackers/required-field.ts'
 import { checked, data, field, type Method } from './api.ts'
 import { ASANA_ENV, type AsanaEnv } from './env.ts'
 import { htmlToMarkdown } from './html-to-markdown.ts'
 import { markdownToHtml } from './markdown-to-html.ts'
-
-interface Status {
-  section?: string | undefined
-  fields?: Record<string, string> | undefined
-  completed?: boolean | undefined
-}
-
-type Statuses = Partial<Record<TrackerEvent, Status>>
+import { type CustomField, labelOf, type Project, projectProblems, type Statuses, updateOf } from './statuses.ts'
 
 interface Creation {
   tags?: string[] | undefined
@@ -25,16 +19,6 @@ interface Call {
   method: Method
   path: string
   body?: unknown
-}
-
-interface CustomField {
-  gid: string
-  options: Map<string, string> | undefined
-}
-
-interface Project {
-  sections: Map<string, string>
-  fields: Map<string, CustomField>
 }
 
 const GID = /^[0-9]+$/
@@ -99,14 +83,14 @@ export function createAsanaTracker(
     for (const setting of Array.isArray(settings) ? settings : []) {
       const custom = field(setting, 'custom_field')
       const options = field(custom, 'enum_options')
-      fields.set(String(field(custom, 'name')), {
-        gid: String(field(custom, 'gid')),
+      fields.set(required(custom, { name: 'name', call: 'GET custom_field_settings' }), {
+        gid: required(custom, { name: 'gid', call: 'GET custom_field_settings' }),
         options:
           field(custom, 'resource_subtype') === 'enum'
             ? new Map(
                 (Array.isArray(options) ? options : []).map((option) => [
-                  String(field(option, 'name')),
-                  String(field(option, 'gid')),
+                  required(option, { name: 'name', call: 'GET custom_field_settings' }),
+                  required(option, { name: 'gid', call: 'GET custom_field_settings' }),
                 ]),
               )
             : undefined,
@@ -115,8 +99,8 @@ export function createAsanaTracker(
     return {
       sections: new Map(
         (Array.isArray(sections) ? sections : []).map((section) => [
-          String(field(section, 'name')),
-          String(field(section, 'gid')),
+          required(section, { name: 'name', call: 'GET sections' }),
+          required(section, { name: 'gid', call: 'GET sections' }),
         ]),
       ),
       fields,
@@ -192,7 +176,7 @@ export function createAsanaTracker(
             )
             const status = field(field(membership, 'section'), 'name')
             return {
-              key: String(field(task, 'gid')),
+              key: required(task, { name: 'gid', call: 'GET /projects/{gid}/tasks' }),
               title: String(field(task, 'name') ?? ''),
               ...(typeof status === 'string' && { status }),
             }
@@ -230,7 +214,7 @@ export function createAsanaTracker(
           ...(creation.assignee !== undefined && { assignee: creation.assignee }),
         },
       })
-      return String(field(created, 'gid'))
+      return required(created, { name: 'gid', call: 'POST /tasks' })
     },
 
     async link({ from, to }) {
@@ -239,60 +223,5 @@ export function createAsanaTracker(
   }
 }
 
-function sectionOf(project: Project, name: string): string {
-  const gid = project.sections.get(name)
-  if (gid === undefined) {
-    throw new Error(`the Asana project has no section "${name}"`)
-  }
-  return gid
-}
-
-function optionOf(project: Project, [name, option]: [string, string]): [string, string] {
-  const target = project.fields.get(name)
-  const optionGid = target?.options?.get(option)
-  if (target === undefined || optionGid === undefined) {
-    throw new Error(`the Asana project has no option "${option}" of a field "${name}"`)
-  }
-  return [target.gid, optionGid]
-}
-
-function updateOf(
-  project: Project,
-  { section, fields = {}, completed }: Status,
-): { section: string | undefined; body: Record<string, unknown> | undefined } {
-  const options = Object.entries(fields).map((entry) => optionOf(project, entry))
-  const body = {
-    ...(options.length > 0 && { custom_fields: Object.fromEntries(options) }),
-    ...(completed !== undefined && { completed }),
-  }
-  return {
-    section: section === undefined ? undefined : sectionOf(project, section),
-    body: Object.keys(body).length > 0 ? body : undefined,
-  }
-}
-
-function labelOf({ section, fields = {}, completed }: Status): string {
-  return [
-    ...(section === undefined ? [] : [`section "${section}"`]),
-    ...Object.entries(fields).map(([name, option]) => `${name} = ${option}`),
-    ...(completed === undefined ? [] : [completed ? 'completed' : 'not completed']),
-  ].join(', ')
-}
-
-function projectProblems(project: Project, statuses: Statuses): string[] {
-  return Object.entries(statuses).flatMap(([event, { section, fields = {} }]) => [
-    ...(section === undefined || project.sections.has(section)
-      ? []
-      : [`the section "${section}" is not in the project (${event})`]),
-    ...Object.entries(fields).flatMap(([name, option]) => {
-      const target = project.fields.get(name)
-      if (target === undefined) {
-        return [`the field "${name}" is not on the project (${event})`]
-      }
-      if (target.options === undefined) {
-        return [`the field "${name}" is not a single select (${event})`]
-      }
-      return target.options.has(option) ? [] : [`"${option}" is not an option of the field "${name}" (${event})`]
-    }),
-  ])
-}
+const required = (answer: unknown, wanted: { name: string; call: string }) =>
+  requiredField(answer, { ...wanted, tracker: 'Asana' })

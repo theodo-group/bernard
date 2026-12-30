@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { ConfigError } from '#cli/config.ts'
 import { FACTORY_VERSION } from '#cli/package.ts'
 import { syncLockPath } from './lock.ts'
-import { OutdatedFactoryError, SyncConflictError, sync } from './sync.ts'
+import { OutdatedFactoryError, pendingUpgrade, SyncConflictError, sync } from './sync.ts'
 
 function write(root: string, files: Record<string, string>) {
   for (const [path, content] of Object.entries(files)) {
@@ -75,6 +75,7 @@ describe('sync', () => {
       '.claude/skills/drafting/SKILL.md',
       '.claude/hooks/sync-factory.sh',
       '.claude/settings.json',
+      '.factory/README.md',
     ])
     const review = readFileSync(join(cwd, '.claude/skills/review/SKILL.md'), 'utf8')
     expect(review).toContain('Review Acme.')
@@ -156,6 +157,64 @@ describe('sync', () => {
 
     writeFileSync(join(cwd, '.factory/factory.lock.json'), lock)
     expect((await sync({ cwd, check: true })).problems).toEqual(['.factory/factory.lock.json is out of date'])
+  })
+
+  describe('a switch of harness', () => {
+    const settingsOf = (cwd: string, folder: string) =>
+      JSON.parse(readFileSync(join(cwd, folder, 'settings.json'), 'utf8'))
+
+    function switched(cwd: string, harness: string): string {
+      const copy = tempFolder('factory-project-')
+      cpSync(cwd, copy, { recursive: true })
+      write(copy, { '.factory/factory.config.ts': config({ harness }) })
+      return copy
+    }
+
+    async function syncedWith(harness: string, settings: object) {
+      const { cwd } = setup(config({ harness }))
+      const folder = harness === 'pi' ? '.pi' : '.claude'
+      write(cwd, { [`${folder}/settings.json`]: JSON.stringify(settings) })
+      await sync({ cwd })
+      return cwd
+    }
+
+    it('takes its own hook out of the Claude Code settings, and keeps the keys of the project', async () => {
+      const mine = { matcher: 'Bash', hooks: [{ type: 'command', command: 'mine' }] }
+      const settings = { model: 'opus', hooks: { PostToolUse: [mine] } }
+      const cwd = switched(await syncedWith('claude-code', settings), 'copilot')
+
+      expect((await sync({ cwd, check: true })).problems).toContain('.claude/settings.json is no longer generated')
+      const report = await sync({ cwd })
+
+      expect(settingsOf(cwd, '.claude')).toEqual(settings)
+      expect(report.deleted).not.toContain('.claude/settings.json')
+      expect((await sync({ cwd, check: true })).problems).toEqual([])
+    })
+
+    it('takes its own package out of the Pi settings, even once the project edited them', async () => {
+      const cwd = switched(await syncedWith('pi', { packages: ['npm:mine'] }), 'claude-code')
+      write(cwd, { '.pi/settings.json': JSON.stringify({ ...settingsOf(cwd, '.pi'), theme: 'dark' }) })
+
+      await sync({ cwd })
+
+      expect(settingsOf(cwd, '.pi')).toEqual({ packages: ['npm:mine'], theme: 'dark' })
+    })
+
+    it('writes nothing when it cannot read the settings it leaves', async () => {
+      const cwd = switched(await syncedWith('claude-code', {}), 'copilot')
+      write(cwd, { '.claude/settings.json': JSON.stringify({ hooks: [] }) })
+
+      await expect(sync({ cwd })).rejects.toThrow('.claude/settings.json')
+
+      expect(existsSync(join(cwd, '.github'))).toBe(false)
+    })
+
+    it('deletes a settings file that held nothing but its own entries', async () => {
+      const cwd = switched(await syncedWith('claude-code', {}), 'copilot')
+
+      expect((await sync({ cwd })).deleted).toContain('.claude/settings.json')
+      expect(existsSync(join(cwd, '.claude'))).toBe(false)
+    })
   })
 
   it('refuses a lock entry that points outside the project, and leaves that file alone', async () => {
@@ -287,6 +346,41 @@ describe('sync', () => {
     ])
     await sync({ cwd })
     expect((await sync({ cwd, check: true })).problems).toEqual([])
+  })
+
+  it.each([
+    ['0.0.1', `bernard 0.0.1 → ${FACTORY_VERSION}: read what changed after 0.0.1 in`],
+    [FACTORY_VERSION, undefined],
+  ])(
+    'points a project last synced by %s to the changelog only after an upgrade, until it syncs',
+    async (version, notice) => {
+      const cwd = await syncedProject()
+      lockedBy(cwd, version)
+      const expected = notice === undefined ? undefined : expect.stringContaining(notice)
+      expect((await sync({ cwd, check: true })).upgrade).toEqual(expected)
+      expect(pendingUpgrade(cwd)).toEqual(expected)
+      expect((await sync({ cwd })).upgrade).toEqual(expected)
+      expect((await sync({ cwd })).upgrade).toBeUndefined()
+    },
+  )
+
+  it.each(['claude-code', 'copilot', 'pi'])(
+    'links the guides and the changelog at its version on %s',
+    async (harness) => {
+      const { cwd } = setup(config({ harness }), BARE_GRAPH)
+      await sync({ cwd })
+      const readme = readFileSync(join(cwd, '.factory/README.md'), 'utf8')
+      const guides = `https://github.com/theodo-group/bernard/blob/v${FACTORY_VERSION}`
+      expect(readme).toContain(`](${guides}/docs/getting-started.md)`)
+      expect(readme).toContain(`](${guides}/CHANGELOG.md)`)
+    },
+  )
+
+  it("refuses to overwrite the project's own .factory/README.md", async () => {
+    const { cwd } = setup()
+    write(cwd, { '.factory/README.md': 'our notes' })
+    await expect(sync({ cwd })).rejects.toThrow('.factory/README.md was not generated by bernard sync')
+    expect(readFileSync(join(cwd, '.factory/README.md'), 'utf8')).toBe('our notes')
   })
 
   it('rejects an invalid config', async () => {

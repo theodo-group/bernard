@@ -26,7 +26,7 @@ What a step's session ends with, how its handoff is declared, written and read, 
 
 - A handoff is a named schema, tied to no prompt. A step answers with the one its `handoff` names, else the one of its name (ADR-0025).
 - A segment call's copy of a step keeps the name it has in the segment.
-- With neither, the handoff is `{ summary }`.
+- With neither, the handoff is `{ summary }`, and `bernard sync` warns about it in every graph, bar the `tickets` step and an interactive step.
 - The core's are in `CORE_HANDOFFS`. A project's entry of the same name adds its fields to the core's, and any other entry holds its own fields only.
 - A project builds its schemas with the `z` of `@theodo/bernard/config`, the core's own Zod, so the two compose (ADR-0011).
 - What a field means is said in its `.describe()`, which the session reads in the schema. The core's prompts carry no JSON example of a handoff.
@@ -52,9 +52,10 @@ What a step's session ends with, how its handoff is declared, written and read, 
 
 ## Code review
 
-These are what the `codeReview` prompt asks of its session. Of them, the schema enforces only that each reviewer is listed once.
+These are what the `codeReview` prompt asks of its session. Of them, the schema enforces only that the reviewers are all listed once, or none is.
 
 - The checks run first. Red ones fail the step with `checks-red`, and no reviewer is launched.
+- A review that stops before its reviewers hands off no reviewer and no finding, and `bundle` only when it built one.
 - `bernard review-bundle` writes the change in one file, which the three reviewers read.
 - `review-quality`, `review-security-bugs` and `review-tests` are launched once each, in one message. None is relaunched (ADR-0034).
 - Each writes a report. The session reads it: no code checks a report against a schema.
@@ -62,7 +63,7 @@ These are what the `codeReview` prompt asks of its session. Of them, the schema 
 - The session reads no code. It drops a finding whose citation resolves to nothing, merges duplicates, and adds or regrades none.
 - The step is `failed` when a `blocking` or `major` finding is kept, else `passed`, a lost or partial reviewer included. Only a full review is called clean.
 - Run by hand, it prints its handoff, which no runner writes.
-- The handoff lists every kept finding, nits included, and each of the three reviewers once with what it covered.
+- The handoff of a full review lists every kept finding, nits included, and each of the three reviewers once with what it covered.
 
 ## Answering findings
 
@@ -80,7 +81,7 @@ These are what the `codeReview` prompt asks of its session. Of them, the schema 
 - `implement` passes when every finding has a verdict, every acceptance criterion a test, and the checks are green.
 - `apply-review` passes when the checks are green and each `blocking` and `major` finding is `fixed`, `contested` or `questioned`.
 - `validate` is told never to read an earlier handoff of the record. The `code-review` prompt names none (ADR-0019).
-- The fixing step reads its own previous handoff. A contested defect that is found again is fixed or `questioned`, never contested twice.
+- The fixing step reads its own previous handoff: the latest earlier attempt's that holds one, as a crash leaves none. A contested defect that is found again is fixed or `questioned`, never contested twice.
 - Whether two findings are the same defect is the step's judgment.
 - A contest nobody finds again stands.
 - The template of a pull request's description has a paragraph for the findings the review left unfixed.
@@ -91,7 +92,7 @@ These are what the `codeReview` prompt asks of its session. Of them, the schema 
 - `packages/contracts/src/handoffs/`: the outcome and the core's handoffs, `CORE_HANDOFFS` in `index.ts`, the findings and the verdicts.
 - `packages/contracts/src/step/answer.ts`: the schema of an answer, its check, and what a session is told.
 - `packages/contracts/src/config/config-checks.ts`: the handoffs the config load refuses.
-- `packages/cli/src/overlay/rendered-output.ts`: the warning on a delivery step with no handoff.
+- `packages/cli/src/overlay/rendered-output.ts`: the warning on a step with no handoff.
 - `packages/harness-claude-code/src/driver.ts`, `packages/harness-copilot/src/driver.ts`, `packages/harness-pi/src/pi.ts`: each harness.
 - `packages/cli/src/runners/attempt.ts`, `runner.ts` and `tickets-handoff.ts`: the writing, the folders and the `tickets` copy.
 - `packages/cli/src/delivery/delivery.ts`: the reading of the `describe` handoff.

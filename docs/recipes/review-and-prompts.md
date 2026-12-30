@@ -108,7 +108,7 @@ When no slot covers the change, give the step your own prompt. Say your team wri
    })
    ```
 
-The `ready-for-review` segment's `describe` step runs `prepare` too: spread `READY_FOR_REVIEW_SEGMENT` the same way. Your prompt no longer follows the core's: read the changelog of each upgrade.
+The `ready-for-review` segment's `describe` step runs `prepare` too: spread `READY_FOR_REVIEW_SEGMENT` the same way. Your prompt no longer follows the core's: read the [changelog](../../CHANGELOG.md) at each upgrade.
 
 ## Review docs and demo tickets apart
 

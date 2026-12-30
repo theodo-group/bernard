@@ -8,8 +8,14 @@ import type { BuildInputs } from '@bernard/viewer/build-inputs'
 const fromSource = import.meta.url.endsWith('.ts')
 const ROOT = fileURLToPath(new URL(fromSource ? '../../../' : '../', import.meta.url))
 
+const manifest: { version: string; repository: { url: string } } = JSON.parse(
+  readFileSync(join(ROOT, 'package.json'), 'utf8'),
+)
+
 /** The package's version, which the core and the CLI share (IDR packaging-and-process). */
-export const FACTORY_VERSION: string = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version
+export const FACTORY_VERSION = manifest.version
+
+export const REPOSITORY = manifest.repository.url.replace(/^git\+/, '').replace(/\.git$/, '')
 
 export const CORE_DIR = join(ROOT, 'core')
 
