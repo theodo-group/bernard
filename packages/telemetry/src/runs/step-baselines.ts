@@ -1,5 +1,5 @@
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { StepId } from '@bernard/contracts/ids'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { PastTraceEvent } from '#telemetry/trace.ts'
 import type { StepBaseline } from './summary.ts'
 

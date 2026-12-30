@@ -1,7 +1,7 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
-import type { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { FactoryConfig } from '@bernard/contracts/config'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import type { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import type { Secrets } from '#cli/secrets.ts'
 

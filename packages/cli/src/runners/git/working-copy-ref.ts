@@ -7,8 +7,10 @@ import type { StepRequest } from '@bernard/orchestrator/step/step'
  */
 export type WorkingCopyRef = { actorId: ActorId } & Partial<Pick<StepRequest, 'branch' | 'baseBranch'>>
 
-export const workingCopyOf = ({ ref, branch, baseBranch }: StepRequest): WorkingCopyRef => ({
-  actorId: ref.actorId,
-  branch,
-  baseBranch,
-})
+export function workingCopyOf({ ref, branch, baseBranch }: StepRequest): WorkingCopyRef {
+  return {
+    actorId: ref.actorId,
+    branch,
+    baseBranch,
+  }
+}

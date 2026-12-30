@@ -1,4 +1,4 @@
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { Effort, ModelTier } from '@bernard/contracts/step/step'
 import type { ReadLine } from '@bernard/orchestrator/record/layout'
 import { settledOutcome } from '@bernard/orchestrator/record/layout'

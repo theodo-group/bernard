@@ -1,4 +1,4 @@
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { FeatureView } from '@bernard/orchestrator/status/feature-view'
 import { resumeCommand } from '#cli/answers/resume-command.ts'
 import type { Project } from '#cli/project.ts'

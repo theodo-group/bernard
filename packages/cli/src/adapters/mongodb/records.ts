@@ -1,6 +1,6 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { FeatureName } from '@bernard/contracts/ids'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { attemptOfPath, type RecordLine, recordDir } from '@bernard/orchestrator/record/layout'
 import { messageOf } from '#cli/errors.ts'
 import type { RecordsContext, RecordsPort } from '#cli/records/port.ts'

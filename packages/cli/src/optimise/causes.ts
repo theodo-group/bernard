@@ -1,6 +1,6 @@
-import type { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { Severity } from '@bernard/contracts/handoffs/review'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
+import type { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { KeptFinding } from './review-handoff.ts'
 
 const MAX_CAUSES = 20

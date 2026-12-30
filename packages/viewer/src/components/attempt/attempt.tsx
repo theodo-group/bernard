@@ -1,4 +1,4 @@
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { Tooltip } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import type { ToOptions } from '@tanstack/react-router'

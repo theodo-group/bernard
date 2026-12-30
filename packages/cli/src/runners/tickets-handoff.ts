@@ -1,5 +1,5 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { TICKETS_STEP } from '@bernard/contracts/step/step'
 import { attemptDir, parsePast } from '@bernard/orchestrator/record/layout'
 import { lastPassedTicketsAttempt } from '@bernard/orchestrator/record/records'

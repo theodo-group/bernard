@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import type { AttemptRef } from '@bernard/contracts/attempt-ref'
+import type { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { exec } from '#cli/processes/process.ts'
 import type { RunnerSetup, Stranded } from '#cli/runners/runner.ts'
 import { foundAttempt } from '#cli/runners/supervised-attempt.ts'

@@ -18,7 +18,7 @@ What a record's lines are, who writes and reads them, how secrets stay out, how 
 | `tracked`, `landed` | The tracker issue of a ticket, and a ticket whose code landed |
 
 - The tickets are no line of their own: they are in the outcome of the `tickets` step.
-- Every line of an owner is written in order. The store stamps its time, `at`, which never orders the lines of a log.
+- Every line of an actor's record is written in order. The store stamps its time, `at`, which never orders the lines of a log.
 - A `result`, `scope` or `crash` line is stored with the files of its attempt, `<step>-<n>/`. When they cannot be packed, the line is stored without them, with a warning.
 
 ## Who writes

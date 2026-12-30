@@ -1,4 +1,4 @@
-import type { AttemptRef } from '@bernard/contracts/attempt-ref'
+import type { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 
 export interface LiveAttempts {
   add: (ref: AttemptRef) => void

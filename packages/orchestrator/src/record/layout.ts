@@ -1,5 +1,4 @@
 import { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { DecisionId, FeatureName, type StepId, TicketId } from '@bernard/contracts/ids'
 import { insideBase } from '@bernard/contracts/path'
 import { CALL_SEPARATOR } from '@bernard/contracts/pipeline/segment-call'
@@ -12,6 +11,7 @@ import {
   type RecordedEvent as RecordedEventSchema,
   type RecordLine as RecordLineSchemaOutput,
 } from '@bernard/contracts/record/record'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { HumanEvent } from '#orchestrator/status/answer.ts'
 import type { StepOutcome } from '#orchestrator/step/step.ts'
 

@@ -1,7 +1,7 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
 import { StepId } from '@bernard/contracts/ids'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { BLOCK } from '@bernard/contracts/step/step'
 import { idleRunner } from '#orchestrator/ports.ts'
 import { observed } from '#orchestrator/record/observe.ts'

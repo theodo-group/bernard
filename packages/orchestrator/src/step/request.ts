@@ -1,7 +1,7 @@
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { type Duration, durationMs } from '@bernard/contracts/duration'
 import type { HandoffName, StepId } from '@bernard/contracts/ids'
 import { isLivePrompt, type Prompt, type PromptRecord } from '@bernard/contracts/prompt/prompt'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { type Effort, type ModelTier, TICKETS_STEP } from '@bernard/contracts/step/step'
 import { graphsOfRequest } from '#orchestrator/graph/request-graphs.ts'
 import type { Decision } from '#orchestrator/status/answer.ts'

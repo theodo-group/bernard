@@ -1,5 +1,5 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { AppendRecord } from '#orchestrator/ports.ts'
 import type { Decision } from '#orchestrator/status/answer.ts'
 import type { StepRequest } from '#orchestrator/step/step.ts'

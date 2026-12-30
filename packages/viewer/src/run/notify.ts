@@ -1,6 +1,6 @@
 import { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { AttemptId } from '@bernard/contracts/ids'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { ticketLane } from '@bernard/telemetry/runs/lanes'
 import { toast } from '@heroui/react'
 import { useRouter } from '@tanstack/react-router'

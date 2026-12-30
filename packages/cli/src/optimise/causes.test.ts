@@ -1,6 +1,6 @@
 import { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { describe, expect, it } from 'vitest'
 import { causeKey, causesOf, type Occurrence, reviewOccurrences } from './causes.ts'
 import type { KeptFinding } from './review-handoff.ts'

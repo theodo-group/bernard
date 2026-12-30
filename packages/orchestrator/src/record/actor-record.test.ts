@@ -10,14 +10,23 @@ import type { RecordLine } from './layout.ts'
 const FIRST = ActorId.forTicket(id.FEATURE, id.FIRST_TICKET)
 const REVIEW = StepId.parse('review')
 
-const result = (step: string, attempt = 1): RecordLine => ({
-  kind: 'result',
-  step: StepId.parse(step),
-  attempt,
-  outcome: { result: 'passed', decisions: [] },
-})
-const decision = (detail: string): Decision => ({ kind: 'auto-approval', step: REVIEW, detail })
-const decided = (detail: string): RecordLine => ({ kind: 'decision', decision: decision(detail) })
+function result(step: string, attempt = 1): RecordLine {
+  return {
+    kind: 'result',
+    step: StepId.parse(step),
+    attempt,
+    outcome: { result: 'passed', decisions: [] },
+  }
+}
+
+function decision(detail: string): Decision {
+  return { kind: 'auto-approval', step: REVIEW, detail }
+}
+
+function decided(detail: string): RecordLine {
+  return { kind: 'decision', decision: decision(detail) }
+}
+
 const retry: RecordLine = { kind: 'event', event: { type: 'retry' } }
 const landed: RecordLine = { kind: 'landed', ticket: id.FIRST_TICKET }
 const tracked: RecordLine = { kind: 'tracked', ticket: id.FIRST_TICKET, trackerKey: 'ABC-1' }

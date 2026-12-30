@@ -1,6 +1,6 @@
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { TicketId } from '@bernard/contracts/ids'
 import type { InboxEvent } from '@bernard/contracts/record/inbox'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { StateName } from '@bernard/contracts/step/step'
 import { literalGlob } from '@bernard/orchestrator/session/write-scope'
 import { shownPath, shownProse } from '@bernard/orchestrator/shown-text'

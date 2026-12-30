@@ -1,7 +1,7 @@
 import { createServer } from 'node:net'
 import { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { readEnv, secretsOf } from '@bernard/contracts/env'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { recordLog } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
 import { PAST_PIPELINES } from '@bernard/testing/past-pipelines'

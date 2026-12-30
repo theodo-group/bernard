@@ -1,5 +1,5 @@
 import { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { actorName } from '#viewer/src/format.ts'
 import type { PlacedDecision } from './decisions.ts'
 

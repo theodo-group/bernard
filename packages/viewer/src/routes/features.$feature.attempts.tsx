@@ -1,5 +1,5 @@
 import { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { Card, Table, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { createFileRoute } from '@tanstack/react-router'
 import { attemptDuration, attemptHref } from '#viewer/src/components/attempt/attempt.tsx'

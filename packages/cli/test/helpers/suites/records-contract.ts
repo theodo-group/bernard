@@ -1,6 +1,6 @@
 import { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { FeatureName, StepId, TicketId } from '@bernard/contracts/ids'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { RecordLine } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it, vi } from 'vitest'

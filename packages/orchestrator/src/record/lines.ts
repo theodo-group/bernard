@@ -1,4 +1,4 @@
-import type { AttemptRef } from '@bernard/contracts/attempt-ref'
+import type { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { messageOf } from '#orchestrator/error-message.ts'
 import type { Session, StepOutcome, StepRequest, StepRun } from '#orchestrator/step/step.ts'
 import type { RecordLine } from './layout.ts'

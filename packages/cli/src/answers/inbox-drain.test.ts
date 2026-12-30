@@ -117,13 +117,15 @@ function draining(
   return { drain, inbox, sent, warned, left }
 }
 
-const readsOf = (run: FeatureRun): Drain['featureRun'] => ({
-  get isReady() {
-    return run.isReady
-  },
-  view: () => run.view(),
-  actorOf: (actorId) => run.actorOf(actorId),
-})
+function readsOf(run: FeatureRun): Drain['featureRun'] {
+  return {
+    get isReady() {
+      return run.isReady
+    },
+    view: () => run.view(),
+    actorOf: (actorId) => run.actorOf(actorId),
+  }
+}
 
 const ANSWER = '1765000000100-aaaa.json'
 

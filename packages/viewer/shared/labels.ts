@@ -15,5 +15,6 @@ export function featureLabel(
   return slug === undefined ? { name: feature, id: undefined } : { name: humanize(slug), id: feature }
 }
 
-export const actorLabel = (ticket: string | undefined): string =>
-  ticket === undefined ? ActorId.nameOf(undefined) : ActorId.labelOf(ticket)
+export function actorLabel(ticket: string | undefined): string {
+  return ticket === undefined ? ActorId.nameOf(undefined) : ActorId.labelOf(ticket)
+}

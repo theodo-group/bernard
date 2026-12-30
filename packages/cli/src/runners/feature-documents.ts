@@ -1,5 +1,5 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { slugOf } from '@bernard/orchestrator/feature/branch'
 import { type ReadLine, settledOutcome } from '@bernard/orchestrator/record/layout'
 import type { GitWork } from './git/git.ts'

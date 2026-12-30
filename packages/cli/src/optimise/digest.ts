@@ -1,6 +1,6 @@
 import { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { type FeatureName, StepId } from '@bernard/contracts/ids'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { outcomeOf, stepsHandingOff } from '@bernard/orchestrator/history/history'
 import { attemptDir, type ReadLine, settledOutcome } from '@bernard/orchestrator/record/layout'
 import type { StepProfile } from '@bernard/viewer/shared/project'

@@ -79,7 +79,9 @@ export function ticketOf(run: FeatureRun, ticket: TicketId) {
   return snapshot !== undefined && isTicket(snapshot) ? snapshot : undefined
 }
 
-const isTicket = (snapshot: object): snapshot is { value: unknown; context: TicketContext } => 'context' in snapshot
+function isTicket(snapshot: object): snapshot is { value: unknown; context: TicketContext } {
+  return 'context' in snapshot
+}
 
 export const historyOf = (snapshot: { context: StepContext }, step: string) =>
   snapshot.context.history.filter((attempt) => attempt.step === step)

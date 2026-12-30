@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
-import type { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { SupervisorKind } from '@bernard/contracts/config'
+import type { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { Exec } from '#cli/processes/process.ts'
 import { type AwakeClock, awakeClock } from './awake-clock.ts'
 import { excludeFromGit, RECORDS_EXCLUDE } from './git/exclude.ts'

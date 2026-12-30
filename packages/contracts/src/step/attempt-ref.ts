@@ -1,5 +1,5 @@
-import { ActorId } from './actor-id.ts'
-import { StepId, type TicketId } from './ids.ts'
+import { ActorId } from '#contracts/actor-id.ts'
+import { StepId, type TicketId } from '#contracts/ids.ts'
 
 type StoredAttempt = { step: string; attempt: number }
 

@@ -1,6 +1,6 @@
 import { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import type { AttemptId, TicketId } from '@bernard/contracts/ids'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import { type LogLine, parseLogLine } from '#telemetry/log-line.ts'
 import type { Telemetry } from '#telemetry/telemetry.ts'
 import type { PastTraceEvent } from '#telemetry/trace.ts'

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { ActorId } from './actor-id.ts'
+import { ActorId } from '#contracts/actor-id.ts'
+import { FeatureName, StepId, TicketId } from '#contracts/ids.ts'
 import { AttemptRef } from './attempt-ref.ts'
-import { FeatureName, StepId, TicketId } from './ids.ts'
 
 const feature = FeatureName.parse('invoices')
 const ticket = TicketId.parse('01')

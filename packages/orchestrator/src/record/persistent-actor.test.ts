@@ -15,7 +15,9 @@ const FIRST = ActorId.forTicket(id.FEATURE, id.FIRST_TICKET)
 const REVIEW = StepId.parse('review')
 const VALIDATE = StepId.parse('validate')
 
-const result = (step: StepId): RecordLine => ({ kind: 'result', step, attempt: 1, outcome: anOutcome() })
+function result(step: StepId): RecordLine {
+  return { kind: 'result', step, attempt: 1, outcome: anOutcome() }
+}
 
 function actorOn(
   lines: RecordLine[],

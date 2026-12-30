@@ -1,6 +1,6 @@
 import { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
 import { BranchName, FeatureName, HandoffName, StepId, TicketId } from '@bernard/contracts/ids'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { Tracker } from '@bernard/contracts/tracker'
 import type { Session, StepOutcome, StepRequest } from '@bernard/orchestrator/step/step'
 import type { TicketRef } from '@bernard/orchestrator/ticket/ticket-ref'

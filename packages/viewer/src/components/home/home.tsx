@@ -1,4 +1,4 @@
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { FeatureSummary, TicketState } from '@bernard/telemetry/runs/features'
 import type { ActorSummary, TracedAttempt } from '@bernard/telemetry/runs/summary'
 import { Card, Chip, Tooltip, tableVariants } from '@heroui/react'

@@ -1,5 +1,5 @@
 import type { ActorId } from '@bernard/contracts/actor-id'
-import { AttemptRef } from '@bernard/contracts/attempt-ref'
+import { AttemptRef } from '@bernard/contracts/step/attempt-ref'
 import type { settledOutcome } from '@bernard/orchestrator/record/layout'
 import type { Occurrence, RecordSample } from './causes.ts'
 
