@@ -1,0 +1,23 @@
+scripts/checks/run.sh
+  s_0814cb3e3b7492::t_797a8124a860ae 4,52-55,89-93
+packages/cli/test/repo/checks/run.int.test.ts
+  s_0814cb3e3b7492::t_797a8124a860ae 106-124
+docs/idr/viewer-texts.md
+  s_0814cb3e3b7492::t_0329b4b5828e3d 84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "88928910f853e16eb9c5983bd0589d8d73295aae",
+  "prompts": {},
+  "sessions": {
+    "s_0814cb3e3b7492": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fac4948-7f2d-4d3c-93c8-c20a4326f1bc",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
