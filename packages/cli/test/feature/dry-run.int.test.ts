@@ -25,7 +25,7 @@ const featureLog = (project: CliProject, feature: string) =>
 
 const nameIn = (output: string) => /✓ feature (dry-run-\S+)\n/.exec(output)?.[1] ?? ''
 
-describe.concurrent('bernard run --pipeline dry-run', { timeout: 300_000 }, () => {
+describe.concurrent('bernard run --pipeline dry-run', () => {
   it('ends the feature it names after its command, with no session', async ({ timed }) => {
     const { status, output } = await dryRun(timed, ['--foreground'])
 
