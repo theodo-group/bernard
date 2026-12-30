@@ -69,7 +69,6 @@ function LaunchPage() {
           <Card>
             <Card.Header>
               <Card.Title>{t('launch.page.boot.title')}</Card.Title>
-              <Card.Description>{t('launch.page.boot.description')}</Card.Description>
             </Card.Header>
             <Card.Content>
               <BootSteps launch={launch} refused={refused} />

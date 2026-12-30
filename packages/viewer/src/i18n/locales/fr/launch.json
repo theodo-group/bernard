@@ -61,8 +61,7 @@
         "process": "process"
       },
       "boot": {
-        "title": "Démarrage",
-        "description": "Ce que fait Bernard avant que le run écrive son début."
+        "title": "Démarrage"
       },
       "log": {
         "description": "La sortie du process, à mesure qu’il l’écrit.",

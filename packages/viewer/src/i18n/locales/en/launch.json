@@ -61,8 +61,7 @@
         "process": "process"
       },
       "boot": {
-        "title": "Startup",
-        "description": "What Bernard does before the run writes its start."
+        "title": "Startup"
       },
       "log": {
         "description": "The output of the process, as it writes it.",
