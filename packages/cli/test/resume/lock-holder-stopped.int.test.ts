@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { id } from '@bernard/testing/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { waiting } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { lockOf, stopHolder } from '#cli/processes/lock.ts'
 
@@ -17,6 +18,11 @@ describe('the holder of a feature’s lock', () => {
     writeFileSync(lock, JSON.stringify({ pid: holder.pid, since }))
 
     expect(stopHolder(lock)).toEqual({ pid: holder.pid, since })
-    await expect(exited).resolves.toBe('SIGTERM')
+    expect(
+      await waiting(
+        () => 'the holder to end',
+        () => exited,
+      ),
+    ).toBe('SIGTERM')
   })
 })
