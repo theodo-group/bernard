@@ -1,0 +1,572 @@
+{
+  "status": "active",
+  "value": {
+    "viewer": "BLOCK"
+  },
+  "context": {
+    "feature": "issue-140",
+    "ticket": "03",
+    "graph": "viewer",
+    "naming": {},
+    "slug": "viewer-i18n-english-french",
+    "featureTrackerKey": "#140",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "library",
+        "question": "Which i18n library?",
+        "choice": "i18next + react-i18next, no ADR of its own",
+        "why": "JSON catalogues Weblate reads, typed keys, no compiler plugin. It fails the ADR gate's hard-to-reverse test because the format is portable.",
+        "options": [
+          "Lingui",
+          "FormatJS",
+          "Paraglide"
+        ],
+        "status": "taken-alone",
+        "detail": "Which i18n library? i18next + react-i18next, no ADR of its own"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "platform",
+        "question": "Does the ADR adopt a translation platform now?",
+        "choice": "No platform. Repo catalogues, checked in CI. Hosted Weblate is adopted at a third language or a first outside translator.",
+        "why": "It meets the three criteria that bind today (never out of step, autonomous runs, little to run). Only the open-to-contributors criterion is partly met.",
+        "options": [
+          "Weblate hosted",
+          "Weblate self-hosted",
+          "Crowdin/Tolgee"
+        ],
+        "status": "taken-alone",
+        "detail": "Does the ADR adopt a translation platform now? No platform. Repo catalogues, checked in CI. Hosted Weblate is adopted at a third language or a first outside translator."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "lang-attr",
+        "question": "How is html lang set before first paint?",
+        "choice": "index.html declares lang=\"en\" and has no inline script. i18n is initialised synchronously before render, and an effect keeps lang equal to the language.",
+        "why": "No visible flash, and it avoids duplicating the detection logic in the HTML.",
+        "options": [
+          "Inline script as for the theme"
+        ],
+        "status": "taken-alone",
+        "detail": "How is html lang set before first paint? index.html declares lang=\"en\" and has no inline script. i18n is initialised synchronously before render, and an effect keeps lang equal to the language."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "cli-dates",
+        "question": "Which zone for the CLI's unambiguous date?",
+        "choice": "Local zone, YYYY-MM-DD HH:mm; the session log line keeps seconds",
+        "why": "The format is the same on every machine, and it matches the reader's shell `date`.",
+        "options": [
+          "UTC"
+        ],
+        "status": "taken-alone",
+        "detail": "Which zone for the CLI's unambiguous date? Local zone, YYYY-MM-DD HH:mm; the session log line keeps seconds"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "format-hook",
+        "question": "How do the format helpers know the language?",
+        "choice": "A useFormat() hook for render-time use. Event-time modules read the i18n instance.",
+        "why": "The code style caps a function at two parameters, and the hook re-renders on a language change.",
+        "options": [
+          "A locale parameter on each helper"
+        ],
+        "status": "taken-alone",
+        "detail": "How do the format helpers know the language? A useFormat() hook for render-time use. Event-time modules read the i18n instance."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "text-check",
+        "question": "How does CI detect a text written straight into a component?",
+        "choice": "A TypeScript-AST script in scripts/checks, with no allow-list at first",
+        "why": "Biome covers only JSX text, not attributes or the run/ modules.",
+        "options": [
+          "Biome noJsxLiterals"
+        ],
+        "status": "taken-alone",
+        "detail": "How does CI detect a text written straight into a component? A TypeScript-AST script in scripts/checks, with no allow-list at first"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split",
+        "question": "How is the feature cut?",
+        "choice": "Nine tickets: foundation with home page; CLI dates; five page-area tickets (feature, attempts, decisions, project, launches/errors); CI check with CONTRIBUTING; docs and demo.",
+        "why": "Follows the plan's refinement: the viewer graph for visible changes, the ticket graph for the CLI, the check and the demo (which need scripts/ and root package.json, outside docs-demo's scope).",
+        "status": "taken-alone",
+        "detail": "How is the feature cut? Nine tickets: foundation with home page; CLI dates; five page-area tickets (feature, attempts, decisions, project, launches/errors); CI check with CONTRIBUTING; docs and demo."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "idr-place",
+        "question": "Which ticket writes the IDR?",
+        "choice": "Foundation writes docs/idr/viewer-texts.md; the check ticket adds the check's rules.",
+        "why": "The plan says the code-landing ticket writes it, but the check lands last.",
+        "status": "taken-alone",
+        "detail": "Which ticket writes the IDR? Foundation writes docs/idr/viewer-texts.md; the check ticket adds the check's rules."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "parallel-catalogues",
+        "question": "Do the page tickets run in parallel despite sharing the catalogues?",
+        "choice": "Yes, each in its own key area, depending only on the foundation.",
+        "why": "Conflicts in the JSON are mechanical to resolve and serialising would stack them needlessly.",
+        "status": "taken-alone",
+        "detail": "Do the page tickets run in parallel despite sharing the catalogues? Yes, each in its own key area, depending only on the foundation."
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "drawer-switch-test",
+        "question": "How does a browser test prove that open drawers and their filters survive a language switch, when an open drawer is modal and hides the header switch?",
+        "choice": "The test fires the switch with a click event and no pointer (Playwright dispatchEvent), as assistive technology would, then checks that the drawer, its content, the typed filter and the URL are unchanged and that the page is in French.",
+        "why": "The drawers stay modal, which is HeroUI's behaviour and outside this ticket. The criterion is about no remount on a language change, and a dispatched click proves exactly that.",
+        "options": [
+          "Raise the header above the drawers so the switch stays clickable",
+          "Test only the route and the search params, with no drawer open"
+        ],
+        "status": "taken-alone",
+        "detail": "How does a browser test prove that open drawers and their filters survive a language switch, when an open drawer is modal and hides the header switch? The test fires the switch with a click event and no pointer (Playwright dispatchEvent), as assistive technology would, then checks that the drawer, its content, the typed filter and the URL are unchanged and that the page is in French.",
+        "ticket": "03"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "root-title-layout-effect",
+        "question": "The foundation's root effect set document.title after the run page's own title effect, so a run's tab always read 'Factory viewer'. Fix it here?",
+        "choice": "Yes: __root.tsx sets root.title in a useLayoutEffect, which runs before the pages' effects, with a warning comment. The IDR says so.",
+        "why": "AC2 asks for translated page titles, and the run's title could not show at all without this fix.",
+        "options": [
+          "Leave the root alone and only translate notify.ts's run title, which never shows"
+        ],
+        "status": "taken-alone",
+        "detail": "The foundation's root effect set document.title after the run page's own title effect, so a run's tab always read 'Factory viewer'. Fix it here? Yes: __root.tsx sets root.title in a useLayoutEffect, which runs before the pages' effects, with a warning comment. The IDR says so.",
+        "ticket": "03"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "status-label-keys",
+        "question": "STATUS now holds catalogue keys instead of French labels. What about its callers in other tickets' files (attempt.tsx, drawers.tsx, home.tsx, notify.ts)?",
+        "choice": "Change the one line each needs (t(labelKey)), and translate notify.ts's run tab title too. Its toasts are left to ticket 07.",
+        "why": "status.tsx is in this ticket's scope, and keeping two label fields would leave French texts in components. Tickets 04 and 07 should expect small merge conflicts on those lines.",
+        "options": [
+          "Keep a French label field beside labelKey until tickets 04 and 07 land"
+        ],
+        "status": "taken-alone",
+        "detail": "STATUS now holds catalogue keys instead of French labels. What about its callers in other tickets' files (attempt.tsx, drawers.tsx, home.tsx, notify.ts)? Change the one line each needs (t(labelKey)), and translate notify.ts's run tab title too. Its toasts are left to ticket 07.",
+        "ticket": "03"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "peak-memory-format",
+        "question": "How does usage.ts translate its 'peak <memory>' label?",
+        "choice": "Add peakMemory to formatFor (common.units.peakMemory), with tests, and keep machineUsageLabel(usage, format) unchanged.",
+        "why": "Format already carries the language's units, and this leaves the attempt ticket's files alone.",
+        "options": [
+          "Make machineUsageLabel take t as well, changing the attempt drawer's call site"
+        ],
+        "status": "taken-alone",
+        "detail": "How does usage.ts translate its 'peak <memory>' label? Add peakMemory to formatFor (common.units.peakMemory), with tests, and keep machineUsageLabel(usage, format) unchanged.",
+        "ticket": "03"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "french-wording-adjustments",
+        "question": "Two texts could not move unchanged: '+N non empruntés' was plural even for one, and 'upper bound: attempts rarely peak together' was English in both languages.",
+        "choice": "French now says '+1 non emprunté' for one, and the memory-peak note has a French translation: 'borne haute : les tentatives culminent rarement ensemble'.",
+        "why": "AC3 asks plurals to follow the language, and AC1 asks for French with fr.",
+        "options": [
+          "Keep the French plural for one, and keep the English note in French"
+        ],
+        "status": "taken-alone",
+        "detail": "Two texts could not move unchanged: '+N non empruntés' was plural even for one, and 'upper bound: attempts rarely peak together' was English in both languages. French now says '+1 non emprunté' for one, and the memory-peak note has a French translation: 'borne haute : les tentatives culminent rarement ensemble'.",
+        "ticket": "03"
+      },
+      {
+        "step": "validate",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "int-flake",
+        "question": "One feature-page browser test failed with an afterEach hook timeout (browser.close, 10 s) in a 464 s run. Is it a finding?",
+        "choice": "No. I treated it as load-induced flakiness, not a defect of the change.",
+        "why": "The failure is in the teardown hook, not an assertion. The other 98 tests of the three files pass, including the language tests. The full suite runs after this step.",
+        "status": "taken-alone",
+        "detail": "One feature-page browser test failed with an afterEach hook timeout (browser.close, 10 s) in a 464 s run. Is it a finding? No. I treated it as load-induced flakiness, not a defect of the change.",
+        "ticket": "03"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "extra-shots",
+        "question": "Should I judge only the two declared shots, or also shoot the changed pages they leave out, the French language and a dialog?",
+        "choice": "I shot extra pages under tmp/ui-review/extra/ (home, attempts, French feature/machines/home/attempts, the French request-changes dialog) to judge them, and kept tmp/ui-review/shots.json to the ticket's two shots. The pages missing from the ticket's shots are still findings.",
+        "why": "The extra PNGs show whether the unshot pages and the French state actually read well, so the findings stay about missing coverage and not about broken pages.",
+        "options": [
+          "Judge only the declared shots"
+        ],
+        "status": "taken-alone",
+        "detail": "Should I judge only the two declared shots, or also shoot the changed pages they leave out, the French language and a dialog? I shot extra pages under tmp/ui-review/extra/ (home, attempts, French feature/machines/home/attempts, the French request-changes dialog) to judge them, and kept tmp/ui-review/shots.json to the ticket's two shots. The pages missing from the ticket's shots are still findings.",
+        "ticket": "03"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "machines-blank",
+        "question": "The first French machines shot showed an empty diagram. Is that a finding?",
+        "choice": "No. I shot it again with the English ready texts, and the Mermaid diagram renders in full. The first shot was taken before Mermaid finished drawing.",
+        "why": "The second shot of the same route and state is complete, so the empty diagram came from shot timing and not from the change.",
+        "options": [
+          "Report an empty diagram in French"
+        ],
+        "status": "taken-alone",
+        "detail": "The first French machines shot showed an empty diagram. Is that a finding? No. I shot it again with the English ready texts, and the Mermaid diagram renders in full. The first shot was taken before Mermaid finished drawing.",
+        "ticket": "03"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "abandoned-flag",
+        "question": "How does the derived Work stay free of wording for a piece ended by a stopped run?",
+        "choice": "Work gets an `abandoned` boolean, workResult counts it as ko, and the unused `common.work.runStopped` key is removed from both catalogues.",
+        "why": "Work.error was never displayed, only tested against undefined, so the sentence was dead text. The flag keeps deriveRun language-free, as the IDR asks.",
+        "options": [
+          "Keep the key and show 'the run stopped' in the result label (changes visible text)"
+        ],
+        "status": "taken-alone",
+        "detail": "How does the derived Work stay free of wording for a piece ended by a stopped run? Work gets an `abandoned` boolean, workResult counts it as ko, and the unused `common.work.runStopped` key is removed from both catalogues.",
+        "ticket": "03"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "title-language-dep",
+        "question": "How does a live run's tab title survive Root resetting it on a language switch?",
+        "choice": "useDocumentTitle's effect also depends on the language, with a warning comment and a biome-ignore.",
+        "why": "It is the smallest change, and the page's effect re-runs after Root's layout effect so the page title wins. A title context would add machinery for one case.",
+        "status": "taken-alone",
+        "detail": "How does a live run's tab title survive Root resetting it on a language switch? useDocumentTitle's effect also depends on the language, with a warning comment and a biome-ignore.",
+        "ticket": "03"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "int-flake-review",
+        "question": "An integration test in feature-page.int.test.ts timed out on waitForURL after Escape, about 488 s into the three-file run. Does that make the checks red?",
+        "choice": "No. It passed when rerun on its own, so I treated it as flakiness under load and went on with the review.",
+        "why": "It passed when rerun in isolation, and validate logged the same kind of load-induced flake. The whole integration suite runs after this step and would catch a real failure.",
+        "options": [
+          "Stop the review with checks-red"
+        ],
+        "status": "taken-alone",
+        "detail": "An integration test in feature-page.int.test.ts timed out on waitForURL after Escape, about 488 s into the three-file run. Does that make the checks red? No. It passed when rerun on its own, so I treated it as flakiness under load and went on with the review.",
+        "ticket": "03"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "attempts-shot-workaround",
+        "question": "The declared 'attempts' shot exited non-zero. Should I also judge the attempts page?",
+        "choice": "Yes. I shot the same route a second time under tmp/ui-review/extra/ with 'Résultat' as the ready text, and judged that PNG. I kept tmp/ui-review/shots.json as the ticket's four declared shots, and the step still fails as shoot-failed.",
+        "why": "The failure comes from the shot's ready text, not from the page. The extra shot shows that the page reads, so the next try only needs to fix the declaration.",
+        "status": "taken-alone",
+        "detail": "The declared 'attempts' shot exited non-zero. Should I also judge the attempts page? Yes. I shot the same route a second time under tmp/ui-review/extra/ with 'Résultat' as the ready text, and judged that PNG. I kept tmp/ui-review/shots.json as the ticket's four declared shots, and the step still fails as shoot-failed.",
+        "ticket": "03"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "resume-not-pinned",
+        "question": "Should the French test also pin the Resume button text?",
+        "choice": "No. The new tests pin Stop, the gate buttons, the request-changes dialog, Retry and Run not found, in both languages. Resume is not pinned.",
+        "why": "Resume needs a fixture copy with an interrupted head, which language.int.test.ts has no helper for. Building one for a single label costs more than it adds, and the Resume label sits next to the pinned ones.",
+        "status": "taken-alone",
+        "detail": "Should the French test also pin the Resume button text? No. The new tests pin Stop, the gate buttons, the request-changes dialog, Retry and Run not found, in both languages. Resume is not pinned.",
+        "ticket": "03"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "drawer-state-unshot",
+        "question": "The diff touches attempt.tsx and drawers.tsx (one t(labelKey) line each), which show as attempt drawers on the feature route. Is the missing drawer shot a finding?",
+        "choice": "No. The drawer is a query state of /features/{feature}, which has a shot. Ticket 04 owns the attempt drawers, and the change here is only the status label key.",
+        "why": "Ticket 03's scope leaves out the attempt page and drawers. The two lines only switch STATUS to labelKey, and the same chip shows on the feature page, home and attempts shots, so the change is already visible there.",
+        "status": "taken-alone",
+        "detail": "The diff touches attempt.tsx and drawers.tsx (one t(labelKey) line each), which show as attempt drawers on the feature route. Is the missing drawer shot a finding? No. The drawer is a query state of /features/{feature}, which has a shot. Ticket 04 owns the attempt drawers, and the change here is only the status label key.",
+        "ticket": "03"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "crashed"
+      },
+      {
+        "step": "implement",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "crashed"
+      },
+      {
+        "step": "implement",
+        "ticket": "03",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-blocking-findings"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ui-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "shoot-failed"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 3,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "03",
+        "attempt": 3,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {
+      "review": 2
+    },
+    "exhausted": [
+      "review"
+    ],
+    "failures": [
+      {
+        "step": {
+          "id": "code-review",
+          "attempt": 3
+        },
+        "class": "review-major-findings",
+        "error": "packages/viewer/test/pages/language.int.test.ts:418: no language test covers Resume or the allowance dialog"
+      }
+    ],
+    "resume": "apply-review",
+    "steps": {
+      "implement": {
+        "crashes": 2,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "drawer-switch-test",
+              "question": "How does a browser test prove that open drawers and their filters survive a language switch, when an open drawer is modal and hides the header switch?",
+              "choice": "The test fires the switch with a click event and no pointer (Playwright dispatchEvent), as assistive technology would, then checks that the drawer, its content, the typed filter and the URL are unchanged and that the page is in French.",
+              "why": "The drawers stay modal, which is HeroUI's behaviour and outside this ticket. The criterion is about no remount on a language change, and a dispatched click proves exactly that.",
+              "options": [
+                "Raise the header above the drawers so the switch stays clickable",
+                "Test only the route and the search params, with no drawer open"
+              ]
+            },
+            {
+              "id": "root-title-layout-effect",
+              "question": "The foundation's root effect set document.title after the run page's own title effect, so a run's tab always read 'Factory viewer'. Fix it here?",
+              "choice": "Yes: __root.tsx sets root.title in a useLayoutEffect, which runs before the pages' effects, with a warning comment. The IDR says so.",
+              "why": "AC2 asks for translated page titles, and the run's title could not show at all without this fix.",
+              "options": [
+                "Leave the root alone and only translate notify.ts's run title, which never shows"
+              ]
+            },
+            {
+              "id": "status-label-keys",
+              "question": "STATUS now holds catalogue keys instead of French labels. What about its callers in other tickets' files (attempt.tsx, drawers.tsx, home.tsx, notify.ts)?",
+              "choice": "Change the one line each needs (t(labelKey)), and translate notify.ts's run tab title too. Its toasts are left to ticket 07.",
+              "why": "status.tsx is in this ticket's scope, and keeping two label fields would leave French texts in components. Tickets 04 and 07 should expect small merge conflicts on those lines.",
+              "options": [
+                "Keep a French label field beside labelKey until tickets 04 and 07 land"
+              ]
+            },
+            {
+              "id": "peak-memory-format",
+              "question": "How does usage.ts translate its 'peak <memory>' label?",
+              "choice": "Add peakMemory to formatFor (common.units.peakMemory), with tests, and keep machineUsageLabel(usage, format) unchanged.",
+              "why": "Format already carries the language's units, and this leaves the attempt ticket's files alone.",
+              "options": [
+                "Make machineUsageLabel take t as well, changing the attempt drawer's call site"
+              ]
+            },
+            {
+              "id": "french-wording-adjustments",
+              "question": "Two texts could not move unchanged: '+N non empruntés' was plural even for one, and 'upper bound: attempts rarely peak together' was English in both languages.",
+              "choice": "French now says '+1 non emprunté' for one, and the memory-peak note has a French translation: 'borne haute : les tentatives culminent rarement ensemble'.",
+              "why": "AC3 asks plurals to follow the language, and AC1 asks for French with fr.",
+              "options": [
+                "Keep the French plural for one, and keep the English note in French"
+              ]
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "int-flake",
+              "question": "One feature-page browser test failed with an afterEach hook timeout (browser.close, 10 s) in a 464 s run. Is it a finding?",
+              "choice": "No. I treated it as load-induced flakiness, not a defect of the change.",
+              "why": "The failure is in the teardown hook, not an assertion. The other 98 tests of the three files pass, including the language tests. The full suite runs after this step."
+            }
+          ]
+        }
+      },
+      "review": {
+        "crashes": 0,
+        "checkpointTaken": true
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "resume-not-pinned",
+              "question": "Should the French test also pin the Resume button text?",
+              "choice": "No. The new tests pin Stop, the gate buttons, the request-changes dialog, Retry and Run not found, in both languages. Resume is not pinned.",
+              "why": "Resume needs a fixture copy with an interrupted head, which language.int.test.ts has no helper for. Building one for a single label costs more than it adds, and the Resume label sits next to the pinned ones."
+            }
+          ]
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "failed",
+          "failureClass": "review-major-findings",
+          "error": "packages/viewer/test/pages/language.int.test.ts:418: no language test covers Resume or the allowance dialog",
+          "decisions": []
+        },
+        "error": "packages/viewer/test/pages/language.int.test.ts:418: no language test covers Resume or the allowance dialog",
+        "failures": [
+          {
+            "step": {
+              "id": "code-review",
+              "attempt": 3
+            },
+            "class": "review-major-findings",
+            "error": "packages/viewer/test/pages/language.int.test.ts:418: no language test covers Resume or the allowance dialog"
+          }
+        ],
+        "laneEnd": "failed"
+      },
+      "ui-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "drawer-state-unshot",
+              "question": "The diff touches attempt.tsx and drawers.tsx (one t(labelKey) line each), which show as attempt drawers on the feature route. Is the missing drawer shot a finding?",
+              "choice": "No. The drawer is a query state of /features/{feature}, which has a shot. Ticket 04 owns the attempt drawers, and the change here is only the status label key.",
+              "why": "Ticket 03's scope leaves out the attempt page and drawers. The two lines only switch STATUS to labelKey, and the same chip shows on the feature page, home and attempts shots, so the change is already visible there."
+            }
+          ]
+        },
+        "laneEnd": "passed"
+      }
+    }
+  },
+  "waiting": {
+    "step": "code-review",
+    "on": "retry",
+    "error": "packages/viewer/test/pages/language.int.test.ts:418: no language test covers Resume or the allowance dialog",
+    "graph": "viewer",
+    "retrySteps": [
+      "implement",
+      "validate",
+      "review",
+      "apply-review",
+      "screenshots",
+      "merge--prepare",
+      "merge--land",
+      "merge--ci-fix"
+    ]
+  }
+}

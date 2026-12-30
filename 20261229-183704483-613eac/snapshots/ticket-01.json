@@ -1,0 +1,641 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "issue-140",
+    "ticket": "01",
+    "graph": "viewer",
+    "naming": {},
+    "slug": "viewer-i18n-english-french",
+    "featureTrackerKey": "#140",
+    "featureDecisions": [
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "library",
+        "question": "Which i18n library?",
+        "choice": "i18next + react-i18next, no ADR of its own",
+        "why": "JSON catalogues Weblate reads, typed keys, no compiler plugin. It fails the ADR gate's hard-to-reverse test because the format is portable.",
+        "options": [
+          "Lingui",
+          "FormatJS",
+          "Paraglide"
+        ],
+        "status": "taken-alone",
+        "detail": "Which i18n library? i18next + react-i18next, no ADR of its own"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "platform",
+        "question": "Does the ADR adopt a translation platform now?",
+        "choice": "No platform. Repo catalogues, checked in CI. Hosted Weblate is adopted at a third language or a first outside translator.",
+        "why": "It meets the three criteria that bind today (never out of step, autonomous runs, little to run). Only the open-to-contributors criterion is partly met.",
+        "options": [
+          "Weblate hosted",
+          "Weblate self-hosted",
+          "Crowdin/Tolgee"
+        ],
+        "status": "taken-alone",
+        "detail": "Does the ADR adopt a translation platform now? No platform. Repo catalogues, checked in CI. Hosted Weblate is adopted at a third language or a first outside translator."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "lang-attr",
+        "question": "How is html lang set before first paint?",
+        "choice": "index.html declares lang=\"en\" and has no inline script. i18n is initialised synchronously before render, and an effect keeps lang equal to the language.",
+        "why": "No visible flash, and it avoids duplicating the detection logic in the HTML.",
+        "options": [
+          "Inline script as for the theme"
+        ],
+        "status": "taken-alone",
+        "detail": "How is html lang set before first paint? index.html declares lang=\"en\" and has no inline script. i18n is initialised synchronously before render, and an effect keeps lang equal to the language."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "cli-dates",
+        "question": "Which zone for the CLI's unambiguous date?",
+        "choice": "Local zone, YYYY-MM-DD HH:mm; the session log line keeps seconds",
+        "why": "The format is the same on every machine, and it matches the reader's shell `date`.",
+        "options": [
+          "UTC"
+        ],
+        "status": "taken-alone",
+        "detail": "Which zone for the CLI's unambiguous date? Local zone, YYYY-MM-DD HH:mm; the session log line keeps seconds"
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "format-hook",
+        "question": "How do the format helpers know the language?",
+        "choice": "A useFormat() hook for render-time use. Event-time modules read the i18n instance.",
+        "why": "The code style caps a function at two parameters, and the hook re-renders on a language change.",
+        "options": [
+          "A locale parameter on each helper"
+        ],
+        "status": "taken-alone",
+        "detail": "How do the format helpers know the language? A useFormat() hook for render-time use. Event-time modules read the i18n instance."
+      },
+      {
+        "step": "plan",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "text-check",
+        "question": "How does CI detect a text written straight into a component?",
+        "choice": "A TypeScript-AST script in scripts/checks, with no allow-list at first",
+        "why": "Biome covers only JSX text, not attributes or the run/ modules.",
+        "options": [
+          "Biome noJsxLiterals"
+        ],
+        "status": "taken-alone",
+        "detail": "How does CI detect a text written straight into a component? A TypeScript-AST script in scripts/checks, with no allow-list at first"
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "split",
+        "question": "How is the feature cut?",
+        "choice": "Nine tickets: foundation with home page; CLI dates; five page-area tickets (feature, attempts, decisions, project, launches/errors); CI check with CONTRIBUTING; docs and demo.",
+        "why": "Follows the plan's refinement: the viewer graph for visible changes, the ticket graph for the CLI, the check and the demo (which need scripts/ and root package.json, outside docs-demo's scope).",
+        "status": "taken-alone",
+        "detail": "How is the feature cut? Nine tickets: foundation with home page; CLI dates; five page-area tickets (feature, attempts, decisions, project, launches/errors); CI check with CONTRIBUTING; docs and demo."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "idr-place",
+        "question": "Which ticket writes the IDR?",
+        "choice": "Foundation writes docs/idr/viewer-texts.md; the check ticket adds the check's rules.",
+        "why": "The plan says the code-landing ticket writes it, but the check lands last.",
+        "status": "taken-alone",
+        "detail": "Which ticket writes the IDR? Foundation writes docs/idr/viewer-texts.md; the check ticket adds the check's rules."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "parallel-catalogues",
+        "question": "Do the page tickets run in parallel despite sharing the catalogues?",
+        "choice": "Yes, each in its own key area, depending only on the foundation.",
+        "why": "Conflicts in the JSON are mechanical to resolve and serialising would stack them needlessly.",
+        "status": "taken-alone",
+        "detail": "Do the page tickets run in parallel despite sharing the catalogues? Yes, each in its own key area, depending only on the foundation."
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "format-api",
+        "question": "How do the format helpers reach the modules outside the home page that used them, before their own tickets move their texts?",
+        "choice": "format.ts exports formatFor(language = the instance's language) and useFormat(). Every component that used a helper now calls useFormat(). The non-component modules (usage.ts, work.ts, interventions.ts, attemptDuration) call formatFor() with no argument, which reads the instance.",
+        "why": "One API, no fr-FR left, and knip stays green (formatFor is used in production). It touches only the import lines of the other pages, not their texts, so the page tickets still own their wording.",
+        "options": [
+          "Keep the old named exports clock/day/… as wrappers that read the instance",
+          "Pass t or the language into every non-component module now"
+        ],
+        "status": "taken-alone",
+        "detail": "How do the format helpers reach the modules outside the home page that used them, before their own tickets move their texts? format.ts exports formatFor(language = the instance's language) and useFormat(). Every component that used a helper now calls useFormat(). The non-component modules (usage.ts, work.ts, interventions.ts, attemptDuration) call formatFor() with no argument, which reads the instance.",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "shared-components-left",
+        "question": "Which shared modules shown on the home page does this ticket translate?",
+        "choice": "Only the home page's own modules: components/home/**, routes/index.tsx, feature-filter.ts (the unknown label) and run/environment-line.ts. status.tsx, slow-badge.tsx and tracker-issues-field.tsx keep their French until tickets 03 and 05, which list them in their scope.",
+        "why": "Tickets 03 and 05 name these files in their scope. Until then a status chip label on the home page is still French, e.g. 'plan: passé'.",
+        "options": [
+          "Translate status.tsx and tracker-issues-field.tsx here too"
+        ],
+        "status": "taken-alone",
+        "detail": "Which shared modules shown on the home page does this ticket translate? Only the home page's own modules: components/home/**, routes/index.tsx, feature-filter.ts (the unknown label) and run/environment-line.ts. status.tsx, slow-badge.tsx and tracker-issues-field.tsx keep their French until tickets 03 and 05, which list them in their scope.",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "english-labels-kept",
+        "question": "What is the French of texts the current UI already shows in English (Features, Project, Documentation, Main, Factory viewer, Pipeline, Feature)?",
+        "choice": "The current wording, unchanged, in fr.json too",
+        "why": "AC 8 moves the current wording unchanged; these labels are also domain terms or product names.",
+        "options": [
+          "Translate them, e.g. Projet"
+        ],
+        "status": "taken-alone",
+        "detail": "What is the French of texts the current UI already shows in English (Features, Project, Documentation, Main, Factory viewer, Pipeline, Feature)? The current wording, unchanged, in fr.json too",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "test-pages-folder",
+        "question": "test/ went over the folder-size limit of 12 files once language.int.test.ts was added. How should it be split?",
+        "choice": "The browser tests of the pages (feature-page, home-page, new-run-card, project-page, language) move to test/pages/ and import #viewer/test/helpers.ts and #viewer/test/browser.ts",
+        "why": "The language test covers several pages, not only the home page. A pages/ folder groups what the five files have in common.",
+        "options": [
+          "Merge the language test into home-page.int.test.ts"
+        ],
+        "status": "taken-alone",
+        "detail": "test/ went over the folder-size limit of 12 files once language.int.test.ts was added. How should it be split? The browser tests of the pages (feature-page, home-page, new-run-card, project-page, language) move to test/pages/ and import #viewer/test/helpers.ts and #viewer/test/browser.ts",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "node-language",
+        "question": "Which language does the i18n instance start in outside a browser (unit tests)?",
+        "choice": "English: detection reads navigator.languages only when a document exists",
+        "why": "Otherwise a unit test of a non-component module would depend on the developer's locale. vitest.config.ts is outside the write scope, so it cannot set LANG.",
+        "options": [
+          "Read Node's navigator.languages, which follows the machine's LANG"
+        ],
+        "status": "taken-alone",
+        "detail": "Which language does the i18n instance start in outside a browser (unit tests)? English: detection reads navigator.languages only when a document exists",
+        "ticket": "01"
+      },
+      {
+        "step": "implement",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "switch-test-click",
+        "question": "How does the browser test click the switch without Playwright moving the scroll?",
+        "choice": "A mouse click at the switch's bounding box, with a Warning comment explaining why",
+        "why": "locator.click() scrolls the sticky header back to its place in the flow, i.e. the top of the page. It does the same to the theme switch, so the reset comes from Playwright, not from the viewer.",
+        "options": [
+          "locator.click()"
+        ],
+        "status": "taken-alone",
+        "detail": "How does the browser test click the switch without Playwright moving the scroll? A mouse click at the switch's bounding box, with a Warning comment explaining why",
+        "ticket": "01"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "render-time-format-collision",
+        "question": "review-security-bugs names a collision with review-quality at interventions.ts:22 (bug: stale numbers after a switch vs architecture: IDR render-time rule); and usage.ts:38 carries both an architecture and a performance finding. Merge or keep, and which fix?",
+        "choice": "Keep all four findings as distinct defects (rule breach, visible stale render, Intl rebuild cost). One fix for apply-review: render-time helpers (firstPassOf, attemptDuration, usageLabel, machineUsageLabel, workTimes/workLabel) take the Format (or the needed formatter) from the caller's useFormat(), and formatFor is memoized per language with fixed(1)/fixed(2) built once.",
+        "why": "The fixes are compatible, and passing the Format in addresses the IDR breach and the stale render together. Memoizing alone would leave components that are not subscribed to the language showing the old one.",
+        "options": [
+          "Merge the security-bugs bug finding into the quality architecture findings as a duplicate",
+          "Fix only by memoizing formatFor, keeping the no-argument calls"
+        ],
+        "status": "taken-alone",
+        "detail": "review-security-bugs names a collision with review-quality at interventions.ts:22 (bug: stale numbers after a switch vs architecture: IDR render-time rule); and usage.ts:38 carries both an architecture and a performance finding. Merge or keep, and which fix? Keep all four findings as distinct defects (rule breach, visible stale render, Intl rebuild cost). One fix for apply-review: render-time helpers (firstPassOf, attemptDuration, usageLabel, machineUsageLabel, workTimes/workLabel) take the Format (or the needed formatter) from the caller's useFormat(), and formatFor is memoized per language with fixed(1)/fixed(2) built once.",
+        "ticket": "01"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "extra-shots",
+        "question": "How do I judge the changed pages the ticket did not shoot?",
+        "choice": "I shot them myself into tmp/ui-review/extra/ (x-feature, x-attempts, x-drawer, x-steps). They are evidence only. tmp/ui-review/shots.json keeps the ticket's own three shots.",
+        "why": "A missing shot is a major finding either way, but shooting the pages showed a real layout break (the wrapped clock) that the ticket's shots could not reveal.",
+        "status": "taken-alone",
+        "detail": "How do I judge the changed pages the ticket did not shoot? I shot them myself into tmp/ui-review/extra/ (x-feature, x-attempts, x-drawer, x-steps). They are evidence only. tmp/ui-review/shots.json keeps the ticket's own three shots.",
+        "ticket": "01"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "mixed-language",
+        "question": "Are the French texts left on English pages (status chips, feature page labels) defects?",
+        "choice": "Minor or nit, not blocking",
+        "why": "The implement decisions 'shared-components-left' and 'format-api' leave them to tickets 03 to 06.",
+        "status": "taken-alone",
+        "detail": "Are the French texts left on English pages (status chips, feature page labels) defects? Minor or nit, not blocking",
+        "ticket": "01"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "format-split",
+        "question": "knip flagged formatFor unused in production once render-time helpers took a Format. How to keep it exported for tests?",
+        "choice": "Moved formatFor (memoized per language) and the Format type to src/format-for.ts; format.ts keeps useFormat and imports it. The no-argument default is gone.",
+        "why": "A production module now imports formatFor, so knip stays green without an ignore entry. No call reads the instance's language at render time any more.",
+        "options": [
+          "Add a knip ignore entry",
+          "Keep formatFor in format.ts and export it only for tests"
+        ],
+        "status": "taken-alone",
+        "detail": "knip flagged formatFor unused in production once render-time helpers took a Format. How to keep it exported for tests? Moved formatFor (memoized per language) and the Format type to src/format-for.ts; format.ts keeps useFormat and imports it. The no-argument default is gone.",
+        "ticket": "01"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "clock-24h",
+        "question": "How to stop the English 12-hour clock wrapping in the log and Début columns?",
+        "choice": "The clock uses hourCycle 'h23' in every language, so English shows 09:23:12.",
+        "why": "The README says the drawer shows HH:MM:SS, and the column is sized for 8 characters. A wider column would still leave AM/PM noise.",
+        "options": [
+          "Widen the w-[8ch] columns"
+        ],
+        "status": "taken-alone",
+        "detail": "How to stop the English 12-hour clock wrapping in the log and Début columns? The clock uses hourCycle 'h23' in every language, so English shows 09:23:12.",
+        "ticket": "01"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "launch-shot",
+        "question": "Add a shot of /launches/$launchId?",
+        "choice": "No: contested. The fixture server returns no launches.",
+        "why": "fixture-server.ts has launches: () => [], and the fixture has no launch record. Adding one would change the fixtures and the server, beyond this ticket.",
+        "status": "taken-alone",
+        "detail": "Add a shot of /launches/$launchId? No: contested. The fixture server returns no launches.",
+        "ticket": "01"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "tz-test-owner",
+        "question": "review-security-bugs and review-tests both report the ineffective TZ stub at format-for.test.ts:107 (bug vs tests), and security-bugs names a collision with review-quality there. Which finding is kept?",
+        "choice": "Keep the review-tests finding; the review-security-bugs one is merged as its duplicate. review-quality has no finding at that anchor, so the named collision has nothing to arbitrate.",
+        "why": "The defect lives in a test (an environment-dependent assertion), with no production effect: a browser's zone does not change while the viewer runs. Test worth is review-tests' dimension.",
+        "options": [
+          "Keep the review-security-bugs finding as a bug"
+        ],
+        "status": "taken-alone",
+        "detail": "review-security-bugs and review-tests both report the ineffective TZ stub at format-for.test.ts:107 (bug vs tests), and security-bugs names a collision with review-quality there. Which finding is kept? Keep the review-tests finding; the review-security-bugs one is merged as its duplicate. review-quality has no finding at that anchor, so the named collision has nothing to arbitrate.",
+        "ticket": "01"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "tz-test-fix",
+        "question": "Both reviewers offer two fixes: set TZ: 'UTC' in the unit project's env in vitest.config.ts, or give formatFor an explicit timeZone. Which one should apply-review take?",
+        "choice": "Neither changes production or config: drop the beforeEach/afterEach stubEnv and build the test's input dates from local components (e.g. new Date(2026, 10, 4, 14, 5, 9).toISOString()), so '14:05:09' holds in every zone despite the cache.",
+        "why": "The implement decision 'node-language' records vitest.config.ts as outside the ticket's write scope, and a timeZone parameter would add a test-only option to the production API (and an uncached path knip may flag). Local-component dates make the assertion zone-independent with a test-only change.",
+        "options": [
+          "TZ: 'UTC' in vitest.config.ts unit env",
+          "An explicit timeZone parameter on formatFor"
+        ],
+        "status": "taken-alone",
+        "detail": "Both reviewers offer two fixes: set TZ: 'UTC' in the unit project's env in vitest.config.ts, or give formatFor an explicit timeZone. Which one should apply-review take? Neither changes production or config: drop the beforeEach/afterEach stubEnv and build the test's input dates from local components (e.g. new Date(2026, 10, 4, 14, 5, 9).toISOString()), so '14:05:09' holds in every zone despite the cache.",
+        "ticket": "01"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "evidence-after-shoot-failure",
+        "question": "The ticket's shots.json fails at project-header. Do I stop there, or still judge the other pages?",
+        "choice": "I shot the remaining ticket shots from tmp/ui-review/rest.json, plus project-header without the broken waitFor (project-header-noawait), and judged them. They are evidence only. tmp/ui-review/shots.json keeps the ticket's shots unchanged.",
+        "why": "The next attempt then learns that the wrapped clock and the missing shots are fixed, and that only the shot declaration and the launch fixture are left.",
+        "options": [
+          "Stop at the shoot failure and judge nothing"
+        ],
+        "status": "taken-alone",
+        "detail": "The ticket's shots.json fails at project-header. Do I stop there, or still judge the other pages? I shot the remaining ticket shots from tmp/ui-review/rest.json, plus project-header without the broken waitFor (project-header-noawait), and judged them. They are evidence only. tmp/ui-review/shots.json keeps the ticket's shots unchanged.",
+        "ticket": "01"
+      },
+      {
+        "step": "ui-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "launch-shot-contest",
+        "question": "apply-review contested the missing /launches/$launchId shot because the fixture has no launch. Keep the finding?",
+        "choice": "Keep it as major",
+        "why": "The ticket rewrote components/home/launch.tsx, which the launch page and the home page's running launches render, and no shot shows them. The ui-review rules say a state the fixture lacks is a major finding asking the ticket to add it to fixtures/viewer-run/, not something to work around.",
+        "options": [
+          "Drop it as out of the ticket's scope"
+        ],
+        "status": "taken-alone",
+        "detail": "apply-review contested the missing /launches/$launchId shot because the fixture has no launch. Keep the finding? Keep it as major",
+        "ticket": "01"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "shot-launch-fixture",
+        "question": "Where does the shot's launch live, given actions.launches is in-memory and fixtures/viewer-run holds no launch record?",
+        "choice": "serveFixture takes a `launches` option (default none); shoot.ts passes SHOT_LAUNCH (a failed launch) only when --shots declares shots, and a route may use `{launch}`, replaced by its id. The doc screenshots are unchanged.",
+        "why": "Launches come from the server's actions, not from fixture files. Always serving one would change the committed home screenshot.",
+        "status": "taken-alone",
+        "detail": "Where does the shot's launch live, given actions.launches is in-memory and fixtures/viewer-run holds no launch record? serveFixture takes a `launches` option (default none); shoot.ts passes SHOT_LAUNCH (a failed launch) only when --shots declares shots, and a route may use `{launch}`, replaced by its id. The doc screenshots are unchanged.",
+        "ticket": "01"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "language-reader-file",
+        "question": "Where does the reader hook useCurrentLanguage live?",
+        "choice": "src/i18n/current-language.ts, separate from language.ts",
+        "why": "language.ts touches `document`, and format.ts is pulled into the node tsconfig project, which has no DOM lib, so importing language.ts there fails typecheck.",
+        "status": "taken-alone",
+        "detail": "Where does the reader hook useCurrentLanguage live? src/i18n/current-language.ts, separate from language.ts",
+        "ticket": "01"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "flaky-telemetry-timeout",
+        "question": "pnpm test failed once: a 5 s timeout in packages/telemetry/src/jsonl.test.ts:235, a package this change does not touch. Stop the review as checks-red?",
+        "choice": "Re-ran it: the test passed alone and the whole suite passed (3117/3117), so the checks count as green and the review went on.",
+        "why": "It is a timeout under load in an untouched package, and it passed on rerun. Stopping would fail the ticket for a flake that is not its own.",
+        "options": [
+          "Fail the review with checks-red"
+        ],
+        "status": "taken-alone",
+        "detail": "pnpm test failed once: a 5 s timeout in packages/telemetry/src/jsonl.test.ts:235, a package this change does not touch. Stop the review as checks-red? Re-ran it: the test passed alone and the whole suite passed (3117/3117), so the checks count as green and the review went on.",
+        "ticket": "01"
+      }
+    ],
+    "history": [
+      {
+        "step": "implement",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "validate",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ui-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "shoot-failed"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "01",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "ui-review",
+        "ticket": "01",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "screenshots",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--prepare",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "merge--land",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "implement": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "format-api",
+              "question": "How do the format helpers reach the modules outside the home page that used them, before their own tickets move their texts?",
+              "choice": "format.ts exports formatFor(language = the instance's language) and useFormat(). Every component that used a helper now calls useFormat(). The non-component modules (usage.ts, work.ts, interventions.ts, attemptDuration) call formatFor() with no argument, which reads the instance.",
+              "why": "One API, no fr-FR left, and knip stays green (formatFor is used in production). It touches only the import lines of the other pages, not their texts, so the page tickets still own their wording.",
+              "options": [
+                "Keep the old named exports clock/day/… as wrappers that read the instance",
+                "Pass t or the language into every non-component module now"
+              ]
+            },
+            {
+              "id": "shared-components-left",
+              "question": "Which shared modules shown on the home page does this ticket translate?",
+              "choice": "Only the home page's own modules: components/home/**, routes/index.tsx, feature-filter.ts (the unknown label) and run/environment-line.ts. status.tsx, slow-badge.tsx and tracker-issues-field.tsx keep their French until tickets 03 and 05, which list them in their scope.",
+              "why": "Tickets 03 and 05 name these files in their scope. Until then a status chip label on the home page is still French, e.g. 'plan: passé'.",
+              "options": [
+                "Translate status.tsx and tracker-issues-field.tsx here too"
+              ]
+            },
+            {
+              "id": "english-labels-kept",
+              "question": "What is the French of texts the current UI already shows in English (Features, Project, Documentation, Main, Factory viewer, Pipeline, Feature)?",
+              "choice": "The current wording, unchanged, in fr.json too",
+              "why": "AC 8 moves the current wording unchanged; these labels are also domain terms or product names.",
+              "options": [
+                "Translate them, e.g. Projet"
+              ]
+            },
+            {
+              "id": "test-pages-folder",
+              "question": "test/ went over the folder-size limit of 12 files once language.int.test.ts was added. How should it be split?",
+              "choice": "The browser tests of the pages (feature-page, home-page, new-run-card, project-page, language) move to test/pages/ and import #viewer/test/helpers.ts and #viewer/test/browser.ts",
+              "why": "The language test covers several pages, not only the home page. A pages/ folder groups what the five files have in common.",
+              "options": [
+                "Merge the language test into home-page.int.test.ts"
+              ]
+            },
+            {
+              "id": "node-language",
+              "question": "Which language does the i18n instance start in outside a browser (unit tests)?",
+              "choice": "English: detection reads navigator.languages only when a document exists",
+              "why": "Otherwise a unit test of a non-component module would depend on the developer's locale. vitest.config.ts is outside the write scope, so it cannot set LANG.",
+              "options": [
+                "Read Node's navigator.languages, which follows the machine's LANG"
+              ]
+            },
+            {
+              "id": "switch-test-click",
+              "question": "How does the browser test click the switch without Playwright moving the scroll?",
+              "choice": "A mouse click at the switch's bounding box, with a Warning comment explaining why",
+              "why": "locator.click() scrolls the sticky header back to its place in the flow, i.e. the top of the page. It does the same to the theme switch, so the reset comes from Playwright, not from the viewer.",
+              "options": [
+                "locator.click()"
+              ]
+            }
+          ]
+        }
+      },
+      "validate": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "review": {
+        "crashes": 0,
+        "checkpointTaken": true
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "shot-launch-fixture",
+              "question": "Where does the shot's launch live, given actions.launches is in-memory and fixtures/viewer-run holds no launch record?",
+              "choice": "serveFixture takes a `launches` option (default none); shoot.ts passes SHOT_LAUNCH (a failed launch) only when --shots declares shots, and a route may use `{launch}`, replaced by its id. The doc screenshots are unchanged.",
+              "why": "Launches come from the server's actions, not from fixture files. Always serving one would change the committed home screenshot."
+            },
+            {
+              "id": "language-reader-file",
+              "question": "Where does the reader hook useCurrentLanguage live?",
+              "choice": "src/i18n/current-language.ts, separate from language.ts",
+              "why": "language.ts touches `document`, and format.ts is pulled into the node tsconfig project, which has no DOM lib, so importing language.ts there fails typecheck."
+            }
+          ]
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "flaky-telemetry-timeout",
+              "question": "pnpm test failed once: a 5 s timeout in packages/telemetry/src/jsonl.test.ts:235, a package this change does not touch. Stop the review as checks-red?",
+              "choice": "Re-ran it: the test passed alone and the whole suite passed (3117/3117), so the checks count as green and the review went on.",
+              "why": "It is a timeout under load in an untouched package, and it passed on rerun. Stopping would fail the ticket for a flake that is not its own.",
+              "options": [
+                "Fail the review with checks-red"
+              ]
+            }
+          ]
+        },
+        "laneEnd": "passed"
+      },
+      "ui-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        },
+        "laneEnd": "passed"
+      },
+      "screenshots": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--prepare": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "merge--land": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
