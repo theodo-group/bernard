@@ -22,7 +22,7 @@ describe.concurrent('a ticket’s workspace readied ahead', () => {
 
     expect(startedByReadying).toBe('invoices-01\n')
     expect(readFileSync(join(root, 'started'), 'utf8')).toBe('invoices-01\n')
-  }, 60_000)
+  })
 })
 
 describe.concurrent('a parked ticket’s workspace', () => {
@@ -37,7 +37,7 @@ describe.concurrent('a parked ticket’s workspace', () => {
     expect(stoppedThen).toBe(true)
     expect(readFileSync(join(root, 'started'), 'utf8')).toBe('invoices-01\n')
     expect(existsSync(join(root, 'stopped.invoices-01'))).toBe(false)
-  }, 60_000)
+  })
 
   it('is stopped once, and a ticket with no workspace stops nothing', async () => {
     const { root, runner } = fake()
@@ -49,5 +49,5 @@ describe.concurrent('a parked ticket’s workspace', () => {
     await coder.park(id.FEATURE, TicketId.parse('02'))
 
     expect(readFileSync(join(root, 'stops'), 'utf8')).toBe('invoices-01\n')
-  }, 60_000)
+  })
 })

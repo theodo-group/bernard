@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tempFolder } from '@bernard/testing/temp-folder'
-import { heard } from '@bernard/testing/waits'
+import { heard, waiting } from '@bernard/testing/waits'
 import { startDemoStub } from '#cli-test/helpers/fakes/demo-stubs.ts'
 import { anyOf, changesIn, outputOf } from '#cli-test/helpers/runs/changes.ts'
 import { initRepo, overlayFiles, writeFiles } from './git-project.ts'
@@ -160,7 +160,10 @@ async function endOf(
   } finally {
     child.kill()
   }
-  const [status] = await closed
+  const [status] = await waiting(
+    () => `bernard ${args.join(' ')} to end once stopped:\n${stdout}${stderr}`,
+    () => closed,
+  )
   return { status, stdout, stderr }
 }
 

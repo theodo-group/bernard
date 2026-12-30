@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { aRunIdentity } from '@bernard/testing/run-identity'
+import { heard } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { createBranchTelemetry } from '#cli/adapters/git/run-archive.ts'
 import { findBranchRunArchive } from '#cli/adapters/git/run-archive-reads.ts'
@@ -46,6 +47,32 @@ const restoring = (root: string, folder: string): (() => Promise<void>) => {
     throw new Error('the branch telemetry has an archive')
   }
   return archive.restore
+}
+
+/** Counts the ended passes, so that a test knows when what the first ones did is over. */
+function passesOf(restore: () => Promise<void>) {
+  let ended = 0
+  let onEnded = () => {}
+  return {
+    restore: async () => {
+      try {
+        await restore()
+      } finally {
+        ended += 1
+        onEnded()
+      }
+    },
+    several: () =>
+      heard(() => ended >= 3, {
+        what: () => `3 passes, ${ended} of which ended`,
+        subscribe: (changed) => {
+          onEnded = changed
+          return () => {
+            onEnded = () => {}
+          }
+        },
+      }),
+  }
 }
 
 const traceOf = async (root: string, run: string) =>
@@ -95,12 +122,13 @@ describe('viewing archived runs', () => {
     const root = project()
     const warnings: string[] = []
 
-    const stop = followArchive(restoring(root, 'viewer'), {
+    const { restore, several } = passesOf(restoring(root, 'viewer'))
+    const stop = followArchive(restore, {
       warn: (line) => warnings.push(line),
       say: () => {},
       every: 20,
     })
-    await new Promise((resolve) => setTimeout(resolve, 200))
+    await several()
     stop()
 
     expect(warnings).toEqual([])
@@ -113,12 +141,13 @@ describe('viewing archived runs', () => {
     rmSync(remoteOf(root), { recursive: true, force: true })
     const warnings: string[] = []
 
-    const stop = followArchive(restoring(root, 'viewer'), {
+    const { restore, several } = passesOf(restoring(root, 'viewer'))
+    const stop = followArchive(restore, {
       warn: (line) => warnings.push(line),
       say: () => {},
       every: 20,
     })
-    await new Promise((resolve) => setTimeout(resolve, 400))
+    await several()
     stop()
 
     expect(warnings).toHaveLength(1)

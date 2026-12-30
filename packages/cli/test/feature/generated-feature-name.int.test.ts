@@ -35,7 +35,7 @@ const featureLog = (project: CliProject, feature: string) =>
 const maintain = (project: CliProject, ...args: string[]) =>
   project.bernard(['run', ...args, '--pipeline', 'maintenance', '--foreground', '--yes'], AHEAD)
 
-describe.concurrent('bernard run with no feature, without a terminal', { timeout: 300_000 }, () => {
+describe.concurrent('bernard run with no feature, without a terminal', () => {
   it('starts a maintenance feature named after the pipeline and the UTC date, and prints it', async ({ undecided }) => {
     const day = utcDay()
 
@@ -201,7 +201,7 @@ describe.concurrent('bernard run with no feature, without a terminal', { timeout
   })
 })
 
-describe.concurrent('bernard run with no feature, at a terminal', { timeout: 300_000 }, () => {
+describe.concurrent('bernard run with no feature, at a terminal', () => {
   it('starts a maintenance feature asking nothing', async ({ undecided }) => {
     const day = utcDay()
 

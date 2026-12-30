@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { parseTraceLine } from '@bernard/contracts/record/trace'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
 import { describe, expect, it } from 'vitest'
+import { killListed } from '#cli-test/helpers/machine/processes.ts'
 import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 
 const CONFIG = {
@@ -15,8 +16,9 @@ const CONFIG = {
 `,
   pipelines: `export default { pipelines: {
   main: {
+    commandTimeout: '1h',
     upstream: { start: 'plan', steps: { plan: { prompt: 'plan', onPass: 'tickets' }, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } },
-    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { command: 'echo $$ > build.pid; exec sleep 60', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
+    downstream: { start: 'report', steps: { report: { prompt: 'report', onPass: 'DONE' } } }, delivery: { graphs: { ticket: { start: 'build', steps: { build: { command: 'echo $$ > build.pid; exec sleep 3600', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } } } },
   },
 } }
 `,
@@ -29,14 +31,15 @@ async function endOf(cwd: string) {
   return trace.flatMap((line) => parseTraceLine(line) ?? []).findLast((event) => event.type === 'run.end')
 }
 
-describe('a run writes how it ended', { timeout: 120_000 }, () => {
-  it('as interrupted, when a signal stops it', async ({ onTestFinished }) => {
+describe('a run writes how it ended', () => {
+  it('as interrupted, when a signal stops it', async ({ onTestFailed, onTestFinished }) => {
     const project = cliProject(CONFIG, onTestFinished)
     const pidFile = join(project.cwd, 'tmp/factory/worktrees/invoices-01/build.pid')
+    onTestFailed(() => killListed(pidFile))
     const run = project.start(['run', 'invoices', '--foreground'])
-    await run.until(() => existsSync(pidFile) && readFileSync(pidFile, 'utf8').trim() !== '', {
+    await run.reached(() => existsSync(pidFile) && readFileSync(pidFile, 'utf8').trim() !== '', {
       what: 'the build command',
-      timeout: 60_000,
+      signals: [...project.signals, dirname(pidFile)],
     })
 
     run.child.kill('SIGTERM')

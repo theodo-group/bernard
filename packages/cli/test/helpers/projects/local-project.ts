@@ -139,7 +139,7 @@ export const step = (request: Partial<StepRequest> = {}): StepRequest => {
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
-    maxSilence: 60_000,
+    maxSilence: 3_600_000,
     attempt: 1,
     branch: BranchName.parse(`ticket/invoices-${ticket}`),
     baseBranch: id.MAIN_BRANCH,
@@ -157,7 +157,7 @@ export const featureStep = (request: Partial<StepRequest> = {}): StepRequest => 
   prompt: { params: {} },
   subagents: [],
   handoff: HandoffName.parse('plan'),
-  maxSilence: 60_000,
+  maxSilence: 3_600_000,
   attempt: 1,
   branch: BranchName.parse('feat/invoices'),
   baseBranch: id.MAIN_BRANCH,
@@ -180,7 +180,7 @@ export const began = (
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('implement'),
-    maxSilence: 60_000,
+    maxSilence: 3_600_000,
     attempt: 1,
     branch:
       owner.ticket === undefined

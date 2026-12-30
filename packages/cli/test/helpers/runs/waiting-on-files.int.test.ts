@@ -43,8 +43,9 @@ describe('waiting on a file', () => {
 })
 
 describe('gone', () => {
-  it('returns once the process has ended', async () => {
-    const child = spawn('sleep', ['60'])
+  it('returns once the process has ended', async ({ onTestFinished }) => {
+    const child = spawn('sleep', ['3600'])
+    onTestFinished(() => void child.kill('SIGKILL'))
     const ended = gone(child.pid ?? 0)
 
     child.kill('SIGKILL')

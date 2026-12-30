@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { resolve } from 'node:path'
-import { setTimeout as sleep } from 'node:timers/promises'
+import { listening } from '../../../packages/cli/test/helpers/fakes/demo-stubs.ts'
 import { scratchProject } from '../../../packages/cli/test/helpers/projects/scratch-project.ts'
 
 const port = process.argv[2] ?? '4322'
@@ -33,29 +33,15 @@ const view = spawn(process.execPath, [bin, 'view', '--port', port, '-C', project
     CLAUDE_CODE_OAUTH_TOKEN: 'token',
     GH_TOKEN: 'token',
   },
-  stdio: ['ignore', 'ignore', 'inherit'],
+  stdio: ['ignore', 'pipe', 'inherit'],
 })
 const url = `http://127.0.0.1:${port}`
 process.on('SIGINT', () => view.kill('SIGTERM'))
 process.on('SIGTERM', () => view.kill('SIGTERM'))
 
-async function served(): Promise<void> {
-  for (let waited = 0; ; waited += 200) {
-    try {
-      await fetch(`${url}/api/runs`)
-      return
-    } catch (error) {
-      if (view.exitCode !== null || waited > 20000) {
-        throw error
-      }
-      await sleep(200)
-    }
-  }
-}
-
 const closed = once(view, 'exit')
 try {
-  await served()
+  await listening(view)
   console.log('==> POST /api/run of the issue 331, with GITHUB_TRACKER_REPO and GITHUB_TRACKER_PROJECT unset: refused')
   const answer = await fetch(`${url}/api/run`, {
     method: 'POST',

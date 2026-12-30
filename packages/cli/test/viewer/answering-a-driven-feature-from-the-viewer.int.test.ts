@@ -43,15 +43,14 @@ async function waitingWhileDriven(context: TestContext): Promise<CliProject> {
   project.claude.answerTickets({ id: '01' }, { id: '02' })
   project.claude.hang('build', '02')
   const run = project.start(['run', 'invoices', '--foreground'])
-  await run.until(
+  await run.reached(
     async () =>
       project.claude.started('build', '02') === 1 &&
       (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01  waiting on a human at review'),
-    { what: 'ticket 01 at its gate while build 02 runs', timeout: 60_000 },
+    { what: 'ticket 01 at its gate while build 02 runs', signals: project.signals },
   )
-  const pid = run.child.pid ?? 0
-  process.kill(pid, 'SIGSTOP')
-  context.onTestFinished(() => void process.kill(pid, 'SIGCONT'))
+  run.child.kill('SIGSTOP')
+  context.onTestFinished(() => void run.child.kill('SIGCONT'))
   return project
 }
 
@@ -88,7 +87,7 @@ async function viewerOn(
   return { actions, checks: () => checks }
 }
 
-describe('the viewer answering a gate of a feature a process of this checkout drives', { timeout: 180_000 }, () => {
+describe('the viewer answering a gate of a feature a process of this checkout drives', () => {
   it('writes the answer to the inbox, naming its ticket and gate step, and starts no run session', async (context) => {
     const project = await waitingWhileDriven(context)
     const { actions, checks } = await viewerOn(project, context)

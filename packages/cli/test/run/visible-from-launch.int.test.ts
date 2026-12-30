@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import { jsonlTelemetry } from '@bernard/telemetry/jsonl'
+import { waiting } from '@bernard/testing/waits'
 import { createApi } from '@bernard/viewer/server/api'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { claudeCodeCredentials } from '#cli/credentials/credentials.ts'
@@ -129,111 +130,127 @@ const WAITING = { type: 'environment', where: '262-plan', action: 'wait', waited
 
 const runsOf = (options: RunOptions) => jsonlTelemetry(join(options.cwd, 'tmp', 'factory', 'runs')).runs()
 
-async function listed(options: RunOptions) {
-  await vi.waitFor(async () => expect(await runsOf(options)).toHaveLength(1), { timeout: 10_000 })
-  return runsOf(options)
+/** A double that never answers, and tells when it is called: what the run did before it is then over. */
+function hanging() {
+  const called = Promise.withResolvers<void>()
+  return {
+    call: () => {
+      called.resolve()
+      return NEVER()
+    },
+    reachedBy: (running: Promise<unknown>) =>
+      waiting(
+        () => 'the run to reach the double that hangs it',
+        () =>
+          Promise.race([
+            called.promise,
+            running.then(() => {
+              throw new Error('the run ended before it reached the double that hangs it')
+            }),
+          ]),
+      ),
+  }
 }
 
 describe('a run listed as soon as it opens', () => {
   it('is listed by `bernard run` while the runner prepares', async () => {
-    const options = projectRunningOn(hangingRunner({ prepare: NEVER }))
+    const prepare = hanging()
+    const options = projectRunningOn(hangingRunner({ prepare: prepare.call }))
 
-    void run({ ...options, fresh: false })
+    await prepare.reachedBy(run({ ...options, fresh: false }))
 
-    expect(await listed(options)).toEqual([
+    expect(await runsOf(options)).toEqual([
       expect.objectContaining({ feature: FEATURE, command: 'run', pid: process.pid }),
     ])
   })
 
   it('is listed by `bernard resume` while the records are read', async () => {
+    const read = hanging()
     const options = projectRunningOn(hangingRunner({ prepare: () => Promise.resolve() }))
 
-    void resume(options)
+    await read.reachedBy(resume({ ...options, createRecords: () => ({ ...hangingRecords, read: read.call }) }))
 
-    expect(await listed(options)).toEqual([
+    expect(await runsOf(options)).toEqual([
       expect.objectContaining({ feature: FEATURE, command: 'resume', pid: process.pid }),
     ])
   })
 
   it('is listed while the harness sets its credentials up', async () => {
+    const credentials = hanging()
     const options = projectRunningOn(hangingRunner({ prepare: NEVER }))
-    vi.mocked(claudeCodeCredentials).mockImplementationOnce(NEVER)
+    vi.mocked(claudeCodeCredentials).mockImplementationOnce(credentials.call)
 
-    void run({ ...options, fresh: false })
+    await credentials.reachedBy(run({ ...options, fresh: false }))
 
-    expect(await listed(options)).toEqual([
+    expect(await runsOf(options)).toEqual([
       expect.objectContaining({ feature: FEATURE, command: 'run', pid: process.pid }),
     ])
   })
 
   it('is listed by the viewer’s server as preparing, under its feature, with its environment, while the runner prepares', async () => {
+    const prepare = hanging()
     const options = projectRunningOn(hangingRunner({}))
-    void run({
-      ...options,
-      fresh: false,
-      createRunner: (_config, { context: runnerContext }) =>
-        hangingRunner({
-          prepare: () => {
-            runnerContext.onEvent(WAITING)
-            return NEVER()
-          },
-        }),
-    })
-
-    await vi.waitFor(
-      async () =>
-        expect(await listedByViewer(options)).toMatchObject([
-          {
-            feature: FEATURE,
-            status: 'preparing',
-            command: 'run',
-            pid: process.pid,
-            environment: { where: '262-plan', action: 'wait', waited: 1.5 },
-          },
-        ]),
-      { timeout: 10_000 },
+    await prepare.reachedBy(
+      run({
+        ...options,
+        fresh: false,
+        createRunner: (_config, { context: runnerContext }) =>
+          hangingRunner({
+            prepare: () => {
+              runnerContext.onEvent(WAITING)
+              return prepare.call()
+            },
+          }),
+      }),
     )
+
+    expect(await listedByViewer(options)).toMatchObject([
+      {
+        feature: FEATURE,
+        status: 'preparing',
+        command: 'run',
+        pid: process.pid,
+        environment: { where: '262-plan', action: 'wait', waited: 1.5 },
+      },
+    ])
   })
 
   it('is listed by the viewer’s server as preparing while `bernard resume` reads the records', async () => {
+    const read = hanging()
     const options = projectRunningOn(hangingRunner({}))
-    void resume({
-      ...options,
-      createRunner: (_config, { context: runnerContext }) =>
-        hangingRunner({
-          prepare: () => {
-            runnerContext.onEvent(WAITING)
-            return Promise.resolve()
-          },
-        }),
-    })
-
-    await vi.waitFor(
-      async () =>
-        expect(await listedByViewer(options)).toMatchObject([
-          {
-            feature: FEATURE,
-            status: 'preparing',
-            command: 'resume',
-            pid: process.pid,
-            environment: { where: '262-plan', action: 'wait', waited: 1.5 },
-          },
-        ]),
-      { timeout: 10_000 },
+    await read.reachedBy(
+      resume({
+        ...options,
+        createRecords: () => ({ ...hangingRecords, read: read.call }),
+        createRunner: (_config, { context: runnerContext }) =>
+          hangingRunner({
+            prepare: () => {
+              runnerContext.onEvent(WAITING)
+              return Promise.resolve()
+            },
+          }),
+      }),
     )
+
+    expect(await listedByViewer(options)).toMatchObject([
+      {
+        feature: FEATURE,
+        status: 'preparing',
+        command: 'resume',
+        pid: process.pid,
+        environment: { where: '262-plan', action: 'wait', waited: 1.5 },
+      },
+    ])
   })
 
   it('is listed by the viewer’s server as preparing while the harness sets its credentials up', async () => {
+    const credentials = hanging()
     const options = projectRunningOn(hangingRunner({}))
-    vi.mocked(claudeCodeCredentials).mockImplementationOnce(NEVER)
-    void run({ ...options, fresh: false })
+    vi.mocked(claudeCodeCredentials).mockImplementationOnce(credentials.call)
+    await credentials.reachedBy(run({ ...options, fresh: false }))
 
-    await vi.waitFor(
-      async () =>
-        expect(await listedByViewer(options)).toMatchObject([
-          { feature: FEATURE, status: 'preparing', command: 'run', pid: process.pid },
-        ]),
-      { timeout: 10_000 },
-    )
+    expect(await listedByViewer(options)).toMatchObject([
+      { feature: FEATURE, status: 'preparing', command: 'run', pid: process.pid },
+    ])
   })
 })

@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FeatureName } from '@bernard/contracts/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { heard } from '@bernard/testing/waits'
 import { afterEach, beforeEach, describe, expect, it, type TestContext, vi } from 'vitest'
 import { coderRunHost } from '#cli/adapters/coder/run/host.ts'
 import { startedByOf } from '#cli/author.ts'
@@ -15,6 +16,7 @@ import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
 import { cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { scratchProject } from '#cli-test/helpers/projects/scratch-project.ts'
 import { branchRecordReads } from '#cli-test/helpers/records/branch-records.ts'
+import { changesIn, seen } from '#cli-test/helpers/runs/changes.ts'
 import { killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
 
 const BIN = fileURLToPath(new URL('../../../../dist/bin.mjs', import.meta.url))
@@ -31,18 +33,13 @@ function identitiesIn(cwd: string): { command: string; startedBy?: string }[] {
     .map((run) => JSON.parse(readFileSync(join(runs, run, 'run.json'), 'utf8')))
 }
 
-async function until<T>(found: () => T | undefined, what: string): Promise<T> {
-  const deadline = Date.now() + 60_000
-  for (;;) {
-    const value = found()
-    if (value !== undefined) {
-      return value
-    }
-    if (Date.now() > deadline) {
-      throw new Error(`no ${what} within 60 s`)
-    }
-    await new Promise((resolve) => setTimeout(resolve, 200))
-  }
+async function identityIn(cwd: string, command: string) {
+  const found = () => identitiesIn(cwd).find((identity) => identity.command === command)
+  await heard(() => found() !== undefined, {
+    what: () => `the run.json of a ${command} in ${cwd}`,
+    subscribe: changesIn(join(cwd, 'tmp/factory/runs'), { deep: true }),
+  })
+  return found()
 }
 
 describe('who started a run', () => {
@@ -93,7 +90,7 @@ const REFUSED_BY_ITS_RUNNER = {
 `,
 }
 
-describe('the run.json of a run in the foreground', { timeout: 120_000 }, () => {
+describe('the run.json of a run in the foreground', () => {
   it('names the git identity of the project when no name is handed to it', async ({ onTestFinished }) => {
     const project = cliProject(REFUSED_BY_ITS_RUNNER, onTestFinished)
     refusingCoder(project.claude.bin)
@@ -174,7 +171,7 @@ async function typed(cli: Cli, command: 'run' | 'resume'): Promise<void> {
   }
 }
 
-describe('a run in its run session on Coder', { timeout: 180_000 }, () => {
+describe('a run in its run session on Coder', () => {
   function onCoder({ onTestFinished }: Pick<TestContext, 'onTestFinished'>) {
     const dir = fakeCoder()
     const work = featureWorkspace(dir)
@@ -196,19 +193,14 @@ describe('a run in its run session on Coder', { timeout: 180_000 }, () => {
     const { work, cli } = onCoder(context)
 
     await typed(cli, 'run')
-    const run = await until(
-      () => identitiesIn(work).find(({ command }) => command === 'run'),
-      'run.json of the run in the workspace',
-    )
+    const run = await identityIn(work, 'run')
     expect(run).toMatchObject({ feature: 'invoices', command: 'run', startedBy: 'Alice' })
 
     git(cli.cwd, 'config', 'user.name', 'Bob')
-    await until(() => (existsSync(join(work, 'tmp/factory/locks/invoices.lock')) ? undefined : true), 'free lock')
+    const locks = join(work, 'tmp/factory/locks')
+    await seen(locks, () => !existsSync(join(locks, 'invoices.lock')))
     await typed(cli, 'resume')
-    const resumed = await until(
-      () => identitiesIn(work).find(({ command }) => command === 'resume'),
-      'run.json of the resume in the workspace',
-    )
+    const resumed = await identityIn(work, 'resume')
     expect(resumed).toMatchObject({ feature: 'invoices', command: 'resume', startedBy: 'Bob' })
   })
 })

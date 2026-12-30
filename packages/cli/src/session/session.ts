@@ -12,7 +12,7 @@ import { launcher } from '#cli/overlay/prompts.ts'
 import { trapSignals } from '#cli/processes/trap-signals.ts'
 import type { Project } from '#cli/project.ts'
 import type { RecordsPort } from '#cli/records/port.ts'
-import { archiver, closeTelemetry, endingTrace } from '#cli/run/end.ts'
+import { archiver, endingTrace } from '#cli/run/end.ts'
 import { pipelineInspector } from '#cli/run/inspector.ts'
 import type { RunOptions } from '#cli/run/run.ts'
 import { attemptKey, serialize } from '#cli/run/trace.ts'
@@ -25,6 +25,7 @@ import { startRunWriter } from '#cli/telemetry.ts'
 import { reportTo, trackTickets } from '#cli/trackers/track.ts'
 import { withTrackerKeys } from '#cli/trackers/tracker.ts'
 import { appendThroughRecords } from './append-record.ts'
+import { flushed } from './flush.ts'
 import { progressLine } from './progress.ts'
 
 export type SessionOptions = Pick<
@@ -111,7 +112,7 @@ export async function open<T>(
   } else if (command === 'resume') {
     say(`feature ${feature}: run ${telemetry.run} resumed from its records, in ${telemetry.location}`)
   }
-  const close = () => closeTelemetry(telemetry, say)
+  const close = () => flushed(telemetry, say)
   const { trace, ended } = endingTrace(telemetry, say)
   const end = (status: 'failed' | 'interrupted', error?: string) => {
     if (!ended()) {
