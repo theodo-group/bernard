@@ -25,6 +25,7 @@ const project = scratchProject({
 `,
   pipelines: `export default { pipelines: {
   main: {
+    commandTimeout: '1h',
     upstream: { start: 'plan', steps: { plan: { prompt: 'Plan the feature.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } },
     downstream: { start: 'report', steps: { report: { prompt: 'Report on the feature.', onPass: 'DONE' } } },
     delivery: { graphs: { ticket: { start: 'build', steps: { build: {

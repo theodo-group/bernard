@@ -20,6 +20,7 @@ const project = scratchProject({
 `,
   pipelines: `export default { pipelines: {
   main: {
+    commandTimeout: '1h',
     upstream: { start: 'plan', steps: { plan: { prompt: 'Plan the feature.', onPass: 'tickets' }, tickets: { prompt: 'Cut the tickets.', onPass: 'DELIVER' } } },
     delivery: { graphs: { ticket: { start: 'build', steps: { build: {
       command: 'echo started >> build.log; exec sleep 3600',
