@@ -1,0 +1,3 @@
+{
+  "summary": "The failed check was integration (2). One test failed: session-and-git-hooks, 'names the term to use for a word the glossary avoids'. Commit ad374537 had removed the Pipeline entry from docs/glossary/pipeline.md, so the hook gave 'Ticket graph' for 'workflow' instead of Pipeline. I restored the entry (commit d8402527). That test file passes locally (39 tests), and pnpm lint, typecheck, test and check are green. Nothing was pushed."
+}
