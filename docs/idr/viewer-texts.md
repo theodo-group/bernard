@@ -58,6 +58,25 @@ How the run viewer keeps its texts in English and French, picks the language of 
 - The browser tests open a page with `newPage` of `test/helpers.ts`: locale `en`, time zone UTC. `screenshots/shoot.ts` shoots in `en`.
 - `test/pages/language.int.test.ts` opens pages with other locales.
 
+## The check
+
+`pnpm check viewer-texts` reads the catalogues and `src/`, without a browser, and fails on:
+
+| Finding | Rule |
+|---|---|
+| A key missing from a language | Each catalogue holds the same keys, plural suffixes folded into their base. |
+| A plural form missing | A plural base holds each category its language's `Intl.PluralRules` names: `one`, `other` in English, `one`, `many`, `other` in French. |
+| A variable missing | A key's `{{variables}}` are the same in each language; a plural's are those of all its forms. |
+| A key nothing uses | A key's base is quoted, `'…'`, `"…"` or `` `…` ``, in a `.ts` or `.tsx` of `src/` that is not a test. |
+| A text written in a component | See the list below. |
+
+- A text written in a component is JSX text with a letter, a literal in `aria-label`, `title`, `placeholder`, `label`, `description`, `alt` or `children`, or a string with a space between letters in `src/run/`, `src/components/` and `src/format.ts`.
+- A literal of an attribute or a JSX child is the value itself, both branches of a `?:`, both sides of `||`, `??` and `+`, and the right side of `&&`.
+- It does not look inside a `t(…)` or `i18n.t(…)` call.
+- It does not look at: `dev/` (the development bar), tests, `*.gen.ts`, `className` and `class`, imports and exports, and the message of a `new Error(…)`.
+- It does not count as a text: a file name (`progress.log`), a class list (each word a utility class), and an id: a property name, a literal type, a `case`, an index, and a side of `===`, `!==`, `==` or `!=`.
+- No allow-list: a false positive is fixed in the check.
+
 ## Where it lives
 
 - `packages/viewer/src/i18n/locales/`: the catalogues.
@@ -67,6 +86,7 @@ How the run viewer keeps its texts in English and French, picks the language of 
 - `packages/viewer/src/i18n/language.ts`: `useLanguage()`.
 - `packages/viewer/src/main.tsx`: the initialisation and `I18nProvider`.
 - `packages/viewer/src/routes/__root.tsx`: `LanguageSwitch`, the page title.
+- `scripts/checks/viewer-texts.ts`: the check, in `CHECK` of `scripts/checks/run.sh`.
 - `packages/viewer/src/format-for.ts`: `formatFor`, memoized per language. `packages/viewer/src/format.ts`: `useFormat`.
 
 ## Decisions

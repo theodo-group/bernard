@@ -68,6 +68,24 @@ The builders and doubles several packages need live in `@bernard/testing` ([pack
 
 A demo script fails by itself when its claim is false, and has no test of its own: it ends on an explicit `exit 1` when the output it checks is wrong. A demo that needs Docker, Coder, a token or Chromium declares it in `needs` of the `write` handoff, one of `docker`, `coder`, `claude-token`, `copilot-token` and `chromium`, and is `not-run`, with the reason, where one is missing. A `not-run` demo does not block its ticket: the feature's pull request lists it, with its reason.
 
+## The viewer's texts
+
+The viewer shows each text in English and French, from the catalogues of [packages/viewer/src/i18n/locales/](packages/viewer/src/i18n/locales/). [docs/idr/viewer-texts.md](docs/idr/viewer-texts.md) holds their rules.
+
+To add a text:
+
+1. Write its key in `en.json`, in English, in the area of its page (`home.`, `feature.`, `project.`…), in `camelCase`. A count is one key with the plural suffixes, `_one` and `_other`.
+2. Write its translation under the same key in `fr.json`, with the same `{{variables}}`, and the French plural forms `_one`, `_many` and `_other`.
+3. Read it in the component with `const { t } = useTranslation()` and `t('home.title')`, the key written whole.
+4. Run `pnpm check viewer-texts`: it names each key a language misses, each key nothing uses and each text still written in a component.
+
+To add a language:
+
+1. Copy `en.json` to `<language>.json`, named by the language's id (`de.json`), and translate each text. Give each plural the forms `Intl.PluralRules` names for it: `pnpm check viewer-texts` lists the missing ones.
+2. Add one line to `LANGUAGES` in [packages/viewer/src/i18n/languages.ts](packages/viewer/src/i18n/languages.ts): its id, its own name and its catalogue. The switch in the header shows it.
+
+A translator who does not use Git fixes a text in a pull request too: open the catalogue on GitHub, edit it with the pencil button, and propose the change, which opens the pull request. No translation platform is set up until a third language or a first outside translator ([ADR-0083](docs/adr/0083-how-the-viewers-texts-are-translated.md)).
+
 ## Run the factory on this repo
 
 `bernard run` runs each ticket in a workspace of a local Coder, cloned from `main` on GitHub: a ticket's changes to the factory reach the workspaces once merged. The runner sets `local: true`, so the run starts that Coder in Docker, signs the Coder CLI in to it and pushes the reference template as `ai-mod-factory` ([docs/overlay/coder.md](docs/overlay/coder.md#run-a-local-coder)), with the image of [.factory/coder/Dockerfile](.factory/coder/Dockerfile): `tmux`, `shellcheck`, which `pnpm lint` runs, and the Chromium of pnpm-lock.yaml's Playwright, which the viewer's screenshot tests require there (`REQUIRE_CHROMIUM=1`). A change to that Dockerfile, or to the reference template, reaches the Coder at the next run, and each workspace before its next step (ADR-0064).
