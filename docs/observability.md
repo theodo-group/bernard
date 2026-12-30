@@ -10,7 +10,7 @@ bernard run expense-reports
 - Nothing is configured in `.factory/`: the export is switched on by the standard OpenTelemetry variables, and off when they are unset.
 - The run session reads them from the feature's working copy ([Where a run goes on](overlay/runner.md#where-a-run-goes-on)): on Coder, set them in the template, or forward them, `--forward OTEL_EXPORTER_OTLP_ENDPOINT`.
 - The viewer shows the same events locally: its home page lists the runs, and a feature's page draws the pipeline of its latest run, a select picks another run of it, and a session's log opens in a drawer. Its *Project* page sums up the project in three tabs, the human interventions among its figures, and exports them (see [The project page](#the-project-page)).
-- Each run names who started it, `startedBy` in its `run.json`: the git `user.name` of the person who typed `bernard run`, `bernard resume` or clicked in the viewer, then `USER`, then `unknown`. The command hands it to the run session in a forwarded variable, `BERNARD_STARTED_BY`, so a run hosted in a Coder workspace names the person, not the workspace's git identity, and a resume names who resumed. The viewer's home page shows, on each feature, everyone who ran it, first first, and filters on it: `Mes runs` keeps the features the person running `bernard view` ran, and `Lancé par` those a name ran. A run written before the name was recorded shows as `inconnu`, under `Tous` only ([the viewer](../packages/viewer/README.md#pages)).
+- Each run names who started it, `startedBy` in its `run.json`: the git `user.name` of the person who typed `bernard run`, `bernard resume` or clicked in the viewer, then `USER`, then `unknown`. The command hands it to the run session in a forwarded variable, `BERNARD_STARTED_BY`, so a run hosted in a Coder workspace names the person, not the workspace's git identity, and a resume names who resumed. The viewer's home page shows, on each feature, everyone who ran it, first first, and filters on it: `My runs` keeps the features the person running `bernard view` ran, and `Started by` those a name ran. A run written before the name was recorded shows as `unknown`, under `All` only ([the viewer](../packages/viewer/README.md#pages)).
 - On Coder, `bernard view` copies the runs of the feature workspaces every two seconds, and lists them beside the local ones; a run whose workspace is gone is read from the `bernard/runs` branch ([below](#read-a-run-after-its-workspace-is-gone)). It serves before the first copy ends. With a local Coder, it starts the Coder first, as `bernard run` does, and warns when it cannot. A workspace whose agent is disconnected is skipped, with one warning that says how to restart it, and its runs stay as last copied.
 - A session's log is copied from its step folder in the working copy, where the session writes its stream: the runner polls it every two seconds at most, whatever the supervisor (ADR-0057). A resumed run that rejoins a step copies its whole stream once more, under the attempt's new id.
 
@@ -23,10 +23,10 @@ bernard run expense-reports
 The drawer's *Handoff* tab shows what the step handed off, one card per field, headed by its name:
 
 - a nested object shows as keys and values, and an array of objects as a table;
-- a boolean shows as a 🟢 *oui* or 🔴 *non* chip;
+- a boolean shows as a 🟢 *yes* or 🔴 *no* chip;
 - a string that is wholly an `http://` or `https://` URL shows as a link, opened in a new tab; any other text, a `javascript:` URL or a URL inside a sentence included, stays text;
 - anything nested below its own fields is folded, opened on click or with the keyboard;
-- the *JSON brut* switch shows the exact JSON instead.
+- the *Raw JSON* switch shows the exact JSON instead.
 
 ![A step's handoff in the drawer's Handoff tab: its criteria as a table, its checks as keys and values.](assets/screenshots/handoff.png)
 
@@ -59,7 +59,7 @@ Where the figures come from:
 - They are read from the project's records (ADR-0063), over every feature the records hold.
 - Cost in USD and in AI credits are each summed where a harness reports them and shown side by side, never converted. A feature or step with neither shows `–`.
 - A feature that ended on its `report` step counts as done. One whose records hold a line nothing can read is left out, with the reason.
-- A feature run by an older Bernard, on a pipeline this version cannot resume, is a row like the others and counts in the totals (ADR-0075). Its records may hold no time or cost: the page says how many attempts have none. The home page lists it under *Anciennes features*, unless it has a run to show.
+- A feature run by an older Bernard, on a pipeline this version cannot resume, is a row like the others and counts in the totals (ADR-0075). Its records may hold no time or cost: the page says how many attempts have none. The home page lists it under *Old features*, unless it has a run to show.
 
 The filters sit above the tabs and hold across them, except *Configuration*, which they do not touch:
 

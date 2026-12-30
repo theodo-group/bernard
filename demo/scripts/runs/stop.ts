@@ -177,7 +177,7 @@ try {
   if (code !== 143 || stillAlive || crashed) {
     throw new Error('the stopped run did not end as `kill <pid>` ends it')
   }
-  await show('GET /api/runs once stopped: interrupted, so the page offers Reprendre')
+  await show('GET /api/runs once stopped: interrupted, so the page offers Resume')
   const stoppedStatuses = await statuses()
   if (stoppedStatuses.join() !== 'interrupted') {
     throw new Error(`the stopped run is not listed interrupted: ${JSON.stringify(stoppedStatuses)}`)

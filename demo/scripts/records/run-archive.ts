@@ -146,7 +146,7 @@ try {
     what: 'the viewer to list the run done',
     timeout: 30_000,
   })
-  ok(`GET /api/runs lists the run done (livré): ${(await statuses()).join()}`, (await statuses()).join() === 'done')
+  ok(`GET /api/runs lists the run done (delivered): ${(await statuses()).join()}`, (await statuses()).join() === 'done')
   await cli.crash(view)
 } finally {
   await cli.stopAll()
