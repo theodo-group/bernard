@@ -1,0 +1,35 @@
+demo/scripts/runs/workspaces/queue.ts
+  s_1e980c24af5078::t_89b39143af5735 7,77,82,89,94,99
+packages/cli/src/run/attempt-reports.ts
+  s_1e980c24af5078::t_c42c8dc4d2e75c 5,32
+packages/cli/src/runners/working-copy/launch-queue.test.ts
+  s_1e980c24af5078::t_a1ff8945a18b40 27-36,49,51-53,56,69,82,126,141,231,260
+packages/cli/src/runners/working-copy/workspace-slots.test.ts
+  s_1e980c24af5078::t_2801272afe1cc9 145,156,170,175-177,180,193,207,211-213,216,247,380,418,442-444,458
+packages/cli/test/coder/queued-launch.int.test.ts
+  s_1e980c24af5078::t_861f4cd5dd99df 34,44,46
+packages/cli/test/coder/workspace-slots.int.test.ts
+  s_1e980c24af5078::t_9c55c3f39012fd 13,23,37,94-96,100-101,110,121,128,138,148,158,173,176,182,186,190
+packages/cli/test/run/who-started-a-run.int.test.ts
+  s_1e980c24af5078::t_4931346151f3c6 20,217
+packages/cli/test/ticket/queued-status.int.test.ts
+  s_1e980c24af5078::t_3d43ea3ce9c5eb 40,45,62,64,70
+packages/cli/test/ticket/workspace-slots.int.test.ts
+  s_1e980c24af5078::t_6ec1dc1f4aa656 12,16,47,89,91-92,96-101,104,145,147-150,236-237,257
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cef59ac9f17261c2b4f879e853297556aaf8b4aa",
+  "prompts": {},
+  "sessions": {
+    "s_1e980c24af5078": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ddd0fae-18f6-49f8-baef-bb3ea48409ed",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
