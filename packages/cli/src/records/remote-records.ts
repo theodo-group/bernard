@@ -42,7 +42,10 @@ function ownerOf(feature: FeatureName, record: string): RecordOwner {
 function placeOf({ path, in: place }: RecordCopy): { where: string; save: string } {
   return 'ref' in place
     ? { where: ` of ${path} on ${place.ref}`, save: 'push, ' }
-    : { where: ` of ${path} in ${place.clone}`, save: place.pushes ? 'commit and push, ' : 'commit, ' }
+    : {
+        where: ` of ${path} in ${place.clone}`,
+        save: place.pushes ? 'commit, rebase on the remote and push, ' : 'commit, ',
+      }
 }
 
 function fixOf(

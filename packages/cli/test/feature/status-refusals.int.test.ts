@@ -45,7 +45,7 @@ describe.concurrent('a feature whose status cannot be read', () => {
   })
 
   it.each([
-    { given: 'with a remote', detach: () => {}, save: 'commit and push' },
+    { given: 'with a remote', detach: () => {}, save: 'commit, rebase on the remote and push' },
     {
       given: 'with no remote',
       detach: (dir: string) => git(dir, 'remote', 'remove', 'origin'),
