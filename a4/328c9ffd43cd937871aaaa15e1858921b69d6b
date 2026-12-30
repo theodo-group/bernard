@@ -1,0 +1,136 @@
+packages/viewer/src/components/actions/wait-actions.tsx
+  s_8c0ca581e13635::t_6fbe5406a75191 15
+packages/cli/src/viewer/generated-names.test.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 1-56
+packages/cli/test/helpers/projects/cli-project.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 12-33
+docs/features/optimise-2026-12-30/plan.md
+  s_8c0ca581e13635::t_6fbe5406a75191 1-10
+packages/cli/src/runners/git/steps.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 23
+packages/viewer/src/run/waits.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 31,43
+docs/idr/records-and-resume.md
+  s_8c0ca581e13635::t_6fbe5406a75191 83,85
+docs/idr/failures-and-human-events.md
+  s_8c0ca581e13635::t_6fbe5406a75191 46
+packages/viewer/README.md
+  s_8c0ca581e13635::t_6fbe5406a75191 147
+packages/cli/test/records/branch.int.test.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 7,49-53,115,137,194,213,231,324-329,339,347,360,376,424,462,479,571,583
+packages/cli/test/feature/generated-feature-from-the-viewer.int.test.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 4,8,30,51-55,57-60,68-70,78-80,92-94,104-106,109-117,119,133-136,138,145,147-155,162-168,170,179,181-189,191,200,202-210,212,221-223,225-234,236,244-251,253,258,266-267,272-274,282-284,292-294,302,311
+packages/cli/src/commands/command-catalogue.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 69
+docs/features/issue-101/optimise.json
+  s_8c0ca581e13635::t_6fbe5406a75191 1-31
+packages/contracts/src/record/inbox.test.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 35-43,47
+docs/glossary/pipeline.md
+  s_8c0ca581e13635::t_6fbe5406a75191 102
+scripts/biome/viewer/keyframes.grit
+  s_8c0ca581e13635::t_6fbe5406a75191 1-7
+scripts/biome/viewer/tailwind-transition.grit
+  s_8c0ca581e13635::t_6fbe5406a75191 1-10
+docs/idr/packaging-and-process.md
+  s_8c0ca581e13635::t_6fbe5406a75191 47,85
+packages/cli/src/answers/resume-command.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 5
+scripts/checks/arrow-baseline.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 1-51
+docs/features/optimise-2026-12-30/tickets/01-analyse-the-records.md
+  s_8c0ca581e13635::t_6fbe5406a75191 1-14
+packages/cli/src/runners/shell.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 13-18
+demo/README.md
+  s_8c0ca581e13635::t_6fbe5406a75191 82
+.factory/slots.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 9,28,38
+packages/cli/src/session/progress.test.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 21-30
+packages/cli/src/answers/waits.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 2,142-145,147-148
+packages/cli/test/helpers/runs/terminal.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 1,4-5,19-21,30,32-36,56-57,59-60
+packages/cli/src/answers/inbox-drain.test.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 16,39-66,92,153-183
+  s_8c0ca581e13635::t_1e33c78ffd4cad 184
+.factory/factory.lock.json
+  s_8c0ca581e13635::t_6fbe5406a75191 11
+packages/cli/test/viewer/answering-a-driven-feature-from-the-viewer.int.test.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 134,142
+packages/cli/test/answers/inbox.int.test.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 149-179,234
+packages/cli/src/answers/inbox-drain.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 7,56-57,60-65
+packages/viewer/test/feature-page.int.test.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 670,692-701,704,708-712
+.claude/skills/code-review/SKILL.md
+  s_8c0ca581e13635::t_6fbe5406a75191 32
+docs/idr/telemetry-and-viewer.md
+  s_8c0ca581e13635::t_6fbe5406a75191 97,113
+packages/cli/src/overlay/pipeline.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 83
+docs/features/issue-100/optimise.json
+  s_8c0ca581e13635::t_6fbe5406a75191 1-45
+biome.json
+  s_8c0ca581e13635::t_6fbe5406a75191 754-1013,1044,1048
+  s_8c0ca581e13635::t_df4ea01007ebaf 753
+docs/features/maintenance-2026-12-24-2/optimise.json
+  s_8c0ca581e13635::t_6fbe5406a75191 1-64
+packages/viewer/src/run/waits.test.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 146,151
+packages/cli/test/repo/checks/lint-rules.int.test.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 33-42
+  s_8c0ca581e13635::t_3e53641533921b 32
+docs/features/issue-99/optimise.json
+  s_8c0ca581e13635::t_6fbe5406a75191 1-143
+scripts/checks/run.sh
+  s_8c0ca581e13635::t_6fbe5406a75191 11,25,95
+docs/features/issue-103/optimise.json
+  s_8c0ca581e13635::t_6fbe5406a75191 1-74
+packages/cli/src/viewer/generated-names.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 15-58,75-85,92-94,96,100,104
+packages/cli/src/answers/inbox.test.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 47
+scripts/biome/arrow-return-type.grit
+  s_8c0ca581e13635::t_6fbe5406a75191 1-5
+packages/orchestrator/src/session/write-scope.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 36-42,54-76
+  s_8c0ca581e13635::t_d7acaa3223dde8 77-78
+packages/contracts/src/record/inbox.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 2,5,9,16,20
+docs/features/issue-74/optimise.json
+  s_8c0ca581e13635::t_6fbe5406a75191 1-234
+packages/cli/src/answers/inbox.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 6,14,77-78,115,125,128,131-133
+docs/overlay/records.md
+  s_8c0ca581e13635::t_6fbe5406a75191 111
+packages/cli/test/feature/generated-feature-name.int.test.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 3,7,20,26-31,39,42,46-47,50-52,54-55,57-58,64-66,69,72,74,78-79,82-85,87-88,90,96-97,101-102,129-130,140,148-149,157,165-166,170,173,175,177,184-185,187,189,197-198,205,208,213,216,225,236,248-249,260-262
+scripts/biome/viewer/css-transition.grit
+  s_8c0ca581e13635::t_6fbe5406a75191 1-7
+docs/pipeline.md
+  s_8c0ca581e13635::t_6fbe5406a75191 89
+packages/cli/test/helpers/machine/tmux.ts
+  s_8c0ca581e13635::t_6fbe5406a75191 2,6,22-48
+  s_8c0ca581e13635::t_06dbec97b496b9 49
+README.md
+  s_8c0ca581e13635::t_6fbe5406a75191 93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a4328c9ffd43cd937871aaaa15e1858921b69d6b",
+  "prompts": {},
+  "sessions": {
+    "s_8c0ca581e13635": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "895bf121-89b3-43e9-888e-8930983448a4",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
