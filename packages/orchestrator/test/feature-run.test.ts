@@ -6,9 +6,9 @@ import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubl
 import { aLinearUpstream, aPipeline, MERGED_DELIVERY, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { aDecision, anOutcome } from '@bernard/testing/step'
-import { untilInMemory } from '@bernard/testing/waits'
+import { idle, snapshotWhen, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { createActor, waitFor } from 'xstate'
+import { createActor } from 'xstate'
 import { createFeatureMachine, ticketActorId } from '#orchestrator/feature/feature.ts'
 import { StepCrash, type StepRunner } from '#orchestrator/ports.ts'
 import { attemptDir } from '#orchestrator/record/layout.ts'
@@ -28,7 +28,7 @@ import {
   ticketAt,
 } from './helpers.ts'
 
-const done = (actor: FeatureActor) => waitFor(actor, (s) => s.status === 'done', { timeout: 2000 })
+const done = (actor: FeatureActor) => snapshotWhen(actor, (s) => s.status === 'done')
 
 const ROUND_HALF_UP = aDecision({
   id: DecisionId.parse('q1'),
@@ -48,7 +48,7 @@ describe('feature pipeline', () => {
 
     await at(actor, 'spec-review')
     actor.send({ type: 'gate.changesRequested', feedback: 'Split the second use case.' })
-    await waitFor(actor, (s) => isAt(s, 'spec-review') && calls.some((c) => c.feedback !== undefined))
+    await snapshotWhen(actor, (s) => isAt(s, 'spec-review') && calls.some((c) => c.feedback !== undefined))
     expect(calls.at(-1)).toMatchObject({ step: 'spec', feedback: 'Split the second use case.' })
 
     actor.send({ type: 'pr.merged' })
@@ -484,7 +484,7 @@ describe('feature pipeline', () => {
 
     actor.send({ type: 'block', reason: 'wait' })
     await at(actor, 'BLOCK')
-    await new Promise((resolve) => setTimeout(resolve))
+    await idle()
 
     expect(crashed).toEqual([])
   })

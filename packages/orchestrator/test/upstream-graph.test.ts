@@ -3,11 +3,10 @@ import { fakeRunner, pendingRunner } from '@bernard/testing/doubles'
 import { aPipeline, REVIEWED_UPSTREAM } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { anOutcome } from '@bernard/testing/step'
-import { untilInMemory } from '@bernard/testing/waits'
+import { idle, snapshotWhen, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { waitFor } from 'xstate'
 import { activePaths, isAt } from '#orchestrator/status/status.ts'
-import { at, oneTicket, settle, start } from './helpers.ts'
+import { at, oneTicket, start } from './helpers.ts'
 
 const upstreamOf = (steps: Record<string, unknown>, first = 'spec') =>
   aPipeline({ upstream: { start: first, steps: { ...steps, tickets: { prompt: 'tickets', onPass: 'DELIVER' } } } })
@@ -47,7 +46,10 @@ describe('an upstream graph in the feature machine', () => {
       await at(actor, 'spec-review')
 
       actor.send({ type: 'gate.changesRequested', feedback: 'Split the second use case.' })
-      await waitFor(actor, (s) => isAt(s, 'spec-review') && calls.filter((call) => call.step === 'spec').length === 2)
+      await snapshotWhen(
+        actor,
+        (s) => isAt(s, 'spec-review') && calls.filter((call) => call.step === 'spec').length === 2,
+      )
       expect(calls.filter((call) => call.step === 'spec').at(-1)).toMatchObject({
         feedback: 'Split the second use case.',
       })
@@ -284,7 +286,7 @@ describe('an upstream graph in the feature machine', () => {
       expect(isAt(actor.getSnapshot(), 'checks')).toBe(true)
 
       double.pass('lint')
-      await settle()
+      await idle()
       expect(isAt(actor.getSnapshot(), 'checks')).toBe(true)
       expect(double.started('tickets')).toBe(0)
       double.pass('audit')
@@ -299,7 +301,7 @@ describe('an upstream graph in the feature machine', () => {
       await untilInMemory(() => double.started('lint') === 1 && double.started('audit') === 1)
 
       double.fail('lint')
-      await settle()
+      await idle()
       expect(isAt(actor.getSnapshot(), 'checks')).toBe(true)
       expect(double.started('spec')).toBe(1)
       double.pass('audit')

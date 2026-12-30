@@ -9,8 +9,9 @@ import { aFeature, aLinearUpstream } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { aDecision } from '@bernard/testing/step'
 import { aBlockedTicket, aRunningTicket } from '@bernard/testing/ticket'
+import { snapshotWhen, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { createActor, waitFor } from 'xstate'
+import { createActor } from 'xstate'
 import { ticketsToPark, withHandoffDirs } from './runner.ts'
 
 async function requestsWhenFailingOnce(steps: Record<string, unknown>, failing: string) {
@@ -40,7 +41,7 @@ async function requestsWhenFailingOnce(steps: Record<string, unknown>, failing: 
     }),
     { input: { feature: id.FEATURE, naming: DEFAULT_BRANCH_NAMING, pipeline } },
   ).start()
-  await waitFor(actor, (snapshot) => snapshot.status === 'done', { timeout: 2000 })
+  await snapshotWhen(actor, (snapshot) => snapshot.status === 'done')
   return requests
 }
 
@@ -178,12 +179,7 @@ describe('a ticket that waits on a human', () => {
     }).start()
     // Warning: polled, as the feature's actor emits no snapshot when only its ticket's actor moves.
     const view = () => featureView(id.FEATURE, actor.getSnapshot())
-    for (let tick = 0; !view().tickets.some(settled); tick += 1) {
-      if (tick > 200) {
-        throw new Error(`ticket 01 never settled: ${JSON.stringify(view().tickets)}`)
-      }
-      await new Promise((resolve) => setTimeout(resolve, 5))
-    }
+    await untilInMemory(() => view().tickets.some(settled))
     return ticketsToPark(view(), { parked: new Set(), busy: new Set() })
   }
 

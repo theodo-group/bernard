@@ -3,12 +3,12 @@ import { BranchName, TicketId } from '@bernard/contracts/ids'
 import { fakeRecords, fakeRunner, fakeWorkingCopy, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { untilInMemory } from '@bernard/testing/waits'
+import { idle, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import { ticketActorId } from '#orchestrator/feature/feature.ts'
 import { freshStartOf } from '#orchestrator/feature/fresh-start.ts'
 import { observeFeature, observeFreshStart } from '#orchestrator/record/observe.ts'
-import { oneTicket, resumed, settle, start, startRecorded, ticketAt, tickets } from './helpers.ts'
+import { oneTicket, resumed, start, startRecorded, ticketAt, tickets } from './helpers.ts'
 
 const auto = aLinearUpstream('plan')
 const ticket = id.FIRST_TICKET
@@ -44,11 +44,11 @@ describe('starting a ticket afresh', () => {
       const { runner, attempts } = fakeRunner({ ...oneTicket, ...script })
       const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records })
       await ticketAt(run.actor, { ticket, path })
-      await settle()
+      await idle()
       const before = { attempts: attempts(ticket, 'implement').length }
 
       await run.send(fresh)
-      await settle()
+      await idle()
 
       const after = attempts(ticket, 'implement')
       expect(after).toEqual(Array.from({ length: after.length }, (_, index) => index + 1))
@@ -69,7 +69,7 @@ describe('starting a ticket afresh', () => {
     expect(Object.keys(parked?.steps ?? {}).length).toBeGreaterThan(1)
 
     await run.send(fresh)
-    await settle()
+    await idle()
 
     expect(contextOf(run)).toMatchObject({ failureCounts: {}, exhausted: [] })
     expect(contextOf(run)?.failures).toBeUndefined()
@@ -106,7 +106,7 @@ describe('starting a ticket afresh', () => {
       const run = await startRecorded(aPipeline({ upstream: auto }), { runner, records: fakeRecords() })
       await ticketAt(run.actor, { ticket, path: 'human-review' })
       await run.send({ type: 'ticket', ticket, event: { type: 'block', reason: 'wait' } })
-      await settle()
+      await idle()
       expect(contextOf(run)?.blocked).toEqual(expect.objectContaining({ reason: 'wait' }))
 
       await run.send(fresh)
@@ -126,11 +126,11 @@ describe('starting a ticket afresh', () => {
       const run = await startRecorded(pipeline, { runner: { ...runner, workingCopy }, records: fakeRecords() })
       await ticketAt(run.actor, { ticket, path: 'implement.failed' })
       await run.send({ type: 'ticket', ticket, event: { type: 'allow', paths: ['.github/x.yml'], by: 'Ada' } })
-      await settle()
+      await idle()
       expect(contextOf(run)?.allowed).toEqual(['.github/x.yml'])
 
       await run.send(fresh)
-      await settle()
+      await idle()
 
       expect(contextOf(run)?.allowed).toEqual([])
     })
@@ -285,7 +285,7 @@ describe('starting a ticket afresh', () => {
         records,
       })
       await ticketAt(run.actor, { ticket, path: 'human-review' })
-      await settle()
+      await run.settled()
       run.actor.stop()
       return freshStartAfter(records, target)
     }
@@ -309,7 +309,7 @@ describe('starting a ticket afresh', () => {
       await ticketAt(run.actor, { ticket, path: 'human-review' })
       await run.send({ type: 'ticket', ticket, event: { type: 'gate.approved' } })
       await ticketAt(run.actor, { ticket: second, path: 'human-review' })
-      await settle()
+      await run.settled()
       run.actor.stop()
 
       const start = await freshStartAfter(records, second)
@@ -326,7 +326,7 @@ describe('starting a ticket afresh', () => {
       await ticketAt(run.actor, { ticket, path: 'human-review' })
       await run.send({ type: 'ticket', ticket, event: { type: 'gate.approved' } })
       await untilInMemory(() => run.actor.getSnapshot().context.done.includes(ticket))
-      await settle()
+      await run.settled()
       run.actor.stop()
 
       const start = await freshStartAfter(records, ticket)

@@ -3,11 +3,11 @@ import { TicketId } from '@bernard/contracts/ids'
 import { fakeRecords, fakeRunner, pendingRunner, type Scripted } from '@bernard/testing/doubles'
 import { aLinearUpstream, aPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
-import { untilInMemory } from '@bernard/testing/waits'
+import { idle, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
 import type { StepRunner } from '#orchestrator/ports.ts'
 import { RecordDivergence, replayed, resumeFeature } from '#orchestrator/record/record.ts'
-import { oneTicket, resumed, settle, startRecorded, ticketAt, tickets } from './helpers.ts'
+import { oneTicket, resumed, startRecorded, ticketAt, tickets } from './helpers.ts'
 
 const pipelineOf = (lanes: string[]) =>
   aPipeline({
@@ -60,7 +60,7 @@ const lateValidate = (base: StepRunner): StepRunner => {
     run: async (request, options) => {
       if (request.step === 'validate') {
         await reviewEnded
-        await settle()
+        await idle()
       }
       const ran = await base.run(request, options)
       if (request.step === 'review') {
@@ -121,7 +121,7 @@ describe('replaying the record of a parallel step', () => {
       script: { '01:review': ['hang'], '01:audit': ['hang'] },
     })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'checks' })
-    await settle()
+    await idle()
     run.actor.stop()
 
     const { runner, calls, rejoined } = fakeRunner({}, { rejoin: { audit: ['missing'] } })
@@ -141,7 +141,7 @@ describe('replaying the record of a parallel step', () => {
       script: { '01:review': ['hang'], '01:audit': [new Error('the session died'), 'hang'] },
     })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'checks.audit.audit.running' })
-    await settle()
+    await idle()
     run.actor.stop()
 
     const { runner, calls, rejoined } = fakeRunner({}, { rejoin: { review: ['hang'], audit: ['hang'] } })
@@ -157,7 +157,7 @@ describe('replaying the record of a parallel step', () => {
   it('parks a lane on the block recorded after the result of its sibling', async () => {
     const { records, run } = await stoppedAt(['validate', 'review'], { script: { '01:review': ['hang'] } })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'checks.review.review.running' })
-    await settle()
+    await idle()
     await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'block', reason: 'wait' } })
     await run.settled()
     run.actor.stop()
@@ -242,7 +242,7 @@ describe('replaying the record of a parallel step', () => {
     })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'checks.review.review.running' })
     await ticketAt(run.actor, { ticket: id.SECOND_TICKET, path: 'checks.review.review.running' })
-    await settle()
+    await idle()
     run.actor.stop()
 
     const { runner, calls, rejoined } = fakeRunner({}, { rejoin: { validate: ['hang'], review: ['hang'] } })

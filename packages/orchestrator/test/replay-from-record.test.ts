@@ -5,9 +5,8 @@ import { fakeRecords, fakeRunner, fakeWorkingCopy } from '@bernard/testing/doubl
 import { aLinearUpstream, aPipeline, REVIEWED_UPSTREAM, recordedPipeline } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
 import { aDecision, anOutcome } from '@bernard/testing/step'
-import { untilInMemory } from '@bernard/testing/waits'
-import { describe, expect, it } from 'vitest'
-import { waitFor } from 'xstate'
+import { idle, snapshotWhen, untilInMemory } from '@bernard/testing/waits'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ticketActorId } from '#orchestrator/feature/feature.ts'
 import type { StepRunner, WorkingCopy } from '#orchestrator/ports.ts'
 import type { RecordLine, RecordOwner } from '#orchestrator/record/layout.ts'
@@ -15,7 +14,7 @@ import { observeFeature } from '#orchestrator/record/observe.ts'
 import { RecordDivergence, replayed, resumeFeature, startFeature } from '#orchestrator/record/record.ts'
 import type { WaitingView } from '#orchestrator/status/standing.ts'
 import { isAt, pipelineSnapshot, waitingOf } from '#orchestrator/status/status.ts'
-import { at, oneTicket, resumed, settle, startRecorded, TWO_TICKETS, ticketAt } from './helpers.ts'
+import { at, oneTicket, resumed, startRecorded, TWO_TICKETS, ticketAt } from './helpers.ts'
 
 async function recordedCrashAndRerun() {
   const pipeline = aPipeline({ upstream: aLinearUpstream('plan') })
@@ -128,8 +127,8 @@ describe('writing a feature’s record', () => {
     await run.send({ type: 'step.completed', outcome: anOutcome() })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'gate.approved' } })
-    await waitFor(run.actor, (s) => s.status === 'done', { timeout: 2000 })
-    await settle()
+    await snapshotWhen(run.actor, (s) => s.status === 'done')
+    await run.settled()
 
     expect(records.lines('feature').map((line) => line.kind)).toEqual([
       'start',
@@ -163,7 +162,7 @@ describe('writing a feature’s record', () => {
     })
     run.actor.start()
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    await settle()
+    await run.settled()
 
     const ticketOwners = owners.filter((owner) => owner.ticket !== undefined)
     expect(ticketOwners.length).toBeGreaterThan(0)
@@ -192,7 +191,7 @@ describe('writing a feature’s record', () => {
     })
     run.actor.start()
     await untilInMemory(() => run.actor.getSnapshot().status === 'stopped')
-    await settle()
+    await idle()
 
     expect(run.divergence()?.message).toBe("a result line of feature's record was not written: ssh: handshake failed")
     expect(calls.map((request) => request.step)).toEqual(['plan'])
@@ -304,7 +303,7 @@ describe('resuming a feature', () => {
     const run = await startRecorded(pipeline, { runner: fakeRunner().runner, records })
     await at(run.actor, 'spec-review')
     await run.send({ type: 'gate.changesRequested', feedback: 'Split the second use case.' })
-    await waitFor(run.actor, (s) => isAt(s, 'spec-review') && s.context.history.length === 3)
+    await snapshotWhen(run.actor, (s) => isAt(s, 'spec-review') && s.context.history.length === 3)
     run.actor.stop()
 
     const { runner, calls } = fakeRunner()
@@ -339,7 +338,8 @@ describe('resuming a feature', () => {
       const { runner, calls } = fakeRunner()
       const again = resumed(runner, { records })
       const ticket = await ticketAt(again.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-      await settle()
+      await replayed(again)
+      await idle()
       again.actor.stop()
       return { calls, divergence: again.divergence(), history: ticket.context.history, records }
     }
@@ -412,7 +412,7 @@ describe('resuming a feature', () => {
     const { runner, calls, rejoined } = fakeRunner({}, { rejoin: { validate: [{}] } })
     const again = resumed(runner, { records })
     await ticketAt(again.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    await settle()
+    await again.settled()
 
     expect(rejoined.map((call) => `${call.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual(['01:validate #1'])
     expect(calls.map((call) => `${call.ticket ?? ''}:${call.step} #${call.attempt}`)).toEqual([
@@ -493,14 +493,15 @@ describe('resuming a feature', () => {
     await at(run.actor, 'plan.with-human')
     await run.send({ type: 'step.completed', outcome: anOutcome() })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    await settle()
+    await run.settled()
     run.actor.stop()
     const before = records.lines('feature')
 
     const { runner, calls } = fakeRunner()
     const again = resumed(runner, { records })
     await ticketAt(again.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    await settle()
+    await replayed(again)
+    await idle()
     expect(calls).toEqual([])
     expect(records.lines('feature')).toEqual(before)
   })
@@ -534,7 +535,7 @@ describe('resuming a feature', () => {
 
     const again = fakeRunner()
     const resumedRun = resumed(again.runner, { records })
-    await waitFor(resumedRun.actor, (s) => s.status === 'done', { timeout: 2000 })
+    await snapshotWhen(resumedRun.actor, (s) => s.status === 'done')
     expect(
       again.calls
         .filter((call) => call.ticket !== undefined && call.step !== 'report')
@@ -556,8 +557,8 @@ describe('resuming a feature', () => {
     run.actor.stop()
 
     const again = resumed(fakeRunner().runner, { records })
-    await waitFor(again.actor, (s) => s.status === 'done', { timeout: 2000 })
-    await settle()
+    await snapshotWhen(again.actor, (s) => s.status === 'done')
+    await again.settled()
     expect(records.lines('01').map((line) => line.kind)).toEqual(['crash', 'result', 'result'])
     expect(records.lines('02').map((line) => line.kind)).toEqual(['result', 'result'])
   })
@@ -568,7 +569,8 @@ describe('resuming a feature', () => {
     const { runner, calls } = fakeRunner()
     const again = resumed(runner, { records })
     await ticketAt(again.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    await settle()
+    await replayed(again)
+    await idle()
 
     expect(again.divergence()).toBeUndefined()
     expect(calls).toEqual([])
@@ -580,7 +582,8 @@ describe('resuming a feature', () => {
     const crashed: string[] = []
     const again = resumed(fakeRunner().runner, { records, onCrash: (_, error) => crashed.push(error.message) })
     await ticketAt(again.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    await settle()
+    await replayed(again)
+    await idle()
 
     expect(crashed).toEqual([])
   })
@@ -588,12 +591,9 @@ describe('resuming a feature', () => {
   it('counts the interrupted run against the step’s crashes', async () => {
     const pipeline = aPipeline({ upstream: aLinearUpstream('plan'), maxCrashes: 1 })
     const records = fakeRecords()
-    const run = await startRecorded(pipeline, {
-      runner: fakeRunner({ ...oneTicket, implement: [new Error('the session died'), 'hang'] }).runner,
-      records,
-    })
-    await untilInMemory(() => records.lines('01').length === 1)
-    await settle()
+    const stopped = fakeRunner({ ...oneTicket, implement: [new Error('the session died'), 'hang'] })
+    const run = await startRecorded(pipeline, { runner: stopped.runner, records })
+    await untilInMemory(() => stopped.attempts(id.FIRST_TICKET, 'implement').length === 2)
     run.actor.stop()
 
     const { runner, calls } = fakeRunner()
@@ -676,6 +676,37 @@ describe('resuming a feature', () => {
   })
 })
 
+describe('waiting for a replay to end', () => {
+  const replaying = (lines: () => number) => ({
+    replaying: () => (lines() > 0 ? ['feature'] : []),
+    linesToReplay: lines,
+    divergence: () => undefined,
+  })
+  beforeEach(() => {
+    // Warning: a timer waits at least 1 ms, and these tests take more than a thousand of them.
+    vi.stubGlobal('setTimeout', setImmediate)
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('waits for a record of more than a thousand lines, as long as its lines are replayed', async () => {
+    let left = 1500
+    const replayLines = async () => {
+      while (left > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        left -= 1
+      }
+    }
+    await Promise.all([replayed(replaying(() => left)), replayLines()])
+    expect(left).toBe(0)
+  })
+
+  it('gives up on a record whose lines are no longer replayed', async () => {
+    await expect(replayed(replaying(() => 1))).rejects.toThrow('records not replayed to the end: feature')
+  })
+})
+
 describe('observing a feature', () => {
   it('shows the step a record leaves open as running, without running or recording anything', async () => {
     const pipeline = aPipeline({ upstream: aLinearUpstream('plan') })
@@ -748,7 +779,7 @@ describe('observing a feature', () => {
       runner: fakeRunner({ ...TWO_TICKETS, [`${id.SECOND_TICKET}:validate`]: ['hang'] }).runner,
       records,
     })
-    await waitFor(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+    await snapshotWhen(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET))
     await run.land(id.FIRST_TICKET)
     await ticketAt(run.actor, { ticket: id.SECOND_TICKET, path: 'validate.running' })
     run.actor.stop()
@@ -819,7 +850,7 @@ describe('observing a feature', () => {
     const run = await startRecorded(pipeline, { runner: fakeRunner({ ...parallel, ...crashing }).runner, records })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
     await ticketAt(run.actor, { ticket: id.SECOND_TICKET, path: 'implement.failed' })
-    await settle()
+    await run.settled()
     run.actor.stop()
 
     const view = await observed(records.records())
@@ -857,7 +888,7 @@ describe('observing a feature', () => {
     }
     const run = await startRecorded(pipeline, { runner: fakeRunner({ ...oneTicket, ...failing }).runner, records })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
-    await settle()
+    await run.settled()
     run.actor.stop()
 
     const view = await observed(records.records())
@@ -893,7 +924,7 @@ describe('observing a feature', () => {
       const script = fakeRunner({ ...oneTicket, ...failing })
       const run = await startRecorded(pipeline, { runner: script.runner, records })
       await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
-      await settle()
+      await run.settled()
       await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
       await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'implement.running' })
       run.actor.stop()
@@ -939,7 +970,7 @@ describe('observing a feature', () => {
     const asking = { '01:implement': [{ decisions: [decision] }] }
     const run = await startRecorded(pipeline, { runner: fakeRunner({ ...oneTicket, ...asking }).runner, records })
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'implement.awaitingAnswers' })
-    await settle()
+    await run.settled()
     run.actor.stop()
 
     const view = await observed(records.records())
@@ -991,10 +1022,10 @@ describe('observing a feature', () => {
     it('replays its landing from the feature’s record, so its dependent replays to the end', async () => {
       const records = fakeRecords()
       const run = await startRecorded(pipeline, { runner: fakeRunner(stacked).runner, records })
-      await waitFor(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+      await snapshotWhen(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET))
       await run.land(id.FIRST_TICKET)
       await ticketAt(run.actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
-      await settle()
+      await run.settled()
       run.actor.stop()
 
       expect(records.lines('feature').at(-1)).toMatchObject({ kind: 'landed', ticket: id.FIRST_TICKET })
@@ -1014,10 +1045,10 @@ describe('observing a feature', () => {
     it('records a landing once, though a resumed run lands the ticket again', async () => {
       const records = fakeRecords()
       const run = await startRecorded(pipeline, { runner: fakeRunner(stacked).runner, records })
-      await waitFor(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET), { timeout: 2000 })
+      await snapshotWhen(run.actor, (s) => s.context.done.includes(id.FIRST_TICKET))
       await run.land(id.FIRST_TICKET)
       await ticketAt(run.actor, { ticket: id.SECOND_TICKET, path: 'human-review' })
-      await settle()
+      await run.settled()
       run.actor.stop()
 
       const again = resumed(fakeRunner().runner, { records })
@@ -1037,8 +1068,8 @@ describe('observing a feature', () => {
     })
     const records = fakeRecords()
     const run = await startRecorded(pipeline, { runner: fakeRunner(TWO_TICKETS).runner, records })
-    await waitFor(run.actor, (s) => s.status === 'done', { timeout: 2000 })
-    await settle()
+    await snapshotWhen(run.actor, (s) => s.status === 'done')
+    await run.settled()
 
     const view = await observed(records.records())
     expect(view.tickets).toEqual([
@@ -1055,7 +1086,7 @@ describe('what an actor’s snapshot waits on', () => {
       fakeRunner(oneTicket).runner,
     )
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
-    await settle()
+    await idle()
     run.actor.stop()
 
     expect(waits.get(ticketActorId(id.FIRST_TICKET))).toEqual({
@@ -1190,7 +1221,7 @@ describe('replaying a write scope check', () => {
     await ticketAt(run.actor, { ticket: id.FIRST_TICKET, path: 'implement.blocked' })
     await run.send({ type: 'ticket', ticket: id.FIRST_TICKET, event: { type: 'retry' } })
     await untilInMemory(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'event'))
-    await settle()
+    await idle()
     run.actor.stop()
     expect(records.lines(id.FIRST_TICKET).map((line) => line.kind)).toEqual(['result', 'scope', 'event'])
 
@@ -1210,7 +1241,7 @@ describe('replaying a write scope check', () => {
       records,
     })
     await untilInMemory(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'result'))
-    await settle()
+    await idle()
     run.actor.stop()
 
     const again = fakeRunner(oneTicket)
@@ -1255,7 +1286,7 @@ describe('replaying a write scope check', () => {
       records,
     })
     await untilInMemory(() => records.lines(id.FIRST_TICKET).some((line) => line.kind === 'result'))
-    await settle()
+    await idle()
     run.actor.stop()
     const recorded = records.records()
     const pending = recorded.tickets[id.FIRST_TICKET]?.[0]
