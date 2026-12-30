@@ -3,6 +3,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
 import { heard } from '@bernard/testing/waits'
+import { OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
 import { tmuxDir } from '#cli-test/helpers/machine/test-env.ts'
 import { bin } from '#cli-test/helpers/projects/bin-fixtures.ts'
 import { changesIn } from './changes.ts'
@@ -35,7 +36,7 @@ export function atTerminal({ cwd, env }: { cwd: string; env: Record<string, stri
     '200',
     '-y',
     '50',
-    `${command}; echo $? > ${quoted(exit)}; sleep 600`,
+    `${command}; echo $? > ${quoted(exit)}; ${OUTLIVES_THE_TEST}`,
   )
   const screen = () => tmux('capture-pane', '-p', '-J', '-S', '-', '-t', 'bernard').trimEnd()
   tmux('pipe-pane', '-t', 'bernard', `cat > ${quoted(join(dir, 'printed'))}`)

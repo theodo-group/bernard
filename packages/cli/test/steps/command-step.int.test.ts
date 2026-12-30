@@ -13,6 +13,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createActor, toPromise } from 'xstate'
 import type { Supervisors } from '#cli/runners/supervisor.ts'
 import { git } from '#cli-test/helpers/machine/git.ts'
+import { killLeft, OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 import {
@@ -144,10 +145,11 @@ describe('a command step on the local runner', () => {
     expect(events.find((event) => event.type === 'step.end')).toMatchObject({ exitCode: 139 })
   })
 
-  it('crashes when the step is blocked by a human, and stops the command', async () => {
-    const { runner, worktree } = await project()
+  it('crashes when the step is blocked by a human, and stops the command', async ({ onTestFinished }) => {
+    const { runner, root, worktree } = await project()
+    onTestFinished(() => stopLeftAttemptsIn(join(root, 'tmp/factory/worktrees')))
     const controller = new AbortController()
-    const running = runner.run(command({ command: 'echo $$ > shell.pid; sleep 60; true' }), {
+    const running = runner.run(command({ command: `echo $$ > shell.pid; ${OUTLIVES_THE_TEST}; true` }), {
       signal: controller.signal,
     })
     const pid = Number(await written(join(worktree, 'shell.pid')))
@@ -160,22 +162,26 @@ describe('a command step on the local runner', () => {
     expect(() => process.kill(pid, 0)).toThrow()
   })
 
-  it('crashes on the timeout, and kills the command’s children', async () => {
+  it('crashes on the timeout, and kills the command’s children', async ({ onTestFinished }) => {
     const { runner, worktree } = await project()
 
     await expect(
-      runner.run(command({ command: 'sleep 60 & echo $! > sleep.pid; wait' }, { timeout: 1_000 })),
+      runner.run(command({ command: `${OUTLIVES_THE_TEST} & echo $! > sleep.pid; wait` }, { timeout: 10_000 })),
     ).rejects.toThrow(/timed out/)
 
     const pid = Number(readFileSync(join(worktree, 'sleep.pid'), 'utf8'))
+    onTestFinished(() => killLeft(pid))
     expect(() => process.kill(pid, 0)).toThrow()
   })
 
-  it('crashes on a command that ignores the TERM of the timeout, once the timeout kills it', async () => {
-    const { runner, events } = await project()
+  it('crashes on a command that ignores the TERM of the timeout, once the timeout kills it', async ({
+    onTestFinished,
+  }) => {
+    const { runner, root, events } = await project()
+    onTestFinished(() => stopLeftAttemptsIn(join(root, 'tmp/factory/worktrees')))
 
     await expect(
-      runner.run(command({ command: "trap '' TERM; while :; do sleep 0.1; done" }, { timeout: 1_000 })),
+      runner.run(command({ command: "trap '' TERM; while :; do sleep 0.1; done" }, { timeout: 10_000 })),
     ).rejects.toThrow(/killed, by the timeout/)
 
     expect(events.find((event) => event.type === 'step.end')).toMatchObject({ exitCode: 137 })

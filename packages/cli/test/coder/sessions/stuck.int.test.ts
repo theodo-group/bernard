@@ -14,7 +14,7 @@ import { createSecrets } from '#cli/secrets.ts'
 import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fakes/coder.ts'
 import { IDENTITY } from '#cli-test/helpers/fakes/coder-runner.ts'
 import { driver, outcome } from '#cli-test/helpers/fakes/driver.ts'
-import { alive } from '#cli-test/helpers/machine/processes.ts'
+import { alive, killLeft, OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 import { seen } from '#cli-test/helpers/runs/changes.ts'
@@ -38,7 +38,6 @@ describe('the Coder runner’s stuck sessions', () => {
     step: id.defaultStep('implement'),
     handoff: HandoffName.parse('implement'),
   })
-  const pidOf = (path: string) => Number(readFileSync(path, 'utf8').trim())
   const sessionRunner = (
     command: string[],
     talking: Partial<HarnessDriver> = {
@@ -69,15 +68,22 @@ describe('the Coder runner’s stuck sessions', () => {
       },
     )
 
-  it('stops a session that writes nothing for its maxSilence, as a crash that names the silence', async () => {
+  it('stops a session that writes nothing for its maxSilence, as a crash that names the silence', async ({
+    onTestFinished,
+  }) => {
     workspace('demo-01', 'ticket/demo-01')
     const marker = join(dir, 'workspaces', 'demo-01', 'session.test')
 
     await expect(
-      sessionRunner(['bash', '-c', 'echo $$ > ../session.test; sleep 30; true']).run({ ...request, maxSilence: 1_000 }),
-    ).rejects.toThrow('the session wrote nothing for 1 s')
+      sessionRunner(['bash', '-c', `echo $$ > ../session.test; ${OUTLIVES_THE_TEST}; true`]).run({
+        ...request,
+        maxSilence: 5_000,
+      }),
+    ).rejects.toThrow('the session wrote nothing for 5 s')
 
-    expect(alive(pidOf(marker))).toBe(false)
+    const pid = Number(readFileSync(marker, 'utf8').trim())
+    onTestFinished(() => killLeft(pid))
+    expect(alive(pid)).toBe(false)
   })
 
   it('does not count a jump of the wall clock, such as a machine that slept, as silence', async () => {
@@ -152,12 +158,19 @@ describe('the Coder runner’s stuck sessions', () => {
     },
   )
 
-  it('stops the session an earlier attempt left running before it starts the next one', async () => {
+  it('stops the session an earlier attempt left running before it starts the next one', async ({ onTestFinished }) => {
     const work = workspace('demo-01', 'ticket/demo-01')
     const server = 'bernard-$(pwd -P | cksum | cut -d" " -f1)'
-    execFileSync('bash', ['-c', `tmux -L "${server}" -f /dev/null new-session -d -s step-implement-1 'sleep 30'`], {
-      cwd: work,
+    onTestFinished(() => {
+      execFileSync('bash', ['-c', `tmux -L "${server}" kill-server 2>/dev/null || true`], { cwd: work })
     })
+    execFileSync(
+      'bash',
+      ['-c', `tmux -L "${server}" -f /dev/null new-session -d -s step-implement-1 '${OUTLIVES_THE_TEST}'`],
+      {
+        cwd: work,
+      },
+    )
 
     await expect(sessionRunner(['true']).run({ ...request, attempt: 2 })).rejects.toThrow('no answer')
 

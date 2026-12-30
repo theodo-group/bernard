@@ -13,6 +13,7 @@ import { createSecrets } from '#cli/secrets.ts'
 import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fakes/coder.ts'
 import { IDENTITY } from '#cli-test/helpers/fakes/coder-runner.ts'
 import { driver } from '#cli-test/helpers/fakes/driver.ts'
+import { OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { written } from '#cli-test/helpers/runs/changes.ts'
 
@@ -82,7 +83,7 @@ const STEP = { name: 'build-1', script: '' }
 
 function runStepIn(folder: string): () => void {
   const script = join(folder, 'step.sh')
-  writeFileSync(script, 'sleep 60\n')
+  writeFileSync(script, `${OUTLIVES_THE_TEST}\n`)
   const options = { cwd: folder, env: { PATH: coderEnv(dir).PATH } }
   execFileSync('bash', ['-c', SUPERVISORS.tmux.start({ ...STEP, script })], options)
   return () => execFileSync('bash', ['-c', SUPERVISORS.tmux.stop(STEP)], options)

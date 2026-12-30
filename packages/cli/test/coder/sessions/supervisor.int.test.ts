@@ -16,7 +16,7 @@ import { createSecrets } from '#cli/secrets.ts'
 import { coderEnv, fakeCoder, workspace as fakeWorkspace, remoteOf } from '#cli-test/helpers/fakes/coder.ts'
 import { IDENTITY } from '#cli-test/helpers/fakes/coder-runner.ts'
 import { driver, outcome } from '#cli-test/helpers/fakes/driver.ts'
-import { gone } from '#cli-test/helpers/machine/processes.ts'
+import { gone, killLeft, OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
 import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { stopLeftAttemptsIn } from '#cli-test/helpers/machine/tmux.ts'
 import { written } from '#cli-test/helpers/runs/changes.ts'
@@ -65,13 +65,12 @@ const coderRunner = ({
   )
 
 describe('the Coder runner’s stopped sessions', () => {
-  it('kills the session when the step is blocked, and ends the step', async () => {
+  it('kills the session when the step is blocked, and ends the step', async ({ onTestFinished }) => {
     workspace('demo-01', 'ticket/demo-01')
     const pidFile = join(dir, 'session.pid')
-    // WARNING: its sleep is longer than vitest's limit, so that a session nothing kills fails the test rather than ends by itself.
     const hanging: HarnessDriver = {
       ...driver,
-      command: () => ['sh', '-c', `echo $$ > ${pidFile}; exec sleep 600`],
+      command: () => ['sh', '-c', `echo $$ > ${pidFile}; exec ${OUTLIVES_THE_TEST}`],
       answer: () => {
         throw new Error('the session was stopped')
       },
@@ -89,6 +88,7 @@ describe('the Coder runner’s stopped sessions', () => {
       { signal: blocked.signal },
     )
     const pid = Number(await written(pidFile))
+    onTestFinished(() => killLeft(pid))
     blocked.abort()
 
     await expect(running).rejects.toThrow('the session was stopped')
@@ -131,7 +131,7 @@ describe('the Coder runner’s supervisor', () => {
       at: request,
       supervisor: SUPERVISORS.tmux,
       supervisors: Object.values(SUPERVISORS),
-    }).start({ exports: {}, command: 'sleep 30', merged: false })
+    }).start({ exports: {}, command: OUTLIVES_THE_TEST, merged: false })
     withoutTmux()
     const events: RunnerEvent[] = []
 

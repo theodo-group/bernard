@@ -20,6 +20,7 @@ import { createCoderRunMirror } from '#cli/adapters/coder/run/mirror.ts'
 import { loadConfig } from '#cli/config.ts'
 import type { MirrorRuns } from '#cli/runners/run-mirror.ts'
 import { runsDir } from '#cli/telemetry.ts'
+import { alive, gone, killLeft, OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
 import { testEnv } from '#cli-test/helpers/machine/test-env.ts'
 import { seen, written } from '#cli-test/helpers/runs/changes.ts'
 
@@ -63,8 +64,8 @@ case "$1" in
       find-broken) PATH="$FAKE_DIR/find-broken:$PATH" exec bash -c "$5" ;;
       vanishing) PATH="$FAKE_DIR/vanishing:$PATH" exec bash -c "$5" ;;
       renaming) PATH="$FAKE_DIR/renaming:$PATH" exec bash -c "$5" ;;
-      hangs) echo $$ >> "$FAKE_DIR/ssh-pids"; exec sleep 600 ;;
-      deaf) trap '' TERM; echo $$ >> "$FAKE_DIR/ssh-pids"; exec sleep 600 ;;
+      hangs) echo $$ >> "$FAKE_DIR/ssh-pids"; exec ${OUTLIVES_THE_TEST} ;;
+      deaf) trap '' TERM; echo $$ >> "$FAKE_DIR/ssh-pids"; exec ${OUTLIVES_THE_TEST} ;;
     esac
     exec bash -c "$5" ;;
   *) exit 1 ;;
@@ -163,14 +164,6 @@ const reached = () =>
 const logged = (file: string) =>
   existsSync(join(dir, file)) ? readFileSync(join(dir, file), 'utf8').split('\n').filter(Boolean) : []
 const spawned = () => [...logged('ssh-pids'), ...logged('tar-pids')].map(Number)
-const gone = (pid: number) => {
-  try {
-    process.kill(pid, 0)
-    return false
-  } catch {
-    return true
-  }
-}
 
 const configDir = () => join(root, '.factory')
 let mirrorRuns: MirrorRuns
@@ -197,6 +190,7 @@ beforeEach(async () => {
 })
 afterEach(() => {
   vi.useRealTimers()
+  spawned().forEach(killLeft)
 })
 
 // WARNING: the timeout runs on a clock that stands still until the test moves it, so that a copy that answers has all the time it needs, on any machine.
@@ -333,7 +327,7 @@ describe('the run mirror on Coder', () => {
 
     const pids = spawned()
     expect(pids).toHaveLength(2)
-    expect(pids.every(gone)).toBe(true)
+    expect(pids.filter(alive)).toEqual([])
   })
 
   it('kills with SIGKILL a coder ssh that ignores SIGTERM, after the kill grace', async () => {
@@ -343,14 +337,15 @@ describe('the run mirror on Coder', () => {
     const passing = mirror({ timeout: 300, killGrace: 300 })
     await copying()
     vi.advanceTimersByTime(300)
-    expect(logged('ssh-pids').map(Number).some(gone)).toBe(false)
+    await Promise.all(logged('tar-pids').map(Number).map(gone))
+    expect(logged('ssh-pids').map(Number).filter(alive)).toHaveLength(1)
     vi.advanceTimersByTime(300)
     const pass = await passing
 
     expect(pass.get('refunds-plan')).toBe('workspace refunds-plan did not answer within 0.3 s')
     const pids = spawned()
     expect(pids).toHaveLength(2)
-    expect(pids.every(gone)).toBe(true)
+    expect(pids.filter(alive)).toEqual([])
   })
 
   it('stops coder ssh and reports tar when tar fails while ssh still streams', async () => {
@@ -365,7 +360,7 @@ describe('the run mirror on Coder', () => {
     )
     const pids = spawned()
     expect(logged('tar-pids')).toHaveLength(1)
-    expect(pids.every(gone)).toBe(true)
+    expect(pids.filter(alive)).toEqual([])
   })
 
   it('leaves neither coder ssh nor tar running after an abort', async () => {
@@ -379,7 +374,7 @@ describe('the run mirror on Coder', () => {
 
     expect(outcomes.get('refunds-plan')).toBe("workspace refunds-plan's runs were not copied: the viewer stopped")
     const pids = spawned()
-    expect(pids.every(gone)).toBe(true)
+    expect(pids.filter(alive)).toEqual([])
   })
 
   it('stops coder ssh and tar of a copy that starts after the viewer stopped', async () => {
@@ -391,7 +386,7 @@ describe('the run mirror on Coder', () => {
 
     expect(pass.get('refunds-plan')).toBe("workspace refunds-plan's runs were not copied: the viewer stopped")
     const pids = spawned()
-    expect(pids.every(gone)).toBe(true)
+    expect(pids.filter(alive)).toEqual([])
   })
 
   it('copies the runs of a workspace whose archive ends in more padding than tar reads', async () => {
