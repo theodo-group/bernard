@@ -1,7 +1,7 @@
 import { type ChildProcessByStdio, spawn } from 'node:child_process'
 import type { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
-import { heard } from '@bernard/testing/waits'
+import { heard, waiting } from '@bernard/testing/waits'
 import { anyOf, changesIn, outputOf } from './changes.ts'
 
 const BIN = fileURLToPath(new URL('../../../../../dist/bin.mjs', import.meta.url))
@@ -29,7 +29,7 @@ export interface BernardCli {
 }
 
 export function bernardCli(cwd: string, env: Record<string, string>): BernardCli {
-  const all = new Set<Started>()
+  const all = new Map<Started, Promise<unknown>>()
 
   const start = (args: string[], extra: Record<string, string> = {}): Started => {
     // WARNING: each process leads a process group of its own, with the sessions it starts, so that crash and stopAll
@@ -46,11 +46,11 @@ export function bernardCli(cwd: string, env: Record<string, string>): BernardCli
     child.stderr.on('data', (chunk) => {
       output += chunk
     })
-    const closed = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) =>
+    const ending = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) =>
       child.once('close', (code, signal) => resolve({ code, signal })),
     )
     let ended = false
-    void closed.then(() => {
+    void ending.then(() => {
       ended = true
     })
     const failure = (why: string) => `bernard ${args.join(' ')} ${why}:\n${output}`
@@ -70,8 +70,19 @@ export function bernardCli(cwd: string, env: Record<string, string>): BernardCli
           subscribe: anyOf(outputOf(child), ...signals.map((folder) => changesIn(folder))),
         },
       )
-    const started = { child, output: () => output, closed, until, reached }
-    all.add(started)
+    const started = {
+      child,
+      output: () => output,
+      get closed() {
+        return waiting(
+          () => failure('to end'),
+          () => ending,
+        )
+      },
+      until,
+      reached,
+    }
+    all.set(started, ending)
     return started
   }
 
@@ -91,7 +102,8 @@ export function bernardCli(cwd: string, env: Record<string, string>): BernardCli
 
   const crash = async (started: Started) => {
     killGroup(started)
-    await started.closed
+    // WARNING: not started.closed, which rejects at once in a test that timed out: the cleanup must still wait for the end.
+    await all.get(started)
   }
 
   return {
@@ -99,7 +111,7 @@ export function bernardCli(cwd: string, env: Record<string, string>): BernardCli
     start,
     crash,
     stopAll: async () => {
-      await Promise.all([...all].map(crash))
+      await Promise.all([...all.keys()].map(crash))
     },
   }
 }
