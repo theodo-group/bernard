@@ -1,0 +1,313 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "maintenance-2026-12-29",
+    "ticket": "03",
+    "graph": "review-comments",
+    "naming": {},
+    "featureDecisions": [
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "arrow-rule-scope",
+        "question": "How wide is the ticket for the thread asking to ban arrow return types everywhere?",
+        "choice": "Add the lint rule with an override that leaves out files outside the ticket, fix steps.ts only, and list the rest as out of scope.",
+        "why": "Fixing every violation would put most of the repo in the scope of one ticket and clash with the hygiene tickets.",
+        "status": "taken-alone",
+        "detail": "How wide is the ticket for the thread asking to ban arrow return types everywhere? Add the lint rule with an override that leaves out files outside the ticket, fix steps.ts only, and list the rest as out of scope."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "keep-all-threads",
+        "question": "Which of the 18 threads still apply?",
+        "choice": "Keep all 18.",
+        "why": "Each flagged code or doc is still present in today's files, none has a reply, and the rule is to keep a thread when in doubt.",
+        "status": "taken-alone",
+        "detail": "Which of the 18 threads still apply? Keep all 18."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "shared-util-targets",
+        "question": "Where do the extractions asked by threads 5, 6, 15 and 17 go?",
+        "choice": "Quoting goes to runners/shell.ts, the test quoting helper and the Tmux wrapper to test/helpers/machine/, and the call-params helper to a reuse found in contracts or left in place if none exists.",
+        "why": "Scope must name files and these are the existing neighbours of the code.",
+        "status": "taken-alone",
+        "detail": "Where do the extractions asked by threads 5, 6, 15 and 17 go? Quoting goes to runners/shell.ts, the test quoting helper and the Tmux wrapper to test/helpers/machine/, and the call-params helper to a reuse found in contracts or left in place if none exists."
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "address-comments",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "criterion-6-no-shared-helper",
+        "question": "Does an equivalent of paramsTaken or refusalOf exist elsewhere to share?",
+        "choice": "None exists, so call-params.ts is unchanged and no reply was posted.",
+        "why": "The nearest candidates, knownParams in prompt.ts and refusalOf in viewer/dev/simulated-actions.ts, filter by the opposite rule or answer an unrelated question. This session cannot post a reply on the pull request, so the answer is logged here.",
+        "status": "taken-alone",
+        "detail": "Does an equivalent of paramsTaken or refusalOf exist elsewhere to share? None exists, so call-params.ts is unchanged and no reply was posted.",
+        "ticket": "03"
+      },
+      {
+        "step": "address-comments",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "fixtures-instead-of-beforeEach",
+        "question": "How to share the per-test setup in the two concurrent generated-feature test files?",
+        "choice": "Use vitest it.extend fixtures (maintained, viewer) for the default project and viewer. Tests with custom options keep an explicit call.",
+        "why": "The describes are concurrent, so a beforeEach writing a shared variable would race between tests. A fixture is per test. The branch.int.test.ts setup is sequential and uses a real beforeEach.",
+        "status": "taken-alone",
+        "detail": "How to share the per-test setup in the two concurrent generated-feature test files? Use vitest it.extend fixtures (maintained, viewer) for the default project and viewer. Tests with custom options keep an explicit call.",
+        "ticket": "03"
+      },
+      {
+        "step": "address-comments",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "arrow-rule-scope-excludes",
+        "question": "How is the arrow-return-type rule scoped so that existing violations in the repo do not fail lint?",
+        "choice": "An override applies the rule to packages, demo and scripts and excludes the 254 files that already have a violation, listed one by one in biome.json.",
+        "why": "New code is checked at once, and a later ticket can empty the list. The alternative of listing only the ticket's files would leave new code unchecked.",
+        "status": "taken-alone",
+        "detail": "How is the arrow-return-type rule scoped so that existing violations in the repo do not fail lint? An override applies the rule to packages, demo and scripts and excludes the 254 files that already have a violation, listed one by one in biome.json.",
+        "ticket": "03"
+      },
+      {
+        "step": "address-comments",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "biome-viewer-subfolder",
+        "question": "What fixes folder-size for scripts/biome, which went to 13 files with the new rule?",
+        "choice": "Move keyframes.grit, css-transition.grit and tailwind-transition.grit into scripts/biome/viewer/ and update their paths in biome.json.",
+        "why": "The ticket mandates scripts/biome/arrow-return-type.grit, and the check allows 12 files per folder. These three viewer-only rules form a natural group, and the write scope allows the move.",
+        "status": "taken-alone",
+        "detail": "What fixes folder-size for scripts/biome, which went to 13 files with the new rule? Move keyframes.grit, css-transition.grit and tailwind-transition.grit into scripts/biome/viewer/ and update their paths in biome.json.",
+        "ticket": "03"
+      },
+      {
+        "step": "address-comments",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "generated-name-taken-evaluates-all",
+        "question": "Does generatedNameTaken keep its short-circuit once each of the three conditions has a constant?",
+        "choice": "No: the lock, the record and the driver are all evaluated, then combined.",
+        "why": "Naming each boolean with a constant means each is computed before the combination. The cost is one extra check per candidate name.",
+        "status": "taken-alone",
+        "detail": "Does generatedNameTaken keep its short-circuit once each of the three conditions has a constant? No: the lock, the record and the driver are all evaluated, then combined.",
+        "ticket": "03"
+      },
+      {
+        "step": "apply-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "arrow-baseline-base-without-override",
+        "question": "What does the new arrow-baseline check compare against when the base branch has no arrow-return-type override yet?",
+        "choice": "It passes: a base without the override had no list to grow, so the first list this ticket introduces is the baseline.",
+        "why": "The ticket itself creates the override, so every entry is new against main. Refusing them all would make the check red until merge. Later changes are compared against the merged list.",
+        "status": "taken-alone",
+        "detail": "What does the new arrow-baseline check compare against when the base branch has no arrow-return-type override yet? It passes: a base without the override had no list to grow, so the first list this ticket introduces is the baseline.",
+        "ticket": "03"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 3,
+        "id": "review-scope-main",
+        "question": "Which scope did the review use, as no base ref was given?",
+        "choice": "The merge-base with main, which is the HEAD commit since the branch has no commit of its own.",
+        "why": "The work is all uncommitted, so this covers the same change as working-tree and also holds if it is committed later.",
+        "status": "taken-alone",
+        "detail": "Which scope did the review use, as no base ref was given? The merge-base with main, which is the HEAD commit since the branch has no commit of its own.",
+        "ticket": "03"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "kind": "agent",
+        "attempt": 2,
+        "id": "restore-pipeline-term",
+        "question": "The hook test expects the glossary to map 'workflow' to Pipeline, but commit ad374537 removed the Pipeline entry. Do we change the test or restore the entry?",
+        "choice": "Restore the Pipeline entry in docs/glossary/pipeline.md, unchanged.",
+        "why": "Pipeline is still a live term: bernard run --pipeline, and the optimise and maintenance pipelines. The test was right and the removal was an error.",
+        "status": "taken-alone",
+        "detail": "The hook test expects the glossary to map 'workflow' to Pipeline, but commit ad374537 removed the Pipeline entry. Do we change the test or restore the entry? Restore the Pipeline entry in docs/glossary/pipeline.md, unchanged.",
+        "ticket": "03"
+      }
+    ],
+    "history": [
+      {
+        "step": "address-comments",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "review-major-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "review-blocking-findings"
+      },
+      {
+        "step": "apply-review",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "03",
+        "attempt": 3,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "ticket": "03",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "failed",
+        "failureClass": "ci-red"
+      },
+      {
+        "step": "ready-for-review--ci-fix",
+        "ticket": "03",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "ticket": "03",
+        "attempt": 3,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "address-comments": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "criterion-6-no-shared-helper",
+              "question": "Does an equivalent of paramsTaken or refusalOf exist elsewhere to share?",
+              "choice": "None exists, so call-params.ts is unchanged and no reply was posted.",
+              "why": "The nearest candidates, knownParams in prompt.ts and refusalOf in viewer/dev/simulated-actions.ts, filter by the opposite rule or answer an unrelated question. This session cannot post a reply on the pull request, so the answer is logged here."
+            },
+            {
+              "id": "fixtures-instead-of-beforeEach",
+              "question": "How to share the per-test setup in the two concurrent generated-feature test files?",
+              "choice": "Use vitest it.extend fixtures (maintained, viewer) for the default project and viewer. Tests with custom options keep an explicit call.",
+              "why": "The describes are concurrent, so a beforeEach writing a shared variable would race between tests. A fixture is per test. The branch.int.test.ts setup is sequential and uses a real beforeEach."
+            },
+            {
+              "id": "arrow-rule-scope-excludes",
+              "question": "How is the arrow-return-type rule scoped so that existing violations in the repo do not fail lint?",
+              "choice": "An override applies the rule to packages, demo and scripts and excludes the 254 files that already have a violation, listed one by one in biome.json.",
+              "why": "New code is checked at once, and a later ticket can empty the list. The alternative of listing only the ticket's files would leave new code unchecked."
+            },
+            {
+              "id": "biome-viewer-subfolder",
+              "question": "What fixes folder-size for scripts/biome, which went to 13 files with the new rule?",
+              "choice": "Move keyframes.grit, css-transition.grit and tailwind-transition.grit into scripts/biome/viewer/ and update their paths in biome.json.",
+              "why": "The ticket mandates scripts/biome/arrow-return-type.grit, and the check allows 12 files per folder. These three viewer-only rules form a natural group, and the write scope allows the move."
+            },
+            {
+              "id": "generated-name-taken-evaluates-all",
+              "question": "Does generatedNameTaken keep its short-circuit once each of the three conditions has a constant?",
+              "choice": "No: the lock, the record and the driver are all evaluated, then combined.",
+              "why": "Naming each boolean with a constant means each is computed before the combination. The cost is one extra check per candidate name."
+            }
+          ]
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "review-scope-main",
+              "question": "Which scope did the review use, as no base ref was given?",
+              "choice": "The merge-base with main, which is the HEAD commit since the branch has no commit of its own.",
+              "why": "The work is all uncommitted, so this covers the same change as working-tree and also holds if it is committed later."
+            }
+          ]
+        }
+      },
+      "apply-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--ci-fix": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "restore-pipeline-term",
+              "question": "The hook test expects the glossary to map 'workflow' to Pipeline, but commit ad374537 removed the Pipeline entry. Do we change the test or restore the entry?",
+              "choice": "Restore the Pipeline entry in docs/glossary/pipeline.md, unchanged.",
+              "why": "Pipeline is still a live term: bernard run --pipeline, and the optimise and maintenance pipelines. The test was right and the removal was an error."
+            }
+          ]
+        }
+      }
+    }
+  }
+}

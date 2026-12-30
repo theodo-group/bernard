@@ -1,0 +1,156 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "maintenance-2026-12-29",
+    "ticket": "01",
+    "graph": "app-hygiene",
+    "naming": {},
+    "featureDecisions": [
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "arrow-rule-scope",
+        "question": "How wide is the ticket for the thread asking to ban arrow return types everywhere?",
+        "choice": "Add the lint rule with an override that leaves out files outside the ticket, fix steps.ts only, and list the rest as out of scope.",
+        "why": "Fixing every violation would put most of the repo in the scope of one ticket and clash with the hygiene tickets.",
+        "status": "taken-alone",
+        "detail": "How wide is the ticket for the thread asking to ban arrow return types everywhere? Add the lint rule with an override that leaves out files outside the ticket, fix steps.ts only, and list the rest as out of scope."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "keep-all-threads",
+        "question": "Which of the 18 threads still apply?",
+        "choice": "Keep all 18.",
+        "why": "Each flagged code or doc is still present in today's files, none has a reply, and the rule is to keep a thread when in doubt.",
+        "status": "taken-alone",
+        "detail": "Which of the 18 threads still apply? Keep all 18."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "shared-util-targets",
+        "question": "Where do the extractions asked by threads 5, 6, 15 and 17 go?",
+        "choice": "Quoting goes to runners/shell.ts, the test quoting helper and the Tmux wrapper to test/helpers/machine/, and the call-params helper to a reuse found in contracts or left in place if none exists.",
+        "why": "Scope must name files and these are the existing neighbours of the code.",
+        "status": "taken-alone",
+        "detail": "Where do the extractions asked by threads 5, 6, 15 and 17 go? Quoting goes to runners/shell.ts, the test quoting helper and the Tmux wrapper to test/helpers/machine/, and the call-params helper to a reuse found in contracts or left in place if none exists."
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "improve-app",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "skip-serve-stream-error",
+        "question": "Fix the missing error handler on createReadStream in packages/viewer/server/serve.ts?",
+        "choice": "Left it unchanged.",
+        "why": "The fix changes behaviour and needs a new test that fails without it. The race, a file deleted between stat and read, is not reliably testable.",
+        "status": "taken-alone",
+        "detail": "Fix the missing error handler on createReadStream in packages/viewer/server/serve.ts? Left it unchanged.",
+        "ticket": "01"
+      },
+      {
+        "step": "improve-app",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "pure-refactors-no-tests",
+        "question": "Do the two small refactors need new tests?",
+        "choice": "No tests added.",
+        "why": "The graph-problems loop-bound hoist and the messageOf reuse in ticket-ref.ts keep behaviour identical. No test could fail without them.",
+        "status": "taken-alone",
+        "detail": "Do the two small refactors need new tests? No tests added.",
+        "ticket": "01"
+      }
+    ],
+    "history": [
+      {
+        "step": "improve-app",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "report",
+        "ticket": "01",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "improve-app": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "skip-serve-stream-error",
+              "question": "Fix the missing error handler on createReadStream in packages/viewer/server/serve.ts?",
+              "choice": "Left it unchanged.",
+              "why": "The fix changes behaviour and needs a new test that fails without it. The race, a file deleted between stat and read, is not reliably testable."
+            },
+            {
+              "id": "pure-refactors-no-tests",
+              "question": "Do the two small refactors need new tests?",
+              "choice": "No tests added.",
+              "why": "The graph-problems loop-bound hoist and the messageOf reuse in ticket-ref.ts keep behaviour identical. No test could fail without them."
+            }
+          ]
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "report": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}

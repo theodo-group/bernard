@@ -1,0 +1,157 @@
+{
+  "status": "done",
+  "value": "done",
+  "context": {
+    "feature": "maintenance-2026-12-29",
+    "naming": {},
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "arrow-rule-scope",
+        "question": "How wide is the ticket for the thread asking to ban arrow return types everywhere?",
+        "choice": "Add the lint rule with an override that leaves out files outside the ticket, fix steps.ts only, and list the rest as out of scope.",
+        "why": "Fixing every violation would put most of the repo in the scope of one ticket and clash with the hygiene tickets.",
+        "status": "taken-alone",
+        "detail": "How wide is the ticket for the thread asking to ban arrow return types everywhere? Add the lint rule with an override that leaves out files outside the ticket, fix steps.ts only, and list the rest as out of scope."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "keep-all-threads",
+        "question": "Which of the 18 threads still apply?",
+        "choice": "Keep all 18.",
+        "why": "Each flagged code or doc is still present in today's files, none has a reply, and the rule is to keep a thread when in doubt.",
+        "status": "taken-alone",
+        "detail": "Which of the 18 threads still apply? Keep all 18."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "shared-util-targets",
+        "question": "Where do the extractions asked by threads 5, 6, 15 and 17 go?",
+        "choice": "Quoting goes to runners/shell.ts, the test quoting helper and the Tmux wrapper to test/helpers/machine/, and the call-params helper to a reuse found in contracts or left in place if none exists.",
+        "why": "Scope must name files and these are the existing neighbours of the code.",
+        "status": "taken-alone",
+        "detail": "Where do the extractions asked by threads 5, 6, 15 and 17 go? Quoting goes to runners/shell.ts, the test quoting helper and the Tmux wrapper to test/helpers/machine/, and the call-params helper to a reuse found in contracts or left in place if none exists."
+      }
+    ],
+    "history": [
+      {
+        "step": "scope",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "tickets",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "report",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "tickets": [
+      {
+        "id": "01",
+        "title": "Improve the app code",
+        "dependsOn": [],
+        "graph": "app-hygiene"
+      },
+      {
+        "id": "02",
+        "title": "Improve the tests",
+        "dependsOn": [],
+        "graph": "test-hygiene"
+      },
+      {
+        "id": "03",
+        "title": "Apply the review comments left unresolved",
+        "dependsOn": [],
+        "graph": "review-comments"
+      }
+    ],
+    "started": [
+      "01",
+      "02",
+      "03"
+    ],
+    "done": [
+      "01",
+      "02",
+      "03"
+    ],
+    "merged": [],
+    "landed": [],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "scope": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "tickets": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "arrow-rule-scope",
+              "question": "How wide is the ticket for the thread asking to ban arrow return types everywhere?",
+              "choice": "Add the lint rule with an override that leaves out files outside the ticket, fix steps.ts only, and list the rest as out of scope.",
+              "why": "Fixing every violation would put most of the repo in the scope of one ticket and clash with the hygiene tickets."
+            },
+            {
+              "id": "keep-all-threads",
+              "question": "Which of the 18 threads still apply?",
+              "choice": "Keep all 18.",
+              "why": "Each flagged code or doc is still present in today's files, none has a reply, and the rule is to keep a thread when in doubt."
+            },
+            {
+              "id": "shared-util-targets",
+              "question": "Where do the extractions asked by threads 5, 6, 15 and 17 go?",
+              "choice": "Quoting goes to runners/shell.ts, the test quoting helper and the Tmux wrapper to test/helpers/machine/, and the call-params helper to a reuse found in contracts or left in place if none exists.",
+              "why": "Scope must name files and these are the existing neighbours of the code."
+            }
+          ],
+          "tickets": [
+            {
+              "id": "01",
+              "title": "Improve the app code",
+              "dependsOn": [],
+              "graph": "app-hygiene"
+            },
+            {
+              "id": "02",
+              "title": "Improve the tests",
+              "dependsOn": [],
+              "graph": "test-hygiene"
+            },
+            {
+              "id": "03",
+              "title": "Apply the review comments left unresolved",
+              "dependsOn": [],
+              "graph": "review-comments"
+            }
+          ]
+        }
+      },
+      "report": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}

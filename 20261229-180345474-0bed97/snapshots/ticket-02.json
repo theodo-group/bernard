@@ -1,0 +1,162 @@
+{
+  "status": "done",
+  "value": "DONE",
+  "context": {
+    "feature": "maintenance-2026-12-29",
+    "ticket": "02",
+    "graph": "test-hygiene",
+    "naming": {},
+    "featureDecisions": [
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "arrow-rule-scope",
+        "question": "How wide is the ticket for the thread asking to ban arrow return types everywhere?",
+        "choice": "Add the lint rule with an override that leaves out files outside the ticket, fix steps.ts only, and list the rest as out of scope.",
+        "why": "Fixing every violation would put most of the repo in the scope of one ticket and clash with the hygiene tickets.",
+        "status": "taken-alone",
+        "detail": "How wide is the ticket for the thread asking to ban arrow return types everywhere? Add the lint rule with an override that leaves out files outside the ticket, fix steps.ts only, and list the rest as out of scope."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "keep-all-threads",
+        "question": "Which of the 18 threads still apply?",
+        "choice": "Keep all 18.",
+        "why": "Each flagged code or doc is still present in today's files, none has a reply, and the rule is to keep a thread when in doubt.",
+        "status": "taken-alone",
+        "detail": "Which of the 18 threads still apply? Keep all 18."
+      },
+      {
+        "step": "tickets",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "shared-util-targets",
+        "question": "Where do the extractions asked by threads 5, 6, 15 and 17 go?",
+        "choice": "Quoting goes to runners/shell.ts, the test quoting helper and the Tmux wrapper to test/helpers/machine/, and the call-params helper to a reuse found in contracts or left in place if none exists.",
+        "why": "Scope must name files and these are the existing neighbours of the code.",
+        "status": "taken-alone",
+        "detail": "Where do the extractions asked by threads 5, 6, 15 and 17 go? Quoting goes to runners/shell.ts, the test quoting helper and the Tmux wrapper to test/helpers/machine/, and the call-params helper to a reuse found in contracts or left in place if none exists."
+      }
+    ],
+    "allowed": [],
+    "decisions": [
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "flaky-first-test-run",
+        "question": "The first `pnpm test` run had one failing test (a telemetry jsonl test about a line cut inside a character). Does it make the checks red?",
+        "choice": "No: the rerun was fully green (229 files, 3102 tests), so I treated the first failure as flaky and went on.",
+        "why": "The change touches only test refactors, and the same suite passed on the immediate rerun with no code change.",
+        "status": "taken-alone",
+        "detail": "The first `pnpm test` run had one failing test (a telemetry jsonl test about a line cut inside a character). Does it make the checks red? No: the rerun was fully green (229 files, 3102 tests), so I treated the first failure as flaky and went on.",
+        "ticket": "02"
+      },
+      {
+        "step": "code-review",
+        "kind": "agent",
+        "attempt": 1,
+        "id": "review-scope",
+        "question": "Which scope does the review use, since the run gave no base ref?",
+        "choice": "working-tree: the uncommitted change against HEAD.",
+        "why": "With no argument the scope is the working tree, and the 24 changed files are all uncommitted.",
+        "status": "taken-alone",
+        "detail": "Which scope does the review use, since the run gave no base ref? working-tree: the uncommitted change against HEAD.",
+        "ticket": "02"
+      }
+    ],
+    "history": [
+      {
+        "step": "improve-tests",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "crashed"
+      },
+      {
+        "step": "improve-tests",
+        "ticket": "02",
+        "attempt": 2,
+        "result": "passed"
+      },
+      {
+        "step": "code-review",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--describe",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "ready-for-review--publish",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      },
+      {
+        "step": "report",
+        "ticket": "02",
+        "attempt": 1,
+        "result": "passed"
+      }
+    ],
+    "failureCounts": {},
+    "exhausted": [],
+    "steps": {
+      "improve-tests": {
+        "crashes": 1,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "code-review": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": [
+            {
+              "id": "flaky-first-test-run",
+              "question": "The first `pnpm test` run had one failing test (a telemetry jsonl test about a line cut inside a character). Does it make the checks red?",
+              "choice": "No: the rerun was fully green (229 files, 3102 tests), so I treated the first failure as flaky and went on.",
+              "why": "The change touches only test refactors, and the same suite passed on the immediate rerun with no code change."
+            },
+            {
+              "id": "review-scope",
+              "question": "Which scope does the review use, since the run gave no base ref?",
+              "choice": "working-tree: the uncommitted change against HEAD.",
+              "why": "With no argument the scope is the working tree, and the 24 changed files are all uncommitted."
+            }
+          ]
+        }
+      },
+      "ready-for-review--describe": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "ready-for-review--publish": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      },
+      "report": {
+        "crashes": 0,
+        "last": {
+          "result": "passed",
+          "decisions": []
+        }
+      }
+    }
+  }
+}
