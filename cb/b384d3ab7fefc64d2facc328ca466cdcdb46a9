@@ -1,0 +1,35 @@
+docs/idr/handoffs-and-review.md
+  s_b142e0c242d080::t_77b81cb4dbb425 43
+packages/cli/src/runners/handoffs/ticket-step-handoffs.test.ts
+  s_b142e0c242d080::t_48cde23500404b 1-128
+packages/cli/src/runners/handoffs/ticket-step-handoffs.ts
+  s_b142e0c242d080::t_6e7efeee6b124d 1-60
+packages/cli/src/session/session.ts
+  s_b142e0c242d080::t_83f4d0a2f0ee45 19,221-244,246-250
+packages/cli/test/steps/ticket-step-handoffs.int.test.ts
+  s_b142e0c242d080::t_18e3e9d71dafa5 1-48
+packages/contracts/src/step/answer.test.ts
+  s_b142e0c242d080::t_02b8f3439bd08d 326
+packages/contracts/src/step/answer.ts
+  s_b142e0c242d080::t_0b6a0ccb323ba8 102
+packages/contracts/src/step/step-request.ts
+  s_b142e0c242d080::t_77a3b6bb954e26 57
+packages/orchestrator/src/step/step.ts
+  s_b142e0c242d080::t_c5e783c4ac996b 112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cbb384d3ab7fefc64d2facc328ca466cdcdb46a9",
+  "prompts": {},
+  "sessions": {
+    "s_b142e0c242d080": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a949f31b-2bc9-4bca-b54f-f3b313306ebc",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
