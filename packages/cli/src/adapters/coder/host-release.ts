@@ -41,7 +41,7 @@ export type SpawnWaiter = (waiter: Waiter) => void
 
 /** What the waiter does to the workspace: deletes it, or stops it unless a later waiter wrote its pid in `latest`, a live process holds the feature's `lock` or a detached step runs in `dir`. */
 export type HostEnd =
-  | { mode: 'delete' }
+  | { mode: 'delete'; pushed: boolean }
   | { mode: 'stop'; lock: string; latest: string; dir: string; detachedRunning: string }
 
 /** The detached process that deletes or stops the workspace once the process `pid` has exited. */
@@ -90,7 +90,7 @@ export const runsIn = (workspace: string, env: Record<string, string | undefined
 
 /**
  * Deletes or stops the workspace the run is driven from, once the run has exited: its trace is in it until then. A
- * deleted one goes only once the trace is archived; a stopped one keeps its disk, the trace with it.
+ * deleted one goes only once the trace is archived and every record pushed; a stopped one keeps its disk, both with it.
  */
 export function keepHost(
   { workspace, archived, end }: { workspace: string; archived: boolean; end: HostEnd },
@@ -108,6 +108,13 @@ export function keepHost(
     env: Record<string, string | undefined>
   },
 ): void {
+  if (end.mode === 'delete' && !end.pushed) {
+    emit({
+      type: 'warning',
+      message: `workspace ${workspace} is kept: it holds records that are not pushed to the remote. Once they are, delete it with \`coder delete ${workspace} --yes\``,
+    })
+    return
+  }
   if (end.mode === 'delete' && !archived) {
     emit({
       type: 'warning',

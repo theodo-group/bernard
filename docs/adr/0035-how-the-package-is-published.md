@@ -35,19 +35,15 @@ ADR-0023 made each version a GitHub release of this repo, which a project downlo
 
 ## Decision
 
-A public package on npmjs.com, with the viewer. This supersedes ADR-0023, and ADR-0032 with it:
+A public package on npmjs.com, with the viewer. This ADR holds two decisions: where a version is published, and that the package ships the run viewer. This supersedes ADR-0023, and ADR-0032 with it:
 
-- `@theodo/bernard` is a public package on npmjs.com. A project installs it in `.factory/` with `pnpm --dir .factory --ignore-workspace add -E @theodo/bernard@<version>`, pinned to that exact version, and commits `.factory/package.json` and its lockfile, not the package. Its developers and its CI install it from npmjs.com, or from their client's mirror of it, without access to this repo or `gh`.
-- A release is still the pull request that bumps the version. Once it is merged, the Release workflow publishes the tarball `pnpm pack` writes, since only pnpm replaces the `catalog:` versions of the dependencies. It publishes with npm's trusted publishing: npmjs.com accepts this repo's `release.yml` and refuses tokens, so no npm token is stored anywhere. It then creates the GitHub release, which holds the notes and the tag, with no file attached.
-- A version with a suffix, such as `0.1.0-beta.0`, is published under the dist-tag `next`, any other under `latest`. While Bernard is in beta, each version is a pre-release.
-- The package ships the run viewer again, in `dist/viewer/`. ADR-0032 left it out because a project committed the tarball of each version, which it no longer does. The page adds 2 MB unpacked to an install of about 28 MB, most of it the dependencies. `bernard view` serves it, with no download, no `gh` and no cache, and its `--viewer` flag goes.
-- `install.sh` goes. `bernard init` makes `.factory/package.json` an ES module, as `install.sh` did.
-- The first version was published by hand: npm sets a trusted publisher only on a package that exists. The workflow publishes every later one.
+- `@theodo/bernard` is a public package on npmjs.com. A project pins an exact version and commits that pin, not the package. Its developers and its CI install it from npmjs.com, or from their client's mirror of it, without access to this repo.
+- A release is still the pull request that bumps the version. Once it is merged, CI publishes it with npm's trusted publishing, so no npm token is stored anywhere. The GitHub release holds only the notes and the tag.
+- The package ships the run viewer again. ADR-0032 left it out because a project committed the tarball of each version, which it no longer does. `bernard view` serves it, with no download and no cache.
 
 ## Consequences
 
-- The package is public: anyone can read the bundled code, the core and the README on npmjs.com, under the PolyForm Shield License (ADR-0033), while this repo stays private.
-- npm generates no provenance for a package published from a private repository.
-- Renovate and Dependabot follow a project's pin in `.factory/`, as ADR-0011 meant them to.
+- The package is public: anyone can read the bundled code, the core and the README on npmjs.com.
+- Renovate and Dependabot follow a project's pin, as ADR-0011 meant them to.
 - A version is published once: npm refuses it again, even unpublished. A release that went wrong is fixed by the next version.
-- A pull request that changes `version` by mistake publishes it on merge, as it already released it.
+- A pull request that changes the version by mistake publishes it on merge, as it already released it.

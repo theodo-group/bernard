@@ -5,7 +5,8 @@ import type { Secrets } from '#cli/secrets.ts'
 
 export interface RecordCopy {
   path: string
-  refs: string[]
+  /** The clone of this machine that holds it, or the branch of the remote. */
+  in: { clone: string; pushes: boolean } | { ref: string }
 }
 
 /** The reads of a feature's records, which a command that runs in a code working copy needs too. */
@@ -21,7 +22,8 @@ export interface RecordReads {
   all: () => Promise<{ feature: FeatureName; record: string }[]>
   /** The handoff a step's attempt wrote, or an empty text when there is none. */
   readAttempt: (owner: RecordOwner, attempt: { step: string; attempt: number }) => Promise<string>
-  copyOf: (owner: RecordOwner) => RecordCopy | undefined
+  /** Where the owner's log is read from, for a human to edit it. Undefined when the store keeps no file. */
+  copyOf: (owner: RecordOwner) => Promise<RecordCopy | undefined>
 }
 
 /**
@@ -46,7 +48,7 @@ export interface RecordsContext {
   root: string
   /** The project's git-ignored folder for working files, from its root. */
   scratch: string
-  /** The project's features folder, where each record lives (ADR-0017). */
+  /** The project's features folder, where each record lives (IDR records-and-resume). */
   features: string
   secrets: Secrets
   /** The process's environment, where an adapter reads what it connects with. */

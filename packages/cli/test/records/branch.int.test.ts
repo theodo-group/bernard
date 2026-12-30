@@ -4,9 +4,10 @@ import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import type { RecordOwner } from '@bernard/orchestrator/record/layout'
 import { id } from '@bernard/testing/ids'
-import { describe, expect, it } from 'vitest'
-import { createBranchRecordReads } from '#cli/adapters/git/record-reads.ts'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { cloneSources, clonesDir, createBranchRecordReads, readsOver } from '#cli/adapters/git/record-reads.ts'
 import { createBranchRecords } from '#cli/adapters/git/records.ts'
+import { fetchRecords } from '#cli/adapters/git/remote.ts'
 import { RecordError } from '#cli/records/records.ts'
 import { createSecrets } from '#cli/secrets.ts'
 import { SECRET } from '#cli-test/helpers/fakes/secrets.ts'
@@ -45,6 +46,11 @@ function adapterOn(
 }
 
 const originOf = (root: string) => git(root, 'remote', 'get-url', 'origin')
+function secondMachine(root: string): string {
+  const elsewhere = project()
+  git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
+  return elsewhere
+}
 
 const tree = (root: string) => git(originOf(root), 'ls-tree', '-r', '--name-only', BRANCH).split('\n')
 
@@ -106,8 +112,7 @@ describe('the records on a branch', () => {
 
   it('fetches, rebases and pushes again when the branch moved, even from a branch with a root of its own', async () => {
     const root = project()
-    const elsewhere = project()
-    git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
+    const elsewhere = secondMachine(root)
     const reopen = rejectPushes(root)
     const mine = adapterOn(root)
     await mine.append({ feature: other }, { line: result(1) })
@@ -129,8 +134,7 @@ describe('the records on a branch', () => {
 
   it('rebases the unpushed records of a clone on the remote’s when another machine moved the branch', async () => {
     const root = project()
-    const elsewhere = project()
-    git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
+    const elsewhere = secondMachine(root)
     const seed = adapterOn(root)
     await seed.append(first, { line: result(1) })
     await seed.settled()
@@ -187,8 +191,7 @@ describe('the records on a branch', () => {
 
   it('aborts the rebase of a push whose retry conflicts, and still commits the next line', async () => {
     const root = project()
-    const elsewhere = project()
-    git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
+    const elsewhere = secondMachine(root)
     const mine = adapterOn(root)
     await mine.append(first, { line: result(1) })
     await mine.settled()
@@ -207,8 +210,7 @@ describe('the records on a branch', () => {
 
   it('refuses a write when the unpushed records of a clone conflict with the remote’s', async () => {
     const root = project()
-    const elsewhere = project()
-    git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
+    const elsewhere = secondMachine(root)
     const seed = adapterOn(root)
     await seed.append(first, { line: result(1) })
     await seed.settled()
@@ -226,8 +228,7 @@ describe('the records on a branch', () => {
 
   it('keeps the records of another feature when it clears a feature after the remote moved', async () => {
     const root = project()
-    const elsewhere = project()
-    git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
+    const elsewhere = secondMachine(root)
     const mine = adapterOn(root)
     await mine.append(first, { line: result(1) })
     await mine.settled()
@@ -289,6 +290,23 @@ describe('the records on a branch', () => {
       expect(await records.features()).toEqual([feature])
     })
 
+    it('reads the clones of this machine for a command that only reads, which makes none', async () => {
+      const root = project()
+      git(root, 'remote', 'remove', 'origin')
+      const records = adapterOn(root)
+      await records.append(first, { line: result(1) })
+      await records.append(featureOwner, { line: result(1) })
+
+      const reads = createBranchRecordReads(
+        { branch: BRANCH },
+        { root, scratch: 'tmp/factory', features: 'docs/features' },
+      )
+
+      expect((await reads.read(first))?.trim().split('\n')).toHaveLength(1)
+      expect(await reads.tickets(feature)).toEqual([id.FIRST_TICKET])
+      expect(await reads.features()).toEqual([feature])
+    })
+
     it('clears a feature on this machine, with nothing to push', async () => {
       const root = project()
       git(root, 'remote', 'remove', 'origin')
@@ -303,30 +321,30 @@ describe('the records on a branch', () => {
   })
 
   describe('the reads', () => {
+    let root: string
+
+    beforeEach(() => {
+      root = project()
+    })
+
     it('returns the local copy when it is ahead of the remote, and the remote copy of a feature with no clone here', async () => {
-      const root = project()
       const records = adapterOn(root)
       await records.append(first, { line: result(1) })
       await records.settled()
       const reopen = rejectPushes(root)
       await records.append(first, { line: result(2) })
       await expect(records.settled()).rejects.toThrow()
-      const elsewhere = project()
-      git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
 
       expect((await records.read(first))?.trim().split('\n')).toHaveLength(2)
-      expect((await adapterOn(elsewhere).read(first))?.trim().split('\n')).toHaveLength(1)
+      expect((await adapterOn(secondMachine(root)).read(first))?.trim().split('\n')).toHaveLength(1)
       reopen()
     })
 
     it('returns the remote copy when another machine pushed lines the clone here does not hold', async () => {
-      const root = project()
-      const elsewhere = project()
-      git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
       const mine = adapterOn(root)
       await mine.append(first, { line: result(1) })
       await mine.settled()
-      const theirs = adapterOn(elsewhere)
+      const theirs = adapterOn(secondMachine(root))
       await theirs.append(first, { line: result(2) })
       await theirs.settled()
 
@@ -334,15 +352,12 @@ describe('the records on a branch', () => {
     })
 
     it('returns the remote copy, never the longer clone here, once another machine cleared the feature and started it again', async () => {
-      const root = project()
-      const elsewhere = project()
-      git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
       const mine = adapterOn(root)
       for (const attempt of [1, 2, 3]) {
         await mine.append(first, { line: result(attempt) })
       }
       await mine.settled()
-      const theirs = adapterOn(elsewhere)
+      const theirs = adapterOn(secondMachine(root))
       await theirs.clear(feature)
       await theirs.append(first, { line: result(7) })
       await theirs.settled()
@@ -350,15 +365,120 @@ describe('the records on a branch', () => {
       expect(attemptsOf(await adapterOn(root).read(first))).toEqual([7])
     })
 
-    it('reads several logs at once, without their fetches racing for the same ref', async () => {
+    it('reads nothing of a clone here once another machine cleared the feature', async () => {
+      const mine = adapterOn(root)
+      await mine.append(first, {
+        line: result(1),
+        files: filesOf({ 'docs/features/demo/.pipeline/01/implement-1/handoff.json': '{"a":1}' }),
+      })
+      await mine.append(featureOwner, { line: result(1) })
+      await mine.settled()
+      const theirs = adapterOn(secondMachine(root))
+      await theirs.clear(feature)
+      await theirs.settled()
+      const reads = adapterOn(root)
+
+      expect(await reads.read(first)).toBeUndefined()
+      expect(await reads.tickets(feature)).toEqual([])
+      expect(await reads.features()).toEqual([])
+      expect(await reads.all()).toEqual([])
+      expect(await reads.readAttempt(first, { step, attempt: 1 })).toBe('')
+    })
+
+    it('reads nothing of a clone here that another machine cleared, for a command that only reads', async () => {
       const root = project()
+      const elsewhere = project()
+      git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
+      const mine = adapterOn(root)
+      await mine.append(first, { line: result(1) })
+      await mine.append(featureOwner, { line: result(1) })
+      await mine.settled()
+      await adapterOn(elsewhere).clear(feature)
+
+      const reads = createBranchRecordReads(
+        { branch: BRANCH },
+        { root, scratch: 'tmp/factory', features: 'docs/features' },
+      )
+
+      expect(await reads.read(first)).toBeUndefined()
+      expect(await reads.features()).toEqual([])
+    })
+
+    it('reads what a clone here pushed after the remote was fetched, as no one cleared it', async () => {
+      const records = adapterOn(root)
+      await records.append({ feature: other }, { line: result(1) })
+      await records.settled()
+      let pushed = false
+      const reads = readsOver(
+        { features: 'docs/features', branch: BRANCH },
+        {
+          remote: async () => {
+            const fetched = await fetchRecords(root, BRANCH)
+            if (!pushed) {
+              pushed = true
+              await records.append(first, {
+                line: result(1),
+                files: filesOf({ 'docs/features/demo/.pipeline/01/implement-1/handoff.json': '{"a":1}' }),
+              })
+              await records.settled()
+            }
+            return fetched
+          },
+          local: () => cloneSources(clonesDir(root, 'tmp/factory'), { branch: BRANCH }),
+        },
+      )
+
+      expect(await reads.readAttempt(first, { step, attempt: 1 })).toBe('{"a":1}')
+      expect(attemptsOf(await reads.read(first))).toEqual([1])
+    })
+
+    it('reads no line of a clone ahead of a log another machine cleared', async () => {
+      const mine = adapterOn(root)
+      await mine.append(first, { line: result(1) })
+      await mine.settled()
+      const reopen = rejectPushes(root)
+      await mine.append(first, { line: result(2) })
+      await expect(mine.settled()).rejects.toThrow()
+      reopen()
+      const theirs = adapterOn(secondMachine(root))
+      await theirs.clear(feature)
+      await theirs.settled()
+
+      expect(await adapterOn(root).read(first)).toBeUndefined()
+      expect(await adapterOn(root).tickets(feature)).toEqual([])
+    })
+
+    it.each([
+      ['on a branch the remote holds', async () => {}],
+      [
+        'after the feature was cleared',
+        async (records: ReturnType<typeof adapterOn>) => {
+          await records.append(featureOwner, { line: result(1) })
+          await records.clear(feature)
+        },
+      ],
+    ])('reads the records of this machine whose push never landed, %s', async (_, before) => {
+      const records = adapterOn(root)
+      await records.append({ feature: other }, { line: result(1) })
+      await before(records)
+      await records.settled()
+      const reopen = rejectPushes(root)
+      await records.append(featureOwner, { line: result(1) })
+      await records.append(first, { line: result(1) })
+      await expect(records.settled()).rejects.toThrow()
+      reopen()
+
+      expect(attemptsOf(await adapterOn(root).read(featureOwner))).toEqual([1])
+      expect(await adapterOn(root).tickets(feature)).toEqual([id.FIRST_TICKET])
+      expect((await adapterOn(root).features()).sort()).toEqual([feature, other])
+    })
+
+    it('reads several logs at once, without their fetches racing for the same ref', async () => {
       const records = adapterOn(root)
       await records.append(first, { line: result(1) })
       await records.append(second, { line: result(1) })
       await records.settled()
-      const elsewhere = project()
-      git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
-      const reads = adapterOn(elsewhere)
+      const reads = adapterOn(secondMachine(root))
 
       const logs = await Promise.all([first, second, first, second].map((owner) => reads.read(owner)))
 
@@ -366,7 +486,6 @@ describe('the records on a branch', () => {
     })
 
     it('reads the features, tickets, logs and handoffs of the remote from a machine with no clone', async () => {
-      const root = project()
       const records = adapterOn(root)
       await records.append(first, {
         line: result(1),
@@ -376,9 +495,7 @@ describe('the records on a branch', () => {
       await records.append({ feature: other }, { line: result(1) })
       await records.append({ feature: FeatureName.parse('ticketsonly'), ticket: id.FIRST_TICKET }, { line: result(1) })
       await records.settled()
-      const elsewhere = project()
-      git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
-      const reads = adapterOn(elsewhere)
+      const reads = adapterOn(secondMachine(root))
 
       expect((await reads.features()).sort()).toEqual([feature, other])
       expect(await reads.tickets(feature)).toEqual([id.FIRST_TICKET])
@@ -394,7 +511,6 @@ describe('the records on a branch', () => {
     })
 
     it('lists no feature that only another feature’s clone still holds', async () => {
-      const root = project()
       const records = adapterOn(root)
       await records.append(featureOwner, { line: result(1) })
       await records.settled()
@@ -407,7 +523,6 @@ describe('the records on a branch', () => {
     })
 
     it('fails with a RecordError, never with no record, when the remote cannot be reached', async () => {
-      const root = project()
       const records = adapterOn(root)
       await records.append(first, { line: result(1) })
       await records.settled()
@@ -472,8 +587,7 @@ describe('the records on a branch', () => {
     const mine = adapterOn(root)
     await mine.append(first, { line: result(1) })
     await mine.settled()
-    const elsewhere = project()
-    git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
+    const elsewhere = secondMachine(root)
     const theirs = adapterOn(elsewhere)
 
     await theirs.append(first, { line: result(2) })
@@ -485,8 +599,7 @@ describe('the records on a branch', () => {
 
   it('brings its clone up to the remote’s records before it writes, so that it keeps the lines of another machine', async () => {
     const root = project()
-    const elsewhere = project()
-    git(elsewhere, 'remote', 'set-url', 'origin', originOf(root))
+    const elsewhere = secondMachine(root)
     const mine = adapterOn(root)
     await mine.append(first, { line: result(1) })
     await mine.settled()

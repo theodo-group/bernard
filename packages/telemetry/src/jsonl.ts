@@ -17,10 +17,10 @@ const NAME = /^(?!\.)[\w.-]+$/
 const POLL_MS = 700
 
 /**
- * The default telemetry adapter (ADR-0004): each run in its own folder of `dir`, named after the time it started and a
+ * The default telemetry adapter (IDR ports-and-adapters): each run in its own folder of `dir`, named after the time it started and a
  * random suffix, and created when the run starts. Every write touches the folder. The run's last activity is the later
  * of the folder's and the trace's modification times, so a trace edited by hand counts as a write. A folder without a
- * valid `run.json` is not a run.
+ * valid `run.json` is a run only when its trace holds the `run.start` line of an older Bernard (ADR-0075).
  *
  * - `run.json`: the run's identity, written before anything else;
  * - `events.jsonl`: the trace, one event per line;

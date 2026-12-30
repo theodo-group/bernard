@@ -88,7 +88,7 @@ ${JSON.stringify(request, null, 2)}
 ${input === undefined ? '' : `\n${featureInput(input)}\n`}
 - \`feature\` and \`ticket\` name the work: its documents live under the feature's folder.
 - \`attempt\` counts the runs of this step for this ticket, this one included.
-- \`branch\` is the branch checked out in your working copy. \`baseBranch\` is the branch the work starts from and its pull request targets: for a ticket, its feature's branch or the ticket it stacks on; for a feature step, the pipeline's base branch.
+- \`branch\` is the branch checked out in your working copy. \`baseBranch\` is the branch the work starts from and its pull request targets: for a ticket, the branch of the ticket it stacks on, its feature's branch, or the pipeline's base branch when its pull requests are per ticket; for a feature step, the pipeline's base branch.
 - \`failures\`, when present, lists the failed attempts that sent the ticket here, one for a step that follows a single step: fix what each \`error\` says. Its \`handoffDir\` holds that attempt's handoff, \`handoff.json\`: read its findings there. When a failure's \`exhausted\` is true, the step it names ran out of tries and the pipeline moved on: do your own job, and never redo or judge that step's work.
 - \`trackerKey\`, when present, is the key of the tracker issue of the work.
 - \`feedback\`, when present, is what a reviewer asked to change.

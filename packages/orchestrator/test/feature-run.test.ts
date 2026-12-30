@@ -258,10 +258,9 @@ describe('feature pipeline', () => {
       steps: { ...aLinearUpstream(...before).steps, tickets: declared },
     })
     const pipeline = aPipeline({ upstream: upstreamOf('spec') })
-    const scripted = { tickets: TWO_TICKETS.tickets }
 
     it('runs its prompt and model under the id and the handoff tickets, then delivers the tickets it returns', async () => {
-      const { runner, calls, steps } = fakeRunner(scripted)
+      const { runner, calls, steps } = fakeRunner(TWO_TICKETS)
       const actor = start(pipeline, runner)
 
       await ticketAt(actor, { ticket: id.FIRST_TICKET, path: 'human-review' })
@@ -276,7 +275,7 @@ describe('feature pipeline', () => {
     })
 
     it('starts at tickets when it is the only upstream step', async () => {
-      const { runner, steps } = fakeRunner(scripted)
+      const { runner, steps } = fakeRunner(TWO_TICKETS)
       const actor = start(aPipeline({ upstream: upstreamOf() }), runner)
 
       await at(actor, 'delivering')
@@ -348,7 +347,7 @@ describe('feature pipeline', () => {
     })
     const { runner, calls } = fakeRunner({
       research: [{ decisions: [ROUND_HALF_UP] }],
-      tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }],
+      ...oneTicket,
     })
     const actor = start(pipeline, runner)
     await at(actor, 'delivering')
@@ -806,6 +805,47 @@ describe('several ticket graphs', () => {
       ])
     })
 
+    it('lists the lanes of a parallel step, after it, with their scopes', async () => {
+      const parallel = aPipeline({
+        upstream: aLinearUpstream('plan'),
+        scopes: { lint: { write: ['lint/**'] }, 'review--apply-review': { write: ['src/**'] } },
+        delivery: {
+          segments: {
+            review: {
+              start: 'code-review',
+              exits: ['reviewed'],
+              steps: {
+                'code-review': { prompt: 'code-review', onPass: 'reviewed', onFail: 'apply-review' },
+                'apply-review': { prompt: 'apply-review', onPass: 'code-review' },
+              },
+            },
+          },
+          graphs: {
+            ticket: {
+              start: 'checks',
+              steps: {
+                checks: { parallel: ['lint', 'review'], onPass: 'report' },
+                lint: { prompt: 'validate' },
+                review: { segment: 'review', exits: { reviewed: 'checks' } },
+                report: { prompt: 'report', onPass: 'DONE' },
+              },
+            },
+          },
+        },
+      })
+      const { runner, calls } = fakeRunner(oneTicketOf('ticket'))
+      const actor = start(parallel, { ...runner, workingCopy: fakeWorkingCopy({}).workingCopy })
+      await at(actor, 'delivering')
+
+      expect(calls.find((call) => call.step === 'tickets')?.graphs?.[0]?.steps).toEqual([
+        { id: 'checks' },
+        { id: 'lint', scope: ['lint/**'] },
+        { id: 'review--code-review' },
+        { id: 'report' },
+        { id: 'review--apply-review', scope: ['src/**'] },
+      ])
+    })
+
     it('puts no graphs in the request of an upstream step but the tickets step, nor of a ticket step', async () => {
       const named = aPipeline({
         upstream: aLinearUpstream('plan'),
@@ -936,7 +976,7 @@ describe('model tiers', () => {
         },
       },
     })
-    const { runner, calls } = fakeRunner({ tickets: [{ tickets: [{ id: id.FIRST_TICKET, dependsOn: [] }] }] })
+    const { runner, calls } = fakeRunner(oneTicket)
     const actor = start(pipeline, runner)
     await done(actor)
 

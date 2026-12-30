@@ -251,6 +251,18 @@ describe('loadConfig with a command step that names a script', () => {
     )
   })
 
+  it('refuses a missing script of a downstream step, naming it', async () => {
+    const pipelines = withScript
+      .replace(
+        'delivery: {',
+        "downstream: { start: 'publish', steps: { publish: { script: 'publish.sh', onPass: 'report' }, report: { prompt: 'Report.', onPass: 'DONE' } } },\n    delivery: {",
+      )
+      .replace("script: 'lint.sh'", "command: 'true'")
+    await expect(loadConfig(factory({ team, pipelines }))).rejects.toThrow(
+      /pipeline "default" downstream step "publish": script "publish.sh" not found/,
+    )
+  })
+
   it('refuses a missing script of a segment step, naming it', async () => {
     const pipelines = withScript
       .replace("script: 'lint.sh'", "command: 'true'")

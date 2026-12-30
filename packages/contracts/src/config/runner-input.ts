@@ -3,7 +3,7 @@ export interface CoderRunnerInput {
   type: 'coder'
   /**
    * The Coder template a ticket's workspace is created from. `bernard run` pushes it from the reference template and
-   * `dockerfile` when it is missing, and on a local Coder whenever either changed (ADR-0064).
+   * `dockerfile` when it is missing, and on a local Coder whenever either changed (IDR runner).
    */
   template: string
   /** The repository the workspaces clone, as the template names it. */
@@ -11,7 +11,7 @@ export interface CoderRunnerInput {
   /**
    * The Dockerfile of the workspaces' image, from the project's root, such as `.factory/coder/Dockerfile`: it adds the
    * system packages the project's checks need, as root. `bernard run` pushes it beside the reference template's
-   * `main.tf`, its only neighbour in the image's build context (ADR-0064). Default: the reference template's,
+   * other files, its only neighbours in the image's build context (IDR runner). Default: the reference template's,
    * `node:24-trixie` with `tmux`.
    */
   dockerfile?: string | undefined
@@ -23,7 +23,7 @@ export interface CoderRunnerInput {
    */
   local?: boolean | undefined
   /**
-   * What keeps each step running in its workspace (ADR-0057). `none` runs it attached to `bernard run`: a dropped
+   * What keeps each step running in its workspace (IDR runner). `none` runs it attached to `bernard run`: a dropped
    * connection or a stopped run runs it again. `tmux` runs it detached in a `tmux` session that a resumed run rejoins:
    * the template's workspace image must ship `tmux`, or that workspace runs its steps attached, with a warning.
    * Default: `none`.
@@ -32,7 +32,7 @@ export interface CoderRunnerInput {
 }
 
 /**
- * The local runner: every step runs on the developer's machine, with no isolation from it (ADR-0030). The feature's
+ * The local runner: every step runs on the developer's machine, with no isolation from it (IDR runner). The feature's
  * steps run in a git worktree on the feature's branch, and each ticket in one on its own branch, under the scratch
  * folder. The developer's checkout is left as it is.
  */
@@ -41,10 +41,10 @@ export interface LocalRunnerInput {
   /** How each worktree is made ready. A worktree only has the files its branch tracks. */
   worktree?: WorktreeInput | undefined
   /**
-   * What keeps each step running in its worktree (ADR-0057). `none` runs it attached to `bernard run`: a stopped run
+   * What keeps each step running in its worktree (IDR runner). `none` runs it attached to `bernard run`: a stopped run
    * runs it again. `tmux` runs it detached in a `tmux` session that a resumed run rejoins, so a laptop that sleeps or a
-   * killed run loses no work. Without `tmux` on the machine, `bernard run` offers to install it, or runs the steps
-   * attached. It keeps the run too (ADR-0068): `none` starts it in a process of its own, on any OS, Windows
+   * killed run loses no work. Without `tmux` on the machine, `bernard run` offers to install it, and refuses to
+   * start otherwise, unless `--foreground`, which runs the steps attached. It keeps the run too (IDR runner): `none` starts it in a process of its own, on any OS, Windows
    * included; `tmux` in the `tmux` session `run-<feature>`. A developer sets it for their machine in
    * `.factory/factory.local.ts`. Default: `none`.
    */

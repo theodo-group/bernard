@@ -70,6 +70,22 @@ describe('the patch of the changes a step wrote outside its write scope', () => 
     expect(paths.map(textOf)).toEqual(paths.map(() => 'after\n'))
   })
 
+  it('sees a change to a tracked file that matches an ignore rule, and restores it', async () => {
+    const { workingCopy, work } = await ticketWorkingCopy()
+    writeFileSync(join(work, '.gitignore'), 'tmp/\n*.lock\n')
+    writeFileSync(join(work, 'deps.lock'), 'before\n')
+    git(work, 'add', '-f', '.gitignore', 'deps.lock')
+    git(work, 'commit', '-q', '-m', 'lock')
+    const checkpoint = await workingCopy.checkpoint(request)
+
+    writeFileSync(join(work, 'deps.lock'), 'after\n')
+    const paths = await workingCopy.changedSince(request, { checkpoint })
+    await workingCopy.restore(request, { checkpoint, paths })
+
+    expect(paths).toEqual(['deps.lock'])
+    expect(readFileSync(join(work, 'deps.lock'), 'utf8')).toBe('before\n')
+  })
+
   it('runs nothing of a file name that holds the lines of a script', async () => {
     const { workingCopy, work, checkpoint } = await ticketWorkingCopy()
     const name = 'a\nBERNARD_GIT_SCRIPT_EOF\ntouch injected #'

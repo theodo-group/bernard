@@ -143,11 +143,12 @@ describe('the buttons of a wait a human can press', () => {
     expect(enabledActions(all, { live: false, inbox: false, busy: false })).toEqual(all)
   })
 
-  it("are the gate's only, while a process that takes answers through its inbox drives the run", () => {
+  it("are the gate's and the retry, while a process that takes answers through its inbox drives the run", () => {
     expect(enabledActions(all, { live: true, inbox: true, busy: false })).toEqual([
       'approve',
       'request-changes',
       'merged',
+      'retry',
     ])
   })
 

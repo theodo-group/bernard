@@ -25,7 +25,7 @@ export const failureBudgetImplementations: {
     }),
     refillFailures: assign({
       failureCounts: ({ context }: { context: FailureBudgetContext }, params: { step?: StepId }) => {
-        const step = params.step ?? context.blocked?.step ?? context.failures?.[0]?.step.id
+        const step = params.step ?? context.blocked?.step ?? context.exhausted.at(-1)
         return Object.fromEntries(Object.entries(context.failureCounts).filter(([name]) => name !== step))
       },
     }),

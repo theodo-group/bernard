@@ -97,7 +97,7 @@ describe('the Coder runner releases the feature’s workspace', () => {
   it('at once when the run is not driven from it', async () => {
     const { runner, waiters } = hostedRunner(undefined)
 
-    await runner.releaseFeature(FEATURE, { archived: true })
+    await runner.releaseFeature(FEATURE, { archived: true, pushed: true })
 
     expect(deleted()).toEqual(['demo-plan'])
     expect(waiters).toEqual([])
@@ -106,7 +106,7 @@ describe('the Coder runner releases the feature’s workspace', () => {
   it('at once when the run is driven from another workspace', async () => {
     const { runner, waiters } = hostedRunner('demo-01')
 
-    await runner.releaseFeature(FEATURE, { archived: true })
+    await runner.releaseFeature(FEATURE, { archived: true, pushed: true })
 
     expect(deleted()).toEqual(['demo-plan'])
     expect(waiters).toEqual([])
@@ -115,7 +115,7 @@ describe('the Coder runner releases the feature’s workspace', () => {
   it('once the run has exited, when it is driven from it and archived', async () => {
     const { runner, events, said, waiters } = hostedRunner('demo-plan')
 
-    await runner.releaseFeature(FEATURE, { archived: true })
+    await runner.releaseFeature(FEATURE, { archived: true, pushed: true })
 
     expect(deleted()).toEqual([])
     expect(waiters).toEqual([
@@ -133,7 +133,7 @@ describe('the Coder runner releases the feature’s workspace', () => {
   it('never, with the way to delete it, when it is driven from it and not archived', async () => {
     const { runner, events, waiters } = hostedRunner('demo-plan')
 
-    await runner.releaseFeature(FEATURE, { archived: false })
+    await runner.releaseFeature(FEATURE, { archived: false, pushed: true })
 
     expect(deleted()).toEqual([])
     expect(waiters).toEqual([])
@@ -142,6 +142,22 @@ describe('the Coder runner releases the feature’s workspace', () => {
         type: 'warning',
         message:
           "workspace demo-plan is kept: it holds this run's trace. Delete it with `coder delete demo-plan --yes`",
+      },
+    ])
+  })
+
+  it('never, with what it holds, when it is driven from it and a record was not pushed', async () => {
+    const { runner, events, waiters } = hostedRunner('demo-plan')
+
+    await runner.releaseFeature(FEATURE, { archived: true, pushed: false })
+
+    expect(deleted()).toEqual([])
+    expect(waiters).toEqual([])
+    expect(events.filter((event) => !('workId' in event))).toEqual([
+      {
+        type: 'warning',
+        message:
+          'workspace demo-plan is kept: it holds records that are not pushed to the remote. Once they are, delete it with `coder delete demo-plan --yes`',
       },
     ])
   })
@@ -157,7 +173,7 @@ describe('the detached waiter', () => {
     })
     const { runner, waiters } = hostedRunner('demo-plan', { pid: orchestrator.pid ?? 0 })
     fakeWorkspace(dir, { name: 'demo-plan', branch: 'feat/demo' })
-    await runner.releaseFeature(FEATURE, { archived: true })
+    await runner.releaseFeature(FEATURE, { archived: true, pushed: true })
 
     for (const waiter of waiters) {
       spawnDetached(waiter)
@@ -282,7 +298,7 @@ describe('the Coder runner parks the workspaces of a feature over undone', () =>
   it('spawns no stop once the run released the delivered feature', async () => {
     const { runner, waiters } = hostedRunner('demo-plan')
 
-    await runner.releaseFeature(FEATURE, { archived: true })
+    await runner.releaseFeature(FEATURE, { archived: true, pushed: true })
     await runner.parkFeature(FEATURE, { archived: true })
 
     expect(waiters.map(({ args }) => args[2])).toEqual(['release'])

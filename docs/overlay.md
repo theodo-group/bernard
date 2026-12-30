@@ -1,6 +1,6 @@
 # The overlay
 
-The overlay is everything your project adds to or changes in the core. It lives in `.factory/`, in your repo: a step's session gets its prompt when it starts, and `bernard sync` renders the skills your config declares into your harness's files ([ADR-0078](adr/0078-where-an-agent-steps-prompt-comes-from.md), [ADR-0079](adr/0079-how-a-project-adapts-the-cores-prompts.md)).
+The overlay is everything your project adds to or changes in the core. It lives in `.factory/`, in your repo: a step's session gets its prompt when it starts, and `bernard sync` renders the skills your config declares into your harness's files ([IDR](idr/overlay-and-harness-rendering.md#where-a-prompt-goes)).
 
 ![How the core and the overlay reach the harness: the prompts and slots go to each step's session at launch, and bernard sync writes the declared skills and the lock file.](assets/factory-structure-light.svg#gh-light-mode-only)
 ![How the core and the overlay reach the harness: the prompts and slots go to each step's session at launch, and bernard sync writes the declared skills and the lock file.](assets/factory-structure-dark.svg#gh-dark-mode-only)
@@ -153,7 +153,7 @@ claudeCode: { trusted: ['Source control: github.example.com/acme'] },
 
 ### Name the branches
 
-A forge's push rule, such as GitLab's `^(feat|fix|chore)(/[a-zA-Z0-9._-]+)*$`, can refuse `ticket/<feature>-<ticket>`, so the overlay names the feature branch and the ticket branch with templates ([ADR-0069](adr/0077-who-names-the-branches-again.md)):
+A forge's push rule, such as GitLab's `^(feat|fix|chore)(/[a-zA-Z0-9._-]+)*$`, can refuse `ticket/<feature>-<ticket>`, so the overlay names the feature branch and the ticket branch with templates ([ADR-0077](adr/0077-who-names-the-branches-again.md)):
 
 ```ts
 branches: { feature: 'feat/{feature}-{slug}', ticket: 'feat/{feature}.{ticket}' },
@@ -161,7 +161,7 @@ branches: { feature: 'feat/{feature}-{slug}', ticket: 'feat/{feature}.{ticket}' 
 
 | Field | Default | Meaning |
 |---|---|---|
-| `feature` | `feat/{feature}-{slug}` | The feature branch. It holds `{feature}` once and ends with `{slug}`, the short name a step gives the feature. |
+| `feature` | `feat/{feature}-{slug}` | The feature branch. It holds `{feature}` once and ends with `{slug}`, the short name a step gives the feature, five kebab-case words at most. |
 | `ticket` | `ticket/{feature}-{ticket}` | The ticket branch. It holds `{feature}` once and ends with `{ticket}`. |
 
 - Until a step names the feature, its branch is the template cut at `{slug}`, its trailing `-`, `.`, `_` and `/` trimmed: `feat/<feature>`.

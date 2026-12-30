@@ -36,8 +36,8 @@ describe.concurrent('the release and reset of a worktree', () => {
     const runner = await ready
     await began(runner, { feature: id.FEATURE })
 
-    await runner.releaseFeature(id.FEATURE, { archived: false })
-    await runner.releaseFeature(id.FEATURE, { archived: false })
+    await runner.releaseFeature(id.FEATURE, { archived: false, pushed: true })
+    await runner.releaseFeature(id.FEATURE, { archived: false, pushed: true })
 
     expect(existsSync(worktree(root))).toBe(false)
     expect(git(root, 'branch', '--list', 'feat/invoices')).toContain('feat/invoices')

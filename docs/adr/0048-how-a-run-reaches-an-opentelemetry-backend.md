@@ -1,6 +1,6 @@
 # How a run reaches an OpenTelemetry backend
 
-Accepted, amended by ADR-0061 and ADR-0062 · 2026-11-13
+Accepted · 2026-11-13
 
 ## Context
 
@@ -34,25 +34,19 @@ ADR-0031 made the JSONL adapter the telemetry port's adapter: `bernard run` writ
 
 ## Decision
 
-A write-only decorator over the run's writer, switched by the standard `OTEL_*` variables and not by `.factory/`. The JSONL adapter stays the telemetry port's adapter, and OTLP is a push beside it.
+A write-only decorator over the run's writer, switched by the standard `OTEL_*` variables and not by `.factory/`. The telemetry port's adapter keeps the run, and OTLP is a push beside it.
 
-- `withSpans(writer, { builder, shutdown, say })` returns a `RunWriter` that writes each line of the `trace` stream to the wrapped writer first, then feeds a span builder. A builder that throws never stops the write or the run: the failure is said once. The other streams pass through.
-- Amended by ADR-0061: the run and feature spans open when the run opens, at the identity's `startedAt`, with `bernard.feature` and `bernard.command`; `run.pipeline` adds the pipeline and the harness.
-- The span builder turns the trace into one span tree per run: run, feature, ticket, step, attempt. Spans take the trace line's own `at` as start and end time, so a recorded or late-flushed trace keeps its real durations.
-- OTLP carries a span once it ends, so a ticket in flight would be invisible. A span processor also exports each ticket and attempt span the moment it opens, with `bernard.open = true` and no end time, and again when it ends, with the same span ID. If a backend refuses a span with no end, the fallback is a heartbeat child span of the open ticket every 60 s.
-- Attributes come from names, ids, outcomes and failure classes, never from a prompt, a handoff, an output or a crash's message, which can quote secrets (ADR-0042): a crash sets `bernard.error = true` only. The trace is local scratch, an OTLP backend is not.
-- `RunWriter` gains `close`, which flushes and releases what the adapter holds. The JSONL adapter's resolves at once.
-- The exporter is `@opentelemetry/exporter-trace-otlp-http`, which speaks OTLP over HTTP with a JSON body. The SDK is imported dynamically, when the endpoint is set. The packages are dependencies imported, not bundled (ADR-0011).
-- A run's `run.pipeline` line carries `harness`, the config's, so the spans carry it. The viewer ignores it.
+- The adapter gets each line of the trace first. The export never stops the write or the run.
+- A run is one span tree, down to each attempt. Spans take the times of the trace's lines.
+- A ticket and an attempt are exported as they open, and again as they end, so that a ticket in flight shows.
+- Attributes come from names, ids, outcomes and failure classes, never from a prompt, a handoff, an output or a crash's message, which can quote secrets (ADR-0042): a backend, unlike the trace, is not local scratch.
+- The SDK is OpenTelemetry's, over OTLP/HTTP with a JSON body, and is loaded only when an endpoint is set.
 
 ## Consequences
 
-- A project with no OTel endpoint is unchanged: the writer is the JSONL one, nothing is imported.
-- The dependencies weigh 24 MB unpacked, 10 `@opentelemetry` packages (`npm install` of the five, measured on 2026-11-13), against the viewer's 2 MB (ADR-0035): the install roughly doubles. The package that dominates is `@opentelemetry/semantic-conventions`, 9.6 MB. Moving the SDK out of the dependencies, to be installed by a project that wants the export, is the way to bring it back down, at the cost of an explicit install step.
-- Only the JSON encoding of OTLP/HTTP is offered: `OTEL_EXPORTER_OTLP_PROTOCOL` is not read. A backend that takes OTLP/HTTP with protobuf only needs a collector in front, or the proto exporter later.
-- The OpenTelemetry versions are held to the 2.x SDK line with the 0.3xx exporter and `@opentelemetry/api` 1.x, which the SDK's peer range names. The tracing SDK is the merged `@opentelemetry/sdk-trace`, not `sdk-trace-base` and `sdk-trace-node`, which it deprecates; its `TracerProvider` replaces `NodeTracerProvider`, and its processors take the exporter as an option rather than an argument.
-- The trace's `harness` on `run.pipeline` is the one change to the trace format.
-- A recorded trace is replayed onto the present: the spans take their times from the lines' own `at`, and a backend looks back over a window, so a trace recorded weeks ago would land outside it. The demo slides the whole trace onto now, which keeps every duration as it was.
-- The demo shows it without a backend of your own: `pnpm demo:replay` starts `jaegertracing/all-in-one` and points the run at it unless the caller names an endpoint, `pnpm demo:otel` replays a recorded trace into it and checks Jaeger's API holds the run → feature → ticket → step → attempt tree, and `pnpm demo:down` removes the container. Run against `jaegertracing/all-in-one` 1.62.0 on 2026-11-13, the recorded trace of ticket 01's `straight.jsonl` reaches Jaeger as 18 exported spans under 12 span IDs, the tree being the expected one: Jaeger keeps the open export and the ended one of a span as two entries with the same span ID, so whoever reads its API takes the ended one, as the demo's check does; the UI shows the merged span. A backend that refuses a span with no end time leaves the heartbeat child span of the open ticket as the fallback, unused so far.
+- A project with no OTel endpoint is unchanged.
+- Every project that installs the package pays the SDK's install weight (ADR-0035). Leaving it to the projects that want the export is the way back, at the cost of an explicit install step.
+- A backend that takes OTLP/HTTP with protobuf only needs a collector in front.
+- A recorded trace keeps its own times: replaying it into a backend that looks back over a window means moving it to the present.
 - How a project follows its runs in its own backend is [docs/observability.md](../observability.md).
 - Tokens and cost on the attempt spans, and span links and waiting spans, come later.

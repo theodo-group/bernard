@@ -694,6 +694,7 @@ describe('optimise digest bounds', () => {
 
 describe('optimise digest steps', () => {
   const usage = (durationMs: number, extra: object = {}) => ({ usage: { durationMs, ...extra } })
+  const opus = (durationMs = 0) => ({ ...usage(durationMs), model: 'opus' })
 
   it('profiles each step from the usage of the records, one entry per step id, the slowest first', async () => {
     const { cwd } = await project({
@@ -752,11 +753,11 @@ describe('optimise digest steps', () => {
 
   it('counts the attempts of records without usage in withoutUsage and gives them no duration', async () => {
     const { cwd } = await project({
-      bare: { script: { pipeline: plain, sessions: { '01:report': [{ ...usage(0), model: 'opus' }] } } },
+      bare: { script: { pipeline: plain, sessions: { '01:report': [opus()] } } },
       timed: {
         script: {
           pipeline: plain,
-          sessions: { '01:implement': [usage(3000)], '01:report': [{ ...usage(0), model: 'opus' }] },
+          sessions: { '01:implement': [usage(3000)], '01:report': [opus()] },
         },
       },
     })
@@ -800,7 +801,7 @@ describe('optimise digest steps', () => {
   it('profiles only the features whose records hold models, and counts their attempts without one in withoutModel', async () => {
     const { cwd } = await project({
       bare: { script: { pipeline: plain, sessions: { '01:implement': [usage(9000)] } } },
-      modelled: { script: { pipeline: plain, sessions: { '01:implement': [{ ...usage(0), model: 'opus' }] } } },
+      modelled: { script: { pipeline: plain, sessions: { '01:implement': [opus()] } } },
     })
     const { features, profiled, steps } = await digestOf(cwd)
     expect(features).toEqual(['bare', 'modelled'])
@@ -820,7 +821,7 @@ describe('optimise digest steps', () => {
   it('leaves out the steps of the features the digest does not analyse', async () => {
     const { cwd } = await project({
       looped: { script: { pipeline: plain, name: 'optimise', sessions: { '01:implement': [usage(5000)] } } },
-      kept: { script: { pipeline: plain, sessions: { '01:report': [{ ...usage(0), model: 'opus' }] } } },
+      kept: { script: { pipeline: plain, sessions: { '01:report': [opus()] } } },
     })
     const implement = stepOf(await digestOf(cwd), 'implement')
     expect(implement).toMatchObject({ attempts: 1, totalMs: 0, withoutUsage: 1 })
@@ -832,7 +833,7 @@ describe('optimise digest steps', () => {
         script: {
           pipeline: plain,
           steps: { '01:implement': [new Error('died')] },
-          sessions: { '01:implement': [usage(7000)], '01:report': [{ ...usage(0), model: 'opus' }] },
+          sessions: { '01:implement': [usage(7000)], '01:report': [opus()] },
         },
       },
     })
@@ -857,7 +858,7 @@ describe('optimise digest steps', () => {
               { result: 'passed', decisions: [decision('layout', 'table'), decision('locale', 'fr')] },
             ],
           },
-          sessions: { '01:implement': [{ ...usage(1000), model: 'opus' }] },
+          sessions: { '01:implement': [opus(1000)] },
           settles: [
             {
               type: 'decisions.answered',
@@ -896,7 +897,7 @@ describe('optimise digest steps', () => {
           },
         },
       },
-      older: { script: { pipeline: plain, sessions: { '01:implement': [{ ...usage(1000), model: 'opus' }] } } },
+      older: { script: { pipeline: plain, sessions: { '01:implement': [opus(1000)] } } },
     })
     const implement = stepOf(await digestOf(cwd), 'implement')
     expect(implement).toMatchObject({

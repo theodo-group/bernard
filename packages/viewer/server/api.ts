@@ -37,8 +37,8 @@ const EXPORT_TYPES: Record<ExportFormat, string> = {
 }
 
 /**
- * The viewer's API on the project's runs, read through its telemetry (ADR-0031): each run's trace, machines,
- * snapshots and attempts. With `actions`, it also drives a feature's run (ADR-0050). With `readProject`, it answers
+ * The viewer's API on the project's runs, read through its telemetry (IDR telemetry-and-viewer): each run's trace, machines,
+ * snapshots and attempts. With `actions`, it also drives a feature's run (IDR telemetry-and-viewer). With `readProject`, it answers
  * the project page's payload, and with `exportInterventions` its export of the human interventions.
  * `version` is the factory's, which every page shows, and `user` the name of the person who serves it, which `/api/factory` answers. Requests outside `/api/` go to `next`.
  */
@@ -253,7 +253,7 @@ export function createApi(
     if (error instanceof BadRequest) {
       return json(response, { status: 400, body: { error: error.message } })
     }
-    // The error can quote the telemetry's paths or a file's content: the viewer gets none of it. The project's skipped features carry their reason by design (ADR-0072).
+    // The error can quote the telemetry's paths or a file's content: the viewer gets none of it. The project's skipped features carry their reason by design (IDR telemetry-and-viewer).
     warn(`${request.method ?? 'GET'} ${url.pathname} failed: ${String(error)}`)
     if (response.headersSent) {
       response.end()

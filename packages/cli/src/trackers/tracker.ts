@@ -71,7 +71,7 @@ export async function refuseTrackedKey(
 
 /**
  * Checks the tracker keys a passed `tickets` step returns, inside the recorded run, so that the record holds the
- * failure and a resume replays it (ADR-0020). A key the tracker does not know, one two tickets share, the feature's
+ * failure and a resume replays it (IDR records-and-resume). A key the tracker does not know, one two tickets share, the feature's
  * own, one another feature tracks, or any key without a tracker fails the step: each would leave an issue that
  * never moves, or one two features move.
  */

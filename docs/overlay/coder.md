@@ -59,7 +59,7 @@ adapters: {
 - Its build output goes to the run's telemetry, as the attempt `<workspace>/create` (`attempts/<workspace>/create.log` in the run's folder, with the default telemetry).
 - A ticket that waits on a human has its workspace stopped once its record is committed: at a gate that blocks, on its decisions or for a retry. It frees its CPU and memory, and keeps its disk, its branch and its database. The ticket's next step or record line starts it again.
 - A failed step the run tries again keeps its workspace running.
-- A `DONE` ticket's workspace is deleted ([ADR-0024](../adr/0024-what-a-delivered-workspace-leaves-behind.md)). The feature's own is deleted [at the end of the run](runner.md#where-a-run-goes-on) that delivers it.
+- A `DONE` ticket's workspace is deleted. The feature's own is deleted [at the end of the run](runner.md#where-a-run-goes-on) that delivers it.
 - A run that ends undone, `stalled`, `failed` or interrupted by Ctrl+C or `SIGTERM`, stops every workspace it holds, the feature's `<feature>-plan` included, and deletes none ([ADR-0082](../adr/0082-what-a-run-that-ends-undone-leaves-running.md)). It stops them once `run.end` is written and the trace archived, and the feature's own 30 min after the run has exited. A workspace where a step of `supervisor: 'tmux'` still runs stays running: a resumed run follows that step.
 - `bernard resume`, and an answer given in the viewer, go on at once in the feature's workspace during these 30 min. Later, they start it again: the answer waits for the restart, 22 to 114 s measured on a local Coder. A stopped ticket workspace starts again at the ticket's next step. The run goes on from its records.
 - A run killed with `SIGKILL`, or one that fails before its runner is built, stops nothing: `coder stop <workspace> --yes` does it by hand.
@@ -74,7 +74,7 @@ The [reference template](../../core/coder/template/main.tf) works as it is, on D
 |---|---|
 | `repo` | Has the repository cloned at `~/work`. |
 | `branch` | Has `~/work` on this branch. |
-| `base` | Creates `branch` from this branch when the remote has none: the pipeline's `baseBranch`. |
+| `base` | Creates `branch` from this branch when the remote has none: the pipeline's `baseBranch` for a step of the feature, and for a ticket's the [branch it starts from](pipeline.md#the-pull-request-mode). |
 | `with_db` | Has a database of its own when `true`: ticket workspaces get one, the feature's does not. |
 
 The workspace also has, before the runner connects:
@@ -117,7 +117,7 @@ Start from the reference [Dockerfile](../../core/coder/template/Dockerfile), `no
 <details>
 <summary>How the image reaches Coder</summary>
 
-- Bernard writes the reference template's files, with your Dockerfile in place of its own, to `<scratch>/coder/template/`, the folder it pushes as the template ([ADR-0064](../adr/0064-where-a-workspaces-image-comes-from.md)).
+- Bernard writes the reference template's files, with your Dockerfile in place of its own, to `<scratch>/coder/template/`, the folder it pushes as the template.
 - The folder's version is a hash of its files, the name it is pushed under. The [setup check](#what-bernard-checks-before-a-run) compares it with the template's active version.
 - The contract stays the four parameters above: the Dockerfile changes the image, never the template's logic.
 - The Coder agent runs in the container, and its sessions inherit its environment: that is how `ENV` reaches the steps.

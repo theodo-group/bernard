@@ -17,9 +17,8 @@ import {
   writeLog,
 } from './clone.ts'
 import { bash, git, succeeded } from './git-exec.ts'
-import { clonesFolder, localClones } from './local-clones.ts'
 import { recordMessage } from './record-message.ts'
-import { readsOver } from './record-reads.ts'
+import { cloneSources, clonesDir, readsOver } from './record-reads.ts'
 import { fetchRecords, type Source } from './remote.ts'
 
 /**
@@ -28,7 +27,7 @@ import { fetchRecords, type Source } from './remote.ts'
  */
 export function createBranchRecords({ branch }: { branch: string }, context: RecordsContext): RecordsPort {
   const { root, features, secrets, onFatal } = context
-  const clones = clonesFolder(context)
+  const clones = clonesDir(root, context.scratch)
   const prepared = new Map<FeatureName, Promise<Clone>>()
   const queue = serialQueues()
   const scheduled = new Set<FeatureName>()
@@ -61,13 +60,15 @@ export function createBranchRecords({ branch }: { branch: string }, context: Rec
     })
   }
 
+  const local = (feature?: FeatureName) => cloneSources(clones, { branch, feature })
+
   let fetching: Promise<Source | undefined> | undefined
   const remote = () =>
     (fetching ??= fetchRecords(root, branch).finally(() => {
       fetching = undefined
     }))
 
-  const reads = readsOver({ features, branch }, { remote, local: localClones({ clones, branch }) })
+  const reads = readsOver({ features, branch }, { remote, local })
 
   const commitLine = async (
     clone: Clone,

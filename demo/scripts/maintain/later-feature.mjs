@@ -1,4 +1,4 @@
-// Writes the records of a feature run after a date under <records>/docs/features/<to> (ADR-0055): a copy of the first
+// Writes the records of a feature run after a date under <records>/docs/features/<to> (IDR optimise): a copy of the first
 // candidate feature with 3 settled attempts of the step or more, one failed, its lines moved to a day after the date.
 // No failed attempt of the step fails by the class, unless --recurs: then its first failed attempt does.
 // Prints the copied feature and its attempts of the step.

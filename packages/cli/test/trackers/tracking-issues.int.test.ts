@@ -86,7 +86,7 @@ function memoryRunner({ events = [], held }: { events?: string[]; held?: string 
     features: async () => [],
     all: async () => [],
     readAttempt: async (_owner, { step }) => (step === 'tickets' ? '{}' : ''),
-    copyOf: () => undefined,
+    copyOf: async () => undefined,
     clear: done,
     close: done,
     settled: done,

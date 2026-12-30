@@ -1,6 +1,6 @@
 # Which harness a project runs on
 
-Accepted, amended by ADR-0026 · 2026-10-05
+Accepted · 2026-10-05
 
 ## Context
 
@@ -30,9 +30,9 @@ The core runs on both Claude Code and Pi, so teams can use the coding agent they
 
 ## Decision
 
-Both harnesses, one per project. Each project picks one harness, and its overlay targets only that one: autonomous runs stay reproducible, and overlays don't have to be maintained twice.
+One harness per project, among those the core supports. Each project picks one, and its overlay targets only that one: autonomous runs stay reproducible, and overlays don't have to be maintained twice.
 
 ## Consequences
 
-- The core may only rely on what both harnesses can express (see ADR-0003, ADR-0005, ADR-0008). Amended by ADR-0026: GitHub Copilot is a third harness, still one per project.
+- The core may only rely on what every supported harness can express (see ADR-0005, ADR-0008, ADR-0078).
 - Pi support is designed in from the start but will only be validated once a pilot project adopts it. The first pilots run on Claude Code.

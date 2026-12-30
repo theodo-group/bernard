@@ -34,7 +34,7 @@ The graph that ends a feature, `downstream` in a pipeline, written like a **Tick
 _Avoid_: closing graph, feature ending, post-delivery
 
 **Pull request mode**:
-`per-feature` or `per-ticket`, a pipeline's setting, `delivery.pullRequests`, for where its tickets' pull requests go: `per-feature` (the default) into the feature branch, `per-ticket` into the base branch, each holding only the ticket's code (ADR-0051).
+`per-feature` or `per-ticket`, a pipeline's setting, `delivery.pullRequests`, for where its tickets' pull requests go: `per-feature` (the default) into the feature branch, `per-ticket` into the base branch, each holding only the ticket's code (IDR branches-and-pull-requests).
 _Avoid_: delivery mode, PR strategy
 
 **Feature branch**:

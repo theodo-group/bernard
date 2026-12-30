@@ -37,21 +37,17 @@ A store other than a branch (another repo, a database, an object store) and arch
 
 A run's trace outlives its host on a branch: persist, then release last. It alone keeps one workspace per feature and leaves nothing behind, without the viewer. This amends ADR-0031, ADR-0024 and ADR-0047.
 
-- `adapters.telemetry` takes `{ type: 'branch', branch: 'bernard/runs' }` next to `{ type: 'jsonl' }`; `dir` is optional, as for `jsonl`. Live writes still go to the run's folder, which `bernard view` copies while the run goes on.
-- The telemetry port's `RunWriter` gets `archive()`, called once the run has written its end. The JSON-lines adapter archives nothing. The branch adapter wraps it: at each `run.end` (`done`, `stalled`, `failed` or `interrupted`) it commits `run.json`, `events.jsonl`, `machines.json` and `snapshots/` under `<run>/` on the branch, in a clone of its own under the scratch folder, and pushes, retrying when the branch moved.
-- Session and attempt logs are never archived: they can quote anything a session read. The archived lines are redacted with the run's secrets, and a leak found in the staged files refuses the commit, as for the records (ADR-0042, ADR-0063). An archive that fails is said and traced as a warning, and the run keeps its workspace.
-- The order at the end of a run is: write `run.end`, archive, release. `drive.ts` traces `run.end` before it releases the feature's workspace.
-- On Coder, `releaseFeature` deletes the feature's workspace from inside it, only after the run's archive is pushed and only once the orchestrator's process has exited: a detached process in the workspace waits for the orchestrator's pid, then runs `coder delete <feature>-plan --yes`. The runner knows it is hosted from `CODER_WORKSPACE_NAME`, which Coder sets in every session of a workspace.
-- With the JSON-lines adapter only, a run hosted in its feature's workspace keeps the workspace and says how to delete it (`coder delete <feature>-plan --yes`). A run outside the workspace (`--foreground` on a laptop) deletes it at once, as before.
-- The branch is neither the records' branch nor a code branch (the checks of the records' branch apply). Each feature archives from a clone of its own, `<scratch>/runs-archive/<feature>`; a commit reads `run <run>: <feature> <status>`. A run that fails while it prepares is archived too, an archive has a 2 min ceiling, and a signal's a 30 s one.
-- The detached process waits for the orchestrator's pid, then 3 s for the run session's exit file, then deletes. A failed delete shows only in `<scratch>/release-<name>.log`.
-- The orchestrator manages every workspace. `bernard view` reads the branch and deletes nothing: every 30 s it fetches it in a clone of its own, `<scratch>/runs-archive/view`, and a run whose local copy has no `run.end` takes the archived files, and lists `done`, `stalled`, `failed` or `interrupted` from its own end.
+- The telemetry port gets an archive step, taken once the run has written its end, and a second adapter that keeps the runs' files and archives them on a branch of their own.
+- The session logs are never archived: they can quote anything a session read. What is archived is redacted and scanned, as the records are (ADR-0042, ADR-0063).
+- An archive that fails is a warning, and a run hosted in its feature's workspace keeps it.
+- The order at the end of a run is: write its end, archive, release.
+- A run hosted in its feature's workspace deletes it only once its trace is archived and its own process has exited.
+- The orchestrator manages every workspace. `bernard view` reads the branch and deletes nothing.
 
 ## Consequences
 
-- A delivered run ends `done` and is listed _livré_, and its trace stays on `bernard/runs`.
-- A delivered feature on Coder leaves its branches and pull requests, and one more folder on `bernard/runs`, as ADR-0024 intended.
-- The telemetry port now has two adapters, and a store other than a branch comes as one more.
-- A run that archives nothing, or whose archive fails, leaves its workspace for the developer to delete by hand.
-- Runs delivered before this change keep their workspaces: `coder delete <feature>-plan --yes`.
+- A delivered run ends done, and its trace stays on the branch.
+- A delivered feature on Coder leaves its branches and pull requests, and its archived run, as ADR-0024 intended.
+- A store other than a branch comes as one more adapter.
+- A run hosted in its workspace that archives nothing, or whose archive fails, leaves it for the developer to delete by hand.
 - A second hosting of the orchestrator, such as a run-host workspace, stays open: the `Runner` and the `RunHost` still name the same workspace.

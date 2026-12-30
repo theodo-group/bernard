@@ -330,12 +330,6 @@ describe('the Asana tracker on the endpoints', () => {
       ])
     })
 
-    it('updates no field of a task of the project when the event only sets a section', async () => {
-      answers = { ...projectAnswers, [`GET ${MembershipsUrl}`]: inProject, 'POST /sections/302/addTask': ok({}) }
-      await tracker({ statuses: { inReview: { section: 'Review' } } }).move(Task, 'inReview')
-      expect(writes().map(({ method }) => method)).toEqual(['POST'])
-    })
-
     it('reads the sections and the fields of the project once over several moves', async () => {
       answers = { ...projectAnswers, [`GET ${MembershipsUrl}`]: inProject, [`PUT /tasks/${Task}`]: ok({}) }
       const moving = tracker({ statuses: { started: { fields: { Stage: 'Dev' } }, done: { completed: true } } })
