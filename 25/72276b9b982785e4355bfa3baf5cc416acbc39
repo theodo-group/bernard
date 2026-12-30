@@ -1,0 +1,93 @@
+packages/cli/test/optimise/digest.int.test.ts
+  s_2e4aa8f6ff389a::t_7fd5e49f5ecd2d 205,457
+docs/idr/optimise.md
+  s_2e4aa8f6ff389a::t_7fd5e49f5ecd2d 25,64
+packages/contracts/test/upstream-refusals.test.ts
+  s_2e4aa8f6ff389a::t_bd58fa40008507 22-23
+packages/cli/src/optimise/digest.ts
+  s_2e4aa8f6ff389a::t_7fd5e49f5ecd2d 2,27,142
+packages/contracts/src/pipeline/core-pipelines.ts
+  s_2e4aa8f6ff389a::t_7fd5e49f5ecd2d 29,33
+  s_2e4aa8f6ff389a::t_21626eeb47e9c1 34,39,54,100-107
+packages/cli/test/feature/dry-run.int.test.ts
+  s_2e4aa8f6ff389a::t_c4b737e7666a41 19-20,46
+  s_2e4aa8f6ff389a::t_bd58fa40008507 1-18,21-45,47-67
+docs/recipes/dry-run.md
+  s_2e4aa8f6ff389a::t_bd58fa40008507 1-48
+packages/cli/src/feature-name.test.ts
+  s_2e4aa8f6ff389a::t_bd58fa40008507 1,4,61-62,65-72
+  s_2e4aa8f6ff389a::t_c4b737e7666a41 2,63-64
+  s_2e4aa8f6ff389a::t_0496270e80e267 73-74
+packages/contracts/src/config.test.ts
+  s_2e4aa8f6ff389a::t_aff9ee98cfeabd 513
+  s_2e4aa8f6ff389a::t_bd58fa40008507 356,642-648
+packages/cli/src/overlay/pipeline.test.ts
+  s_2e4aa8f6ff389a::t_bd58fa40008507 56-62
+packages/cli/test/feature/generated-feature-from-the-viewer.int.test.ts
+  s_2e4aa8f6ff389a::t_aff9ee98cfeabd 62,64
+packages/cli/src/project-page/project-config.test.ts
+  s_2e4aa8f6ff389a::t_aff9ee98cfeabd 119
+docs/pipeline.md
+  s_2e4aa8f6ff389a::t_bd58fa40008507 51
+packages/contracts/src/config/dry-run.ts
+  s_2e4aa8f6ff389a::t_c4b737e7666a41 3
+  s_2e4aa8f6ff389a::t_334f2fbf10a8a9 1-2,4-5
+packages/contracts/src/pipeline/ending.test.ts
+  s_2e4aa8f6ff389a::t_bd58fa40008507 24-25
+  s_2e4aa8f6ff389a::t_7d659711be8f5a 46
+packages/contracts/test/core/pipelines-in-a-config.test.ts
+  s_2e4aa8f6ff389a::t_bd58fa40008507 5,181-211,220,226-232,245-246
+  s_2e4aa8f6ff389a::t_d54f135fcd74cd 247
+README.md
+  s_2e4aa8f6ff389a::t_7d3595bd7315a6 106
+docs/glossary/pipeline.md
+  s_2e4aa8f6ff389a::t_9846f586477224 4,8,15-18
+docs/glossary/work-units.md
+  s_2e4aa8f6ff389a::t_165234d6cd1173 29
+docs/idr/steps-and-endings.md
+  s_2e4aa8f6ff389a::t_f861df336e6c0b 33
+docs/overlay.md
+  s_2e4aa8f6ff389a::t_8f5934c2b4c2fb 74
+docs/overlay/pipeline.md
+  s_2e4aa8f6ff389a::t_53eb919aea53db 111,261,271
+docs/recipes.md
+  s_2e4aa8f6ff389a::t_e9854a4c8541b8 27
+docs/recipes/graphs.md
+  s_2e4aa8f6ff389a::t_1c2d0730b77f11 198,274
+packages/cli/src/commands/feature.ts
+  s_2e4aa8f6ff389a::t_9aa109f364529e 9,55-56,59-61,66
+packages/cli/src/config.test.ts
+  s_2e4aa8f6ff389a::t_f06155b32a3370 301,311
+packages/cli/src/feature-name.ts
+  s_2e4aa8f6ff389a::t_28d8a00a7ccfb4 1,4,46-61,72,81,93-107
+packages/contracts/src/config.ts
+  s_2e4aa8f6ff389a::t_2fcc2fbc9d8963 6,110,221-222,241
+packages/contracts/src/config/config-input.ts
+  s_2e4aa8f6ff389a::t_efb646a2e2a856 5,38-39
+packages/contracts/src/config/dry-run-input.ts
+  s_2e4aa8f6ff389a::t_c08944efa12452 1-9
+packages/contracts/src/pipeline/ending.ts
+  s_2e4aa8f6ff389a::t_76c454a0f05080 2,21,56
+packages/contracts/src/pipeline/pipeline-input.ts
+  s_2e4aa8f6ff389a::t_68e090802df0be 31,49,136
+packages/docs/.vitepress/config.ts
+  s_2e4aa8f6ff389a::t_55a0979a05ed41 68
+packages/orchestrator/src/graph/describe.ts
+  s_2e4aa8f6ff389a::t_de6f6923adb8a1 139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2572276b9b982785e4355bfa3baf5cc416acbc39",
+  "prompts": {},
+  "sessions": {
+    "s_2e4aa8f6ff389a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4241c2f9-a7bd-4e3e-9bc0-e09341220c6a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
