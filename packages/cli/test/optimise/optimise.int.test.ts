@@ -19,7 +19,6 @@ const REQUEST = {
 describe('optimise scope with merged records', () => {
   let scratch: ScratchProject
   let handoffs: string
-  // WARNING: building the records spawns dozens of git processes, too slow for the default timeout.
   beforeAll(async () => {
     scratch = await mergedProject({
       beta: { script: { pipeline: plain } },
@@ -32,7 +31,7 @@ describe('optimise scope with merged records', () => {
     })
     handoffs = tempFolder('factory-handoff-')
     writeFileSync(join(handoffs, 'request.json'), JSON.stringify(REQUEST))
-  }, 120_000)
+  })
 
   afterAll(() => {
     scratch.remove()

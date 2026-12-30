@@ -68,10 +68,12 @@ const ps = {
   command: 'ps',
   advice: 'install it where bernard runs',
   read: (pid: number, run: RunCommand): number => {
+    // Warning: read before `ps` runs: a slow answer then dates the process earlier, never later than a lock it took.
+    const asked = Date.now()
     const elapsed = run('ps', ['-o', 'etime=', '-p', String(pid)]).trim()
     const [days, clock] = elapsed.includes('-') ? elapsed.split('-') : ['0', elapsed]
     const seconds = (clock ?? '').split(':').reduce((total, part) => total * 60 + Number(part), 0)
-    return Date.now() - (Number(days) * 86_400 + seconds) * 1000
+    return asked - (Number(days) * 86_400 + seconds) * 1000
   },
 }
 

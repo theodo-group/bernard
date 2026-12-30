@@ -2,6 +2,7 @@ import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { idle, untilInMemory } from '@bernard/testing/waits'
 import { describe, expect, it, vi } from 'vitest'
 import { type Holder, HolderUnknownError } from '#cli/processes/lock.ts'
 import { RecordError } from '#cli/records/records.ts'
@@ -271,7 +272,8 @@ describe('the viewer asking which features a process drives', () => {
     expect(asked).toEqual([invoices])
     now += 1
     await actions.driven([invoices])
-    await vi.waitFor(() => expect(asked).toEqual([invoices, invoices]))
+    await untilInMemory(() => asked.length > 1)
+    expect(asked).toEqual([invoices, invoices])
   })
 
   it('answers with what it remembers while the run host takes its time, asking it once', async ({ onTestFinished }) => {
@@ -288,13 +290,15 @@ describe('the viewer asking which features a process drives', () => {
     now += 10_000
     const remembered = [{ feature: invoices, driver: remoteDriver, inbox: false }]
     expect(await actions.driven([invoices])).toEqual(remembered)
-    await vi.waitFor(() => expect(asked).toEqual([invoices, invoices]))
+    await untilInMemory(() => asked.length > 1)
+    expect(asked).toEqual([invoices, invoices])
     now += 10_000
     expect(await actions.driven([invoices])).toEqual(remembered)
     expect(asked).toEqual([invoices, invoices])
 
     answer(undefined)
-    await vi.waitFor(async () => expect(await actions.driven([invoices])).toEqual([]))
+    await idle()
+    expect(await actions.driven([invoices])).toEqual([])
   })
 
   it('remembers that no run session drives a feature as long as it remembers a driver', async ({ onTestFinished }) => {

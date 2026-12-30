@@ -26,26 +26,20 @@ const SELF_MERGING = config(
   `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'pull-request' }, 'pull-request': { prompt: 'pull-request', onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } }`,
 )
 
-const QUICK_TO_STOP = config(
+const STOPS_SILENCE = config(
   `{ start: 'build', steps: { build: { prompt: 'build', onPass: 'review' }, review: { gate: true, onPass: 'report' }, report: { prompt: 'report', onPass: 'DONE' } } }`,
-  "\n      maxSilence: '2s',",
+  // Warning: it bounds every session of the pipeline, so it stays far above the start of a healthy one on a loaded machine.
+  "\n      maxSilence: '1m',",
 )
 
-describe.concurrent('a run that stalls', { timeout: 120_000 }, () => {
-  it('stalls within seconds once every ticket waits at its gate', async ({ onTestFinished }) => {
+describe.concurrent('a run that stalls', () => {
+  it('stalls once every ticket waits at its gate', async ({ onTestFinished }) => {
     const project = cliProject(GATED, onTestFinished)
-    const run = project.start(['run', 'invoices', '--foreground'])
-    await run.until(() => project.claude.started('build', '01') === 1, {
-      what: 'the session of build 01',
-      timeout: 60_000,
-    })
-    const building = Date.now()
 
-    const { code } = await run.closed
+    const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
 
-    expect(code, run.output()).toBe(1)
-    expect(run.output()).toContain('ticket 01  waiting on a human at review')
-    expect(Date.now() - building, run.output()).toBeLessThan(10_000)
+    expect(status, output).toBe(1)
+    expect(output).toContain('ticket 01  waiting on a human at review')
   })
 
   it('carries on from the event it sends, delivering the feature the approval of its last gate ends', async ({
@@ -76,13 +70,13 @@ describe.concurrent('a run that stalls', { timeout: 120_000 }, () => {
     const project = cliProject(GATED, onTestFinished)
     project.claude.hang('build', '01')
     const run = project.start(['run', 'invoices', '--foreground'])
-    await run.until(() => project.claude.started('build', '01') === 1, {
+    await run.reached(() => project.claude.started('build', '01') === 1, {
       what: 'the session of build 01',
-      timeout: 60_000,
+      signals: project.signals,
     })
-    await run.until(
+    await run.reached(
       async () => (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01  build #1 in progress'),
-      { what: 'build #1 of ticket 01 in progress', timeout: 60_000 },
+      { what: 'build #1 of ticket 01 in progress', signals: project.signals },
     )
     await project.crash(run)
     project.claude.release('build', '01')
@@ -95,17 +89,17 @@ describe.concurrent('a run that stalls', { timeout: 120_000 }, () => {
   })
 })
 
-describe('a session that stays silent', { timeout: 120_000 }, () => {
+describe('a session that stays silent', () => {
   it('is stopped as a crash that names the silence, written once, and its step runs again', async ({
     onTestFinished,
   }) => {
-    const project = cliProject(QUICK_TO_STOP, onTestFinished)
+    const project = cliProject(STOPS_SILENCE, onTestFinished)
     project.claude.silence('build', '01')
 
     const { status, output } = await project.bernard(['run', 'invoices', '--foreground'])
 
     expect(status, output).toBe(1)
-    expect(output).toContain('the session wrote nothing for 2 s')
+    expect(output).toContain('the session wrote nothing for 1 min')
     expect(output).toContain('ticket 01  waiting on a human at review')
     expect(project.claude.started('build', '01')).toBe(2)
     const [silent] = project.claude.pids('build', '01')

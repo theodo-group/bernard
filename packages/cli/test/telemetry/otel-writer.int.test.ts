@@ -58,9 +58,10 @@ describe('startRunWriter', () => {
     expect(builder).toBeUndefined()
   })
 
-  it('says once that a backend refuses the export, while the run goes on', { timeout: 30_000 }, async () => {
+  it('says once that a backend refuses the export, while the run goes on', async () => {
     const backend = await endpoint(onTestFinished, { status: 400 })
-    const say = vi.fn()
+    const said = Promise.withResolvers<void>()
+    const say = vi.fn(() => said.resolve())
 
     const { writer } = await startRunWriter(configOf(), {
       root: tempFolder('factory-writer-'),
@@ -71,10 +72,10 @@ describe('startRunWriter', () => {
     })
 
     writer.append({ kind: 'trace' }, JSON.stringify({ at: new Date().toISOString(), type: 'run.end', status: 'done' }))
-    await vi.waitFor(() => expect(say).toHaveBeenCalled(), { timeout: 15_000 })
+    await said.promise
     await writer.close()
     expect(say).toHaveBeenCalledOnce()
-    expect(say.mock.calls[0]?.[0]).toContain("the run's spans are not exported")
+    expect(say).toHaveBeenCalledWith(expect.stringContaining("the run's spans are not exported"))
   })
 
   it.each([

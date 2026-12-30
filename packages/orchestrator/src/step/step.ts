@@ -109,6 +109,7 @@ interface BaseRequest {
    * that created the ticket.
    */
   ticketsHandoffDir?: string
+  ticketStepHandoffs?: string[]
 }
 
 export interface RequestGraph {

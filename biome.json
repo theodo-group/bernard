@@ -823,7 +823,7 @@
         "!packages/cli/src/runners/runner.test.ts",
         "!packages/cli/src/runners/step-run.ts",
         "!packages/cli/src/runners/supervised-attempt.ts",
-        "!packages/cli/src/runners/tickets-handoff.ts",
+        "!packages/cli/src/runners/handoffs/tickets-handoff.ts",
         "!packages/cli/src/runners/tracked.ts",
         "!packages/cli/src/secrets.ts",
         "!packages/cli/src/session/append-record.ts",
@@ -974,7 +974,6 @@
         "!packages/viewer/src/api.ts",
         "!packages/viewer/src/components/actions/stop-action.tsx",
         "!packages/viewer/src/components/attempt/attempt.tsx",
-        "!packages/viewer/src/components/attempt/handoff-tree.ts",
         "!packages/viewer/src/components/attempt/review-rows.test.ts",
         "!packages/viewer/src/components/attempt/review-rows.ts",
         "!packages/viewer/src/components/home/home.tsx",
@@ -1033,6 +1032,10 @@
     {
       "includes": ["packages/**/*.test.ts", "packages/**/*.test.tsx", "packages/*/test/**"],
       "plugins": ["./scripts/biome/temp-folder.grit"]
+    },
+    {
+      "includes": ["packages/**/*.test.ts", "packages/**/*.test.tsx", "packages/*/test/**", "packages/testing/src/**"],
+      "plugins": ["./scripts/biome/sleep.grit", "./scripts/biome/time-limit.grit"]
     },
     {
       "includes": ["packages/contracts/src/core/**", "!**/*.test.ts"],

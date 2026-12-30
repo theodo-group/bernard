@@ -4,14 +4,14 @@ import { PipelineSchema } from '@bernard/contracts/pipeline/pipeline'
 import { fakeWorkingCopy } from '@bernard/testing/doubles'
 import { aLinearUpstream } from '@bernard/testing/feature'
 import { id } from '@bernard/testing/ids'
+import { snapshotWhen } from '@bernard/testing/waits'
 import { describe, expect, it } from 'vitest'
-import { waitFor } from 'xstate'
-import { ticketActorId } from '#orchestrator/feature/feature.ts'
 import type { StepRunner, WorkingCopy } from '#orchestrator/ports.ts'
 import { parseRecord, type RecordLine, type RecordOwner, settledOutcome } from '#orchestrator/record/layout.ts'
-import { type FeatureRun, startFeature } from '#orchestrator/record/record.ts'
+import { startFeature } from '#orchestrator/record/record.ts'
 import { isAt } from '#orchestrator/status/status.ts'
 import { isCommandRequest, type StepOutcome, type StepRequest } from '#orchestrator/step/step.ts'
+import { ticketAt } from './helpers.ts'
 
 type Result = Partial<StepOutcome> | Error
 
@@ -81,15 +81,6 @@ async function run(pipeline: ReturnType<typeof pipelineOf>, runner: StepRunner) 
   return { started, ticketLines }
 }
 
-async function ticketAt(started: FeatureRun, path: string) {
-  const parent = await waitFor(started.actor, (s) => ticketActorId(id.FIRST_TICKET) in s.children, { timeout: 2000 })
-  const child = parent.children[ticketActorId(id.FIRST_TICKET)]
-  if (!child) {
-    throw new Error('the ticket has no actor')
-  }
-  return waitFor(child, (s) => 'context' in s && isAt(s, `${s.context.graph}.${path}`), { timeout: 2000 })
-}
-
 const lintResults = (lines: RecordLine[]) =>
   lines.flatMap((line) => {
     const settled = settledOutcome(line)
@@ -103,7 +94,7 @@ describe('a command step in a ticket graph', () => {
   it('asks for a command request with the step’s timeout, or the pipeline’s default, and goes on at onPass', async () => {
     const { runner, calls } = fakeRunner([{ result: 'passed' }])
     const { started, ticketLines } = await run(pipelineOf({ timeout: '2m' }), runner)
-    await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
+    await snapshotWhen(started.actor, (s) => s.status === 'done')
 
     const lint = calls.find((call) => call.step === 'lint')
     expect(lint).toMatchObject({ step: 'lint', command: 'pnpm lint', timeout: 120_000, attempt: 1 })
@@ -128,7 +119,7 @@ describe('a command step in a ticket graph', () => {
       pipelineOf({ maxFailures: 0 }, { maxCrashes: 0, scopes: { lint: { write: ['reports/**'] } } }),
       runner,
     )
-    await ticketAt(started, 'BLOCK')
+    await ticketAt(started.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
 
     expect(calls.find((call) => call.step === 'lint')).toMatchObject({ writeScope: ['reports/**'] })
     expect(restored[0]).toEqual(['src/generated.ts'])
@@ -142,7 +133,7 @@ describe('a command step in a ticket graph', () => {
       pipelineOf({ maxFailures: 0 }, { maxCrashes: 0, scopes: { lint: { write: ['reports/**'] } } }),
       runner,
     )
-    await ticketAt(started, 'lint.blocked')
+    await ticketAt(started.actor, { ticket: id.FIRST_TICKET, path: 'lint.blocked' })
 
     expect(calls.filter((call) => call.step === 'lint')).toHaveLength(1)
     expect(lintResults(ticketLines())).toEqual([])
@@ -152,7 +143,7 @@ describe('a command step in a ticket graph', () => {
   it('gives a command without a timeout the pipeline’s commandTimeout, ten minutes by default', async () => {
     const { runner, calls } = fakeRunner([])
     const { started } = await run(pipelineOf({}), runner)
-    await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
+    await snapshotWhen(started.actor, (s) => s.status === 'done')
     expect(calls.find((call) => call.step === 'lint')).toMatchObject({ timeout: 600_000 })
   })
 
@@ -165,14 +156,14 @@ describe('a command step in a ticket graph', () => {
     }
     steps.lint = { script: 'check.sh', onPass: StepId.parse('report'), onExhausted: 'BLOCK' }
     const { started } = await run(pipeline, runner)
-    await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
+    await snapshotWhen(started.actor, (s) => s.status === 'done')
     expect(calls.find((call) => call.step === 'lint')).toMatchObject({ script: 'check.sh' })
   })
 
   it('sends a failed command to onFail, and records each attempt', async () => {
     const { runner, calls } = fakeRunner([{ result: 'failed', failureClass: 'default', error: 'lint' }])
     const { started, ticketLines } = await run(pipelineOf({}), runner)
-    await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
+    await snapshotWhen(started.actor, (s) => s.status === 'done')
 
     expect(calls.filter((call) => call.ticket).map((call) => call.step)).toEqual([
       'implement',
@@ -197,7 +188,7 @@ describe('a command step in a ticket graph', () => {
     const failed = { result: 'failed' as const }
     const { runner, calls } = fakeRunner([failed, failed, failed])
     const { started } = await run(pipelineOf({ maxFailures: 1, onExhausted: 'report' }), runner)
-    await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
+    await snapshotWhen(started.actor, (s) => s.status === 'done')
     expect(calls.filter((call) => call.step === 'lint')).toHaveLength(2)
   })
 
@@ -205,21 +196,21 @@ describe('a command step in a ticket graph', () => {
     const failed = { result: 'failed' as const }
     const { runner, calls } = fakeRunner([failed, failed, failed])
     const { started } = await run(pipelineOf({ maxFailures: 1 }), runner)
-    await ticketAt(started, 'BLOCK')
+    await ticketAt(started.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     expect(calls.filter((call) => call.step === 'lint')).toHaveLength(2)
   })
 
   it('parks the ticket on a blocked command', async () => {
     const { runner } = fakeRunner([{ result: 'blocked', error: 'needs a token' }])
     const { started, ticketLines } = await run(pipelineOf({}), runner)
-    await ticketAt(started, 'lint.blocked')
+    await ticketAt(started.actor, { ticket: id.FIRST_TICKET, path: 'lint.blocked' })
     expect(lintResults(ticketLines())).toEqual([{ attempt: 1, result: 'blocked', failureClass: undefined }])
   })
 
   it('runs a crashed command again up to maxCrashes, then fails the step', async () => {
     const { runner, calls } = fakeRunner([new Error('timed out'), new Error('timed out')])
     const { started, ticketLines } = await run(pipelineOf({}, { maxCrashes: 1 }), runner)
-    await ticketAt(started, 'lint.failed')
+    await ticketAt(started.actor, { ticket: id.FIRST_TICKET, path: 'lint.failed' })
     expect(calls.filter((call) => call.step === 'lint')).toHaveLength(2)
     expect(lintResults(ticketLines()).at(-1)).toMatchObject({ result: 'crashed' })
   })
@@ -230,7 +221,7 @@ describe('the crashes of a command step', () => {
     const failed = { result: 'failed' as const }
     const { runner, calls } = fakeRunner([new Error('timed out'), failed, failed])
     const { started } = await run(pipelineOf({ maxFailures: 1 }, { maxCrashes: 1 }), runner)
-    await ticketAt(started, 'BLOCK')
+    await ticketAt(started.actor, { ticket: id.FIRST_TICKET, path: 'BLOCK' })
     expect(calls.filter((call) => call.step === 'lint').map((call) => call.attempt)).toEqual([1, 2, 3])
   })
 })
@@ -239,7 +230,7 @@ describe('the state of a step', () => {
   it('is kept in a state of its own: a crash counted on one step leaves the state of another untouched', async () => {
     const { runner } = fakeRunner([new Error('timed out'), new Error('timed out')])
     const { started } = await run(pipelineOf({}, { maxCrashes: 1 }), runner)
-    const failed = await ticketAt(started, 'lint.failed')
+    const failed = await ticketAt(started.actor, { ticket: id.FIRST_TICKET, path: 'lint.failed' })
     const steps = 'context' in failed ? failed.context.steps : {}
 
     expect(steps[StepId.parse('lint')]).toMatchObject({ crashes: 1 })
@@ -269,7 +260,7 @@ describe('a command step in the upstream steps', () => {
   it('runs a command with no ticket and the pipeline’s commandTimeout, then the next step on passed', async () => {
     const { runner, calls } = fakeRunner([{ result: 'passed' }])
     const { started } = await run(upstreamOf({ command: 'pnpm install' }), runner)
-    await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
+    await snapshotWhen(started.actor, (s) => s.status === 'done')
 
     const [setup, plan] = calls
     expect(setup).toMatchObject({ step: 'setup', command: 'pnpm install', timeout: 600_000 })
@@ -280,7 +271,7 @@ describe('a command step in the upstream steps', () => {
   it('runs a script with the step’s own timeout', async () => {
     const { runner, calls } = fakeRunner([{ result: 'passed' }])
     const { started } = await run(upstreamOf({ script: 'setup.sh', timeout: '30s' }), runner)
-    await waitFor(started.actor, (s) => s.status === 'done', { timeout: 2000 })
+    await snapshotWhen(started.actor, (s) => s.status === 'done')
     expect(calls[0]).toMatchObject({ step: 'setup', script: 'setup.sh', timeout: 30_000 })
   })
 
@@ -288,7 +279,7 @@ describe('a command step in the upstream steps', () => {
     const failed = { result: 'failed', error: 'no network' } as const
     const { runner, calls } = fakeRunner([failed, failed, failed])
     const { started } = await run(upstreamOf({ command: 'pnpm install' }), runner)
-    await waitFor(started.actor, (s) => isAt(s, 'BLOCK'), { timeout: 2000 })
+    await snapshotWhen(started.actor, (s) => isAt(s, 'BLOCK'))
     expect(calls.map((call) => call.step)).toEqual(['setup', 'setup', 'setup'])
   })
 })

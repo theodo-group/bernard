@@ -1,6 +1,6 @@
-import { Alert, Drawer, Tabs } from '@heroui/react'
+import { Drawer, Tabs } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { attemptLogUrl, subagentsQuery } from '#viewer/src/api.ts'
 import { DecisionsList } from '#viewer/src/components/decisions/list.tsx'
@@ -9,6 +9,8 @@ import { SideDrawer } from '#viewer/src/components/side-drawer.tsx'
 import { LiveDot, STATUS } from '#viewer/src/components/status.tsx'
 import type { Tone } from '#viewer/src/components/tone.ts'
 import { useNow } from '#viewer/src/format.ts'
+import { inputAttempts } from '#viewer/src/run/attempt/input-attempts.ts'
+import { type AttemptTab, asAttemptTab } from '#viewer/src/run/attempt/tab.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { runDecisions } from '#viewer/src/run/decisions/decisions.ts'
 import { NO_DECISION_FILTER } from '#viewer/src/run/decisions/filter.ts'
@@ -16,8 +18,10 @@ import { type Attempt, attemptKey, reasonOf } from '#viewer/src/run/derive.ts'
 import { NO_FILTER } from '#viewer/src/run/log-filter.ts'
 import { useTail } from '#viewer/src/run/tail.ts'
 import { AttemptMeta } from './attempt-meta.tsx'
-import { HandoffView } from './handoff-view.tsx'
+import { HandoffView } from './handoff/handoff-view.tsx'
+import { InputHandoffs } from './handoff/input-handoffs.tsx'
 import { LogPanel } from './log-panel.tsx'
+import { ReasonAlert } from './reason-alert.tsx'
 import { ReviewTable } from './review.tsx'
 import { reviewOf } from './review-rows.ts'
 import { SubagentsTable } from './subagents-table.tsx'
@@ -34,20 +38,16 @@ function useLastDefined<T>(value: T | undefined): T | undefined {
 /** An attempt's readable log, followed live, with what it is: its step, its result and its subagents. */
 export function AttemptDrawer(props: {
   attemptKey: string | undefined
+  tab: AttemptTab
   onClose: () => void
   onSelect: (attemptKey: string) => void
+  onTab: (tab: AttemptTab) => void
 }) {
   const { t } = useTranslation()
   const { view } = useRun()
   const shown = useLastDefined(props.attemptKey)
-  const [tab, setTab] = useState<AttemptTab>('log')
-  const [wasOpen, setWasOpen] = useState(props.attemptKey !== undefined)
-  if (wasOpen !== (props.attemptKey !== undefined)) {
-    setWasOpen(!wasOpen)
-    if (!wasOpen) {
-      setTab('log')
-    }
-  }
+  const tab = useLastDefined(props.attemptKey === undefined ? undefined : props.tab) ?? 'log'
+  const body = useRef<HTMLElement>(null)
   const attempt = view.attempts.find((a) => attemptKey(a) === shown)
   const siblings = attempt ? view.attempts.filter((a) => a.ticket === attempt.ticket && a.step === attempt.step) : []
   const index = attempt ? siblings.indexOf(attempt) : -1
@@ -82,7 +82,19 @@ export function AttemptDrawer(props: {
       open={props.attemptKey !== undefined}
     >
       {shown && attempt ? (
-        <AttemptBody attempt={attempt} key={attemptKey(attempt)} onTab={setTab} tab={tab} />
+        // Warning: the body remounts with the attempt, so the button that opens another one leaves the focus here first, or it falls out of the drawer.
+        <section aria-label={`${attempt.step} #${attempt.attempt}`} className="outline-none" ref={body} tabIndex={-1}>
+          <AttemptBody
+            attempt={attempt}
+            key={attemptKey(attempt)}
+            onLeave={() => {
+              body.current?.focus({ preventScroll: true })
+              body.current?.scrollIntoView({ block: 'start' })
+            }}
+            onTab={props.onTab}
+            tab={tab}
+          />
+        </section>
       ) : (
         <p className="text-muted italic">{t('attempt.drawer.missing')}</p>
       )}
@@ -173,41 +185,15 @@ function AttemptTabs(props: { attempts: Attempt[]; selected: Attempt; onSelect: 
   )
 }
 
-function ReasonAlert({ attempt, reason }: { attempt: Attempt; reason: string }) {
-  const { t } = useTranslation()
-  return (
-    <Alert status={attempt.status === 'failed' || attempt.status === 'crashed' ? 'danger' : 'default'}>
-      <Alert.Indicator />
-      <Alert.Content>
-        <Alert.Title>
-          {attempt.failures?.length && !attempt.outcome?.error ? t('attempt.drawer.why') : t('attempt.drawer.result')}
-        </Alert.Title>
-        <Alert.Description>
-          {reason.includes('\n') ? (
-            <ul className="list-disc ps-4">
-              {reason
-                .split('\n')
-                .filter((line) => line.trim() !== '')
-                .map((line, index) => (
-                  // The lines never reorder: their position is a stable key.
-                  <li key={index}>{line}</li>
-                ))}
-            </ul>
-          ) : (
-            <span className="whitespace-pre-wrap">{reason}</span>
-          )}
-        </Alert.Description>
-      </Alert.Content>
-    </Alert>
-  )
-}
-
 const keepLine = (line: string) => line
 
-const ATTEMPT_TABS = ['log', 'handoff', 'decisions'] as const
-type AttemptTab = (typeof ATTEMPT_TABS)[number]
-
-function AttemptBody({ attempt, tab, onTab }: { attempt: Attempt; tab: AttemptTab; onTab: (tab: AttemptTab) => void }) {
+function AttemptBody(props: {
+  attempt: Attempt
+  tab: AttemptTab
+  onTab: (tab: AttemptTab) => void
+  onLeave: () => void
+}) {
+  const { attempt, tab, onTab, onLeave } = props
   const { t } = useTranslation()
   const running = attempt.status === 'running'
   const now = useNow(running)
@@ -222,12 +208,15 @@ function AttemptBody({ attempt, tab, onTab }: { attempt: Attempt; tab: AttemptTa
   const [decisionFilter, setDecisionFilter] = useState(NO_DECISION_FILTER)
   const review = reviewOf(attempt.handoff, subagents)
   const reason = reasonOf(attempt, t)
+  const inputs = inputAttempts(view, attempt)
 
   const logPanel = <LogPanel filter={filter} items={log.items} onFilter={setFilter} running={running} />
 
   return (
     <div className="rise flex flex-col gap-5">
       <AttemptMeta attempt={attempt} now={now} running={running} />
+
+      {inputs.length > 0 && <InputHandoffs attempts={inputs} onOpen={onLeave} />}
 
       {reason && <ReasonAlert attempt={attempt} reason={reason} />}
 
@@ -237,7 +226,7 @@ function AttemptBody({ attempt, tab, onTab }: { attempt: Attempt; tab: AttemptTa
 
       {hasTabs ? (
         <Tabs
-          onSelectionChange={(key) => onTab(ATTEMPT_TABS.find((one) => one === key) ?? 'log')}
+          onSelectionChange={(key) => onTab(asAttemptTab(key))}
           selectedKey={tab === 'handoff' && attempt.handoff === undefined ? 'log' : tab}
           variant="secondary"
         >

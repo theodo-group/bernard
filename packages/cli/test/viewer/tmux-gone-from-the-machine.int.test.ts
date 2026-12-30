@@ -1,7 +1,7 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { strandedAttempts } from '#cli/adapters/local/supervisor-here.ts'
 import { loadConfig } from '#cli/config.ts'
 import { viewerActions } from '#cli/viewer/actions.ts'
@@ -9,10 +9,11 @@ import { SUPERVISORS } from '#cli-test/helpers/machine/supervisors.ts'
 import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { branchRecordReads } from '#cli-test/helpers/records/branch-records.ts'
 import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
+import { written } from '#cli-test/helpers/runs/changes.ts'
 import { checkoutHost, killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
 import { gated, stoppedWhileBuilding } from '#cli-test/helpers/runs/stopped-run.ts'
 
-describe('a run set to tmux on a machine without it, and no terminal', { timeout: 120_000 }, () => {
+describe('a run set to tmux on a machine without it, and no terminal', () => {
   it('runs its steps attached, with one warning in its progress', async ({ onTestFinished }) => {
     const project = cliProject(gated('tmux'), onTestFinished)
     project.withoutTmux()
@@ -27,7 +28,7 @@ describe('a run set to tmux on a machine without it, and no terminal', { timeout
   })
 })
 
-describe.concurrent('the viewer resuming a step tmux ran once tmux is gone', { timeout: 120_000 }, () => {
+describe.concurrent('the viewer resuming a step tmux ran once tmux is gone', () => {
   async function actionsOn(project: CliProject, onTestFinished: (cleanup: () => void) => void) {
     onTestFinished(() => killRunServer(project.cwd))
     const bin = join(project.root, 'viewer-bin')
@@ -65,7 +66,7 @@ describe.concurrent('the viewer resuming a step tmux ran once tmux is gone', { t
       user: 'Alice',
       isRefusal: (error): error is Error => error instanceof Error,
     })
-    return { actions, argv: () => readFileSync(argvFile, 'utf8').split('\n'), argvFile }
+    return { actions, argvFile }
   }
 
   it('refuses the resume as stranded, naming the install, and starts no run', async (context) => {
@@ -86,7 +87,7 @@ describe.concurrent('the viewer resuming a step tmux ran once tmux is gone', { t
   it('starts the resume with --restart-attached once the viewer chose to restart the step attached', async (context) => {
     const project = await stoppedWhileBuilding(context, { supervisor: 'tmux' })
     project.withoutTmux()
-    const { actions, argv } = await actionsOn(project, context.onTestFinished)
+    const { actions, argvFile } = await actionsOn(project, context.onTestFinished)
 
     const result = await actions.resume({
       launch: 'restart',
@@ -95,7 +96,8 @@ describe.concurrent('the viewer resuming a step tmux ran once tmux is gone', { t
     })
 
     expect(result).toEqual({ started: 'invoices' })
-    await vi.waitFor(() => expect(argv()).toContain('--restart-attached'), { timeout: 10_000 })
-    expect(argv().slice(0, 2)).toEqual(['resume', 'invoices'])
+    const argv = (await written(argvFile)).split('\n')
+    expect(argv).toContain('--restart-attached')
+    expect(argv.slice(0, 2)).toEqual(['resume', 'invoices'])
   })
 })

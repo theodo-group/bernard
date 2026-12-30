@@ -9,14 +9,15 @@ import type { Tone } from '#viewer/src/components/tone.ts'
 import { TooltipLink } from '#viewer/src/components/tooltip-link.tsx'
 import { useFormat, useNow } from '#viewer/src/format.ts'
 import type { Format } from '#viewer/src/format-for.ts'
+import { type AttemptTab, tabSearch } from '#viewer/src/run/attempt/tab.ts'
 import { useRun } from '#viewer/src/run/current-run.ts'
 import { type Attempt, attemptKey, supervisorLabel } from '#viewer/src/run/derive.ts'
 import { machineUsageLabel } from '#viewer/src/run/usage.ts'
 
 /** Opens an attempt in the drawer, on whichever page of the run the viewer is. */
-export const attemptHref = (attempt: Attempt): ToOptions => ({
+export const attemptHref = (attempt: Attempt, tab: AttemptTab = 'log'): ToOptions => ({
   to: '.',
-  search: (previous) => ({ ...previous, attempt: attemptKey(attempt) }),
+  search: (previous) => ({ ...previous, attempt: attemptKey(attempt), tab: tabSearch(tab) }),
 })
 
 /** How long an attempt took, or has taken so far. */

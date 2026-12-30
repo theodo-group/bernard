@@ -6,6 +6,7 @@ import { describe, expect, it, type TestContext } from 'vitest'
 import { alive } from '#cli-test/helpers/machine/processes.ts'
 import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { recordCommits } from '#cli-test/helpers/records/records-on-remote.ts'
+import { written } from '#cli-test/helpers/runs/changes.ts'
 import { gated, stoppedWhileBuilding } from '#cli-test/helpers/runs/stopped-run.ts'
 
 const BUILT = 'chore(pipeline): record build #1 of ticket 01'
@@ -14,15 +15,7 @@ const CRASHED = 'chore(pipeline): record the crash of build #1 of ticket 01'
 const stepFolder = (project: CliProject) =>
   join(project.cwd, 'tmp/factory/worktrees/invoices-01/tmp/factory/steps/build-1')
 
-async function ended(project: CliProject): Promise<void> {
-  const deadline = Date.now() + 30_000
-  while (!existsSync(join(stepFolder(project), 'exit'))) {
-    if (Date.now() > deadline) {
-      throw new Error('build #1 never ended')
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100))
-  }
-}
+const ended = (project: CliProject) => written(join(stepFolder(project), 'exit'))
 
 const running = (project: CliProject) =>
   execFileSync(
@@ -44,14 +37,14 @@ const setupLog = ({ onTestFinished }: TestContext) => {
 
 const setUp = (log: string) => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [])
 
-describe.concurrent('resuming a run stopped while a step ran in tmux', { timeout: 120_000 }, () => {
+describe.concurrent('resuming a run stopped while a step ran in tmux', () => {
   it('follows the step whose session still runs, and records its result without a crash', async (context) => {
     const project = await stoppedWhileBuilding(context, { supervisor: 'tmux' })
     expect(running(project)).toBe(true)
     const resumed = project.start(['resume', 'invoices', '--foreground'])
-    await resumed.until(
+    await resumed.reached(
       () => resumed.output().includes('ticket 01: build rejoined #1 in invoices-01, supervisor tmux'),
-      { what: 'the resumed run rejoining build #1', timeout: 60_000 },
+      { what: 'the resumed run rejoining build #1', signals: [] },
     )
     expect(running(project)).toBe(true)
     project.claude.release('build', '01')
@@ -85,15 +78,18 @@ describe.concurrent('resuming a run stopped while a step ran in tmux', { timeout
     const project = cliProject(gated('tmux', log), context.onTestFinished)
     project.claude.hang('plan')
     const run = project.start(['run', 'invoices', '--foreground'])
-    await run.until(() => project.claude.started('plan') === 1, { what: 'the session of plan', timeout: 60_000 })
+    await run.reached(() => project.claude.started('plan') === 1, {
+      what: 'the session of plan',
+      signals: project.signals,
+    })
     await project.crash(run)
     rmSync(log, { force: true })
     const feature = join(project.cwd, 'tmp/factory/worktrees/invoices')
 
     const resumed = project.start(['resume', 'invoices', '--foreground'])
-    await resumed.until(() => resumed.output().includes('plan rejoined #1 in invoices,'), {
+    await resumed.reached(() => resumed.output().includes('plan rejoined #1 in invoices,'), {
       what: 'plan rejoined',
-      timeout: 60_000,
+      signals: [],
     })
     expect(setUp(log)).toEqual([])
     project.claude.release('plan')
@@ -171,9 +167,9 @@ describe.concurrent('resuming a run stopped while a step ran in tmux', { timeout
     project.withoutTmux()
 
     const resumed = project.start(['resume', 'invoices', '--foreground'])
-    await resumed.until(() => project.claude.started('build', '01') === 2, {
+    await resumed.reached(() => project.claude.started('build', '01') === 2, {
       what: 'the second session of build 01',
-      timeout: 60_000,
+      signals: project.signals,
     })
     project.claude.release('build', '01')
     const { code } = await resumed.closed
@@ -190,9 +186,9 @@ describe.concurrent('resuming a run stopped while a step ran in tmux', { timeout
     project.withoutTmux()
 
     const resumed = project.start(['resume', 'invoices', '--restart-attached', '--foreground'])
-    await resumed.until(() => project.claude.started('build', '01') === 2, {
+    await resumed.reached(() => project.claude.started('build', '01') === 2, {
       what: 'the second session of build 01',
-      timeout: 60_000,
+      signals: project.signals,
     })
     project.claude.release('build', '01')
     const { code } = await resumed.closed
@@ -210,7 +206,7 @@ describe.concurrent('resuming a run stopped while a step ran in tmux', { timeout
 describe.concurrent.each(['none', 'tmux'] as const)(
   'resuming a run stopped while a step ran under %s',
   (supervisor) => {
-    it('reads the result of the step that ended while no run followed it', { timeout: 120_000 }, async (context) => {
+    it('reads the result of the step that ended while no run followed it', async (context) => {
       const project = await stoppedWhileBuilding(context, { supervisor, killed: 'alone' })
       project.claude.release('build', '01')
       await ended(project)
@@ -227,7 +223,7 @@ describe.concurrent.each(['none', 'tmux'] as const)(
   },
 )
 
-describe('resuming a run stopped while a step ran attached', { timeout: 120_000 }, () => {
+describe('resuming a run stopped while a step ran attached', () => {
   it('runs again as a crash the step that ended with the run', async (context) => {
     const project = await stoppedWhileBuilding(context, { supervisor: 'none' })
     project.claude.release('build', '01')
@@ -242,13 +238,13 @@ describe('resuming a run stopped while a step ran attached', { timeout: 120_000 
 
   it('stops the step a run killed alone left running, and runs it again as a crash', async (context) => {
     const project = await stoppedWhileBuilding(context, { supervisor: 'none', killed: 'alone' })
-    const [orphan = 0] = project.claude.pids('build', '01')
+    const orphan = Number(await written(join(project.root, 'claude/pids/build-01')))
     expect(alive(orphan)).toBe(true)
 
     const resumed = project.start(['resume', 'invoices', '--foreground'])
-    await resumed.until(() => project.claude.started('build', '01') === 2, {
+    await resumed.reached(() => project.claude.started('build', '01') === 2, {
       what: 'the second session of build 01',
-      timeout: 60_000,
+      signals: project.signals,
     })
     project.claude.release('build', '01')
     const { code } = await resumed.closed

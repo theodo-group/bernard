@@ -14,7 +14,6 @@ const VIEWPORT = { width: 1280, height: 800 }
 const SCALE = 1
 // Warning: the pages read this clock, so a run's durations and "ago" labels never drift between two runs.
 const NOW = new Date('2026-11-04T10:05:00Z')
-const TIMEOUT_MS = 15_000
 
 export const SHOT_LAUNCH: Launch = {
   id: SHOT_LAUNCH_ID,
@@ -130,7 +129,7 @@ export async function shoot(options: {
         throw new Error(`${route}: the page answered ${response?.status() ?? 'nothing'}`)
       }
       for (const text of ready) {
-        await page.getByText(text).first().waitFor({ timeout: TIMEOUT_MS })
+        await page.getByText(text).first().waitFor()
       }
       if (errors[0]) {
         throw errors[0]

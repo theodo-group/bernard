@@ -33,11 +33,13 @@ const isWebUrl = (value: string) => {
   }
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
 
-export const isContainer = (node: HandoffNode): node is HandoffContainer =>
-  node.kind === 'fields' || node.kind === 'table' || node.kind === 'list'
+export function isContainer(node: HandoffNode): node is HandoffContainer {
+  return node.kind === 'fields' || node.kind === 'table' || node.kind === 'list'
+}
 
 const sizeOf = (value: unknown[] | Record<string, unknown>) =>
   Array.isArray(value) ? value.length : Object.keys(value).length

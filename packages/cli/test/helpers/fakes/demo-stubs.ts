@@ -3,13 +3,15 @@ import { rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { tempFolder } from '@bernard/testing/temp-folder'
+import { heard } from '@bernard/testing/waits'
+import { outputOf } from '#cli-test/helpers/runs/changes.ts'
 
 const SCRIPTS = join(import.meta.dirname, '../../../../../demo/scripts/stubs')
 
 const STUBS = {
-  jira: { prefix: 'JIRA', ready: '/__issues' },
-  github: { prefix: 'GITHUB', ready: '/__issues' },
-  asana: { prefix: 'ASANA', ready: '/__tasks' },
+  jira: 'JIRA',
+  github: 'GITHUB',
+  asana: 'ASANA',
 } as const
 
 /**
@@ -24,8 +26,8 @@ export async function startDemoStub({
   name: keyof typeof STUBS
   env: Record<string, string>
   state?: unknown
-}): Promise<{ url: string; stop: () => void }> {
-  const { prefix, ready } = STUBS[name]
+}): Promise<{ url: string; folder: string; stop: () => void }> {
+  const prefix = STUBS[name]
   const dir = tempFolder(`${name}-stub-`)
   const file = join(dir, 'state.json')
   if (state !== undefined) {
@@ -36,7 +38,7 @@ export async function startDemoStub({
   const address = probe.address()
   const port = typeof address === 'object' && address !== null ? address.port : 0
   await new Promise((resolve) => probe.close(resolve))
-  const stub: ChildProcess = spawn(process.execPath, [join(SCRIPTS, `${name}-stub.mjs`)], {
+  const stub = spawn(process.execPath, [join(SCRIPTS, `${name}-stub.mjs`)], {
     env: {
       // biome-ignore lint/style/noProcessEnv: the stub runs on the machine's PATH
       PATH: process.env.PATH,
@@ -44,24 +46,42 @@ export async function startDemoStub({
       [`${prefix}_STUB_PORT`]: String(port),
       [`${prefix}_STUB_STATE`]: file,
     },
-    stdio: 'ignore',
+    stdio: ['ignore', 'pipe', 'pipe'],
   })
   const url = `http://127.0.0.1:${port}`
   const stop = () => {
     stub.kill()
     rmSync(dir, { recursive: true, force: true })
   }
-  for (let attempt = 0; attempt < 50; attempt++) {
-    if (
-      await fetch(`${url}${ready}`).then(
-        (response) => response.ok,
-        () => false,
-      )
-    ) {
-      return { url, stop }
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100))
+  try {
+    await listening(stub)
+  } catch (error) {
+    stop()
+    throw error
   }
-  stop()
-  throw new Error(`the ${name} stub did not start`)
+  return { url, folder: dir, stop }
+}
+
+export async function listening(stub: ChildProcess): Promise<void> {
+  let printed = ''
+  let refused = ''
+  stub.stdout?.on('data', (chunk) => {
+    printed += chunk
+  })
+  stub.stderr?.on('data', (chunk) => {
+    refused += chunk
+  })
+  let ended = false
+  stub.once('close', () => {
+    ended = true
+  })
+  await heard(
+    () => {
+      if (ended) {
+        throw new Error(`the stub ended before it listened:\n${refused}`)
+      }
+      return printed.includes('\n')
+    },
+    { what: () => `the stub to listen:\n${refused}`, subscribe: outputOf(stub) },
+  )
 }

@@ -389,6 +389,11 @@
       "handoff": "Handoff",
       "decisions": "Decisions"
     },
+    "input": {
+      "label_one": "Input handoff",
+      "label_other": "Input handoffs",
+      "open": "Open the input handoff: {{attempt}}, {{status}}"
+    },
     "log": {
       "waiting": "Waiting for the first lines of the session…",
       "empty": "No line in the log of this session.",

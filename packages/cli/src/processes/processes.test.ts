@@ -41,6 +41,16 @@ describe('startOf, elsewhere than on Windows', () => {
     expect(startOf(1002, aHost({ run: () => '05:30\n' }))).toBe(Date.parse('2026-12-18T09:54:30.000Z'))
   })
 
+  it('dates no process later than it started, however long `ps` takes to answer', () => {
+    vi.useFakeTimers({ now: NOW })
+    const slow = () => {
+      vi.setSystemTime(NOW + 60_000)
+      return '05:30\n'
+    }
+
+    expect(startOf(1007, aHost({ run: slow }))).toBe(Date.parse('2026-12-18T09:54:30.000Z'))
+  })
+
   it('reads `ps` again on each call', () => {
     const host = aHost({ run: () => '00:01' })
     startOf(1003, host)

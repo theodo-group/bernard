@@ -49,7 +49,7 @@ if [ -e "$FAKE_DIR/removes/$step" ]; then while read -r path; do rm -f "$path"; 
 feedback=$(field feedback)
 if [ -n "$feedback" ]; then mkdir -p "$FAKE_DIR/feedback" && echo "$feedback" >> "$FAKE_DIR/feedback/$step-\${ticket:--}"; fi
 if [ -e "$FAKE_DIR/commits/$step" ]; then git add -A && git commit -q -m "chore: $step \${ticket:-feature}"; fi
-idle() { sleep 300 & child=$!; trap 'kill $child 2>/dev/null; exit 143' TERM; wait $child; exit 0; }
+idle() { sleep 3600 & child=$!; trap 'kill $child 2>/dev/null; exit 143' TERM; wait $child; exit 0; }
 trap 'exit 143' TERM
 while [ -e "$FAKE_DIR/hang/$step-\${ticket:--}" ]; do sleep 0.2; done
 if [ -e "$FAKE_DIR/silent/$step-\${ticket:--}" ]; then rm "$FAKE_DIR/silent/$step-\${ticket:--}"; idle; fi

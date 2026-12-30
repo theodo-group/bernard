@@ -1,20 +1,43 @@
 import { spawn } from 'node:child_process'
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, rmSync } from 'node:fs'
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
-import { FeatureHeldError, heldBy, holderOf, lockedBy, stopHolder, takeFeature } from '#cli/processes/lock.ts'
+import {
+  FeatureHeldError,
+  HolderUnknownError,
+  heldBy,
+  holderOf,
+  holds,
+  lockedBy,
+  stopHolder,
+  takeFeature,
+} from '#cli/processes/lock.ts'
+import { localHost } from '#cli/processes/processes.ts'
 import { RecordError } from '#cli/records/records.ts'
 import type { RunHost, RunHostOptions, RunSession, RunSessionStart, RunStart } from '#cli/runners/run-host.ts'
 import { sleep } from '#cli/time.ts'
 
 // Warning: the run's process outlives the bernard that starts it, so a wrapper of its own, run by `node -e`, writes
-// the pid of the run and its exit code next to its log, as the tmux run session does.
+// the pid of the run and its exit code next to its log, as the tmux run session does. Each is renamed into place: a
+// reader would take a file still empty for a 0, so a failed run for a success.
 const WRAPPER = `const { spawn } = require('node:child_process')
-const { writeFileSync } = require('node:fs')
+const { renameSync, writeFileSync } = require('node:fs')
 const [pidFile, exitFile, command, ...args] = process.argv.slice(1)
 const child = spawn(command, args, { stdio: 'inherit', windowsHide: true })
-const done = (code) => { writeFileSync(exitFile, String(code)); process.exit(code) }
-child.on('spawn', () => writeFileSync(pidFile, String(child.pid)))
+const write = (file, number) => { writeFileSync(file + '.tmp', String(number)); renameSync(file + '.tmp', file) }
+const done = (code) => { write(exitFile, code); process.exit(code) }
+child.on('spawn', () => write(pidFile, child.pid))
 child.on('error', () => done(127))
 child.on('exit', (code) => done(code ?? 1))
 `
@@ -23,6 +46,7 @@ interface Files {
   log: string
   pid: string
   exit: string
+  wrapper: string
   lock: string
 }
 
@@ -49,32 +73,56 @@ function filesOf(root: string, session: RunSession): Files {
     log: join(root, session.log),
     pid: join(root, session.pid),
     exit: join(root, session.exit),
+    wrapper: join(root, dirname(session.pid), 'run-session.wrapper.pid'),
     lock: join(root, session.lock),
   }
 }
 
 function numberIn(file: string): number | undefined {
   try {
-    const value = Number(readFileSync(file, 'utf8').trim())
-    return Number.isInteger(value) ? value : undefined
+    const text = readFileSync(file, 'utf8').trim()
+    const value = Number(text)
+    return text !== '' && Number.isInteger(value) ? value : undefined
   } catch {
     return undefined
   }
 }
 
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (error) {
-    return error instanceof Error && 'code' in error && error.code === 'EPERM'
+// Warning: after a reboot or a kill, another process may have taken the pid: the one a pid file names started before the file was written.
+function processIn(file: string): number | undefined {
+  const pid = numberIn(file)
+  const written = statSync(file, { throwIfNoEntry: false })?.mtime.toISOString()
+  return pid !== undefined && written !== undefined && holds({ pid, since: written }, localHost) ? pid : undefined
+}
+
+// Warning: a run that ended is still running until its wrapper, which may be slow to, has written its exit code.
+function running(files: Files): number | undefined {
+  return numberIn(files.exit) === undefined ? (processIn(files.pid) ?? processIn(files.wrapper)) : undefined
+}
+
+// Warning: reading a start time runs a command, too slow to run at each poll: a process found once is followed by its pid alone, which nothing else takes between two polls.
+function follower(files: Files): () => boolean {
+  let found: number | undefined
+  return () => {
+    if (numberIn(files.exit) !== undefined) {
+      return false
+    }
+    if (found !== undefined && localHost.alive(found)) {
+      return true
+    }
+    try {
+      found = running(files)
+      return found !== undefined
+    } catch (error) {
+      if (error instanceof HolderUnknownError) {
+        return true
+      }
+      throw error
+    }
   }
 }
 
-function running(files: Files): number | undefined {
-  const pid = numberIn(files.pid)
-  return pid !== undefined && numberIn(files.exit) === undefined && alive(pid) ? pid : undefined
-}
+const finalCode = (files: Files) => numberIn(files.exit) ?? 1
 
 const logOf = (files: Files) => (existsSync(files.log) ? readFileSync(files.log, 'utf8') : '')
 
@@ -109,10 +157,10 @@ function spawnRun(
 ): { exited: () => boolean } {
   rmSync(files.pid, { force: true })
   rmSync(files.exit, { force: true })
+  rmSync(files.wrapper, { force: true })
   mkdirSync(dirname(files.log), { recursive: true })
   const [command = '', ...rest] = host.bernard
   const out = openSync(files.log, 'w')
-  let exited = false
   try {
     const wrapper = spawn(
       process.execPath,
@@ -125,17 +173,22 @@ function spawnRun(
         env: { ...host.env, ...forwarded },
       },
     )
+    let exited = false
     wrapper.on('error', () => {
       exited = true
     })
     wrapper.on('exit', () => {
       exited = true
     })
+    if (wrapper.pid !== undefined) {
+      writeFileSync(`${files.wrapper}.tmp`, String(wrapper.pid))
+      renameSync(`${files.wrapper}.tmp`, files.wrapper)
+    }
     wrapper.unref()
+    return { exited: () => exited }
   } finally {
     closeSync(out)
   }
-  return { exited: () => exited }
 }
 
 async function booted(
@@ -144,38 +197,33 @@ async function booted(
 ): Promise<RunSessionStart> {
   const ended = endedOf(files)
   const deadline = Date.now() + (start.timeoutMs ?? 60_000)
-  while (Date.now() < deadline) {
+  for (;;) {
+    // Warning: asked before the exit code is read, which the wrapper writes before it exits.
+    const over = wrapper.exited()
     const code = numberIn(files.exit)
-    if (code !== undefined || (wrapper.exited() && numberIn(files.exit) === undefined)) {
-      return { state: 'exited', code: numberIn(files.exit) ?? 1, log: logOf(files) }
+    if (code !== undefined || over) {
+      return { state: 'exited', code: code ?? 1, log: logOf(files) }
     }
     const pid = numberIn(files.pid)
     if (pid !== undefined && lockedBy(files.lock) === pid) {
       return { state: 'driving', pid, ended }
     }
+    // Warning: past the limit, it still waits for the run's own pid: callers know the run by it, and stop it with it.
+    if (pid !== undefined && Date.now() >= deadline) {
+      return { state: 'starting', pid, ended }
+    }
     await sleep(start.pollMs ?? 100)
   }
-  const pid = numberIn(files.pid)
-  return pid === undefined ? { state: 'exited', code: 1, log: logOf(files) } : { state: 'starting', pid, ended }
 }
 
 function endedOf(files: Files): () => Promise<number> {
   return async () => {
-    for (;;) {
-      if (running(files) === undefined) {
-        return finalCode(files)
-      }
+    const isRunning = follower(files)
+    while (isRunning()) {
       await sleep(1000)
     }
+    return finalCode(files)
   }
-}
-
-async function finalCode(files: Files): Promise<number> {
-  // Warning: the wrapper writes the exit code just after the run's process ends: it gets a moment to.
-  for (let round = 0; round < 10 && numberIn(files.exit) === undefined; round += 1) {
-    await sleep(50)
-  }
-  return numberIn(files.exit) ?? 1
 }
 
 async function attach({ host, session }: Kept, { write }: { write: (chunk: string) => void }): Promise<number> {
@@ -185,6 +233,7 @@ async function attach({ host, session }: Kept, { write }: { write: (chunk: strin
       `feature ${session.feature} has no run session in ${host.where}: \`bernard run ${session.feature}\` starts one`,
     )
   }
+  const isRunning = follower(files)
   const file = openSync(files.log, 'r')
   try {
     let offset = 0
@@ -199,10 +248,10 @@ async function attach({ host, session }: Kept, { write }: { write: (chunk: strin
       }
     }
     for (;;) {
-      const live = running(files) !== undefined
+      const live = isRunning()
       drain()
       if (!live) {
-        const code = await finalCode(files)
+        const code = finalCode(files)
         drain()
         return code
       }

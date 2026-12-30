@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { setTimeout as sleep } from 'node:timers/promises'
 import { templateFolder } from '../../../packages/cli/src/adapters/coder/template-folder.ts'
 import { fakeClaude } from '../../../packages/cli/test/helpers/fakes/claude.ts'
 import { coderEnv, fakeCoder } from '../../../packages/cli/test/helpers/fakes/coder.ts'
 import { scratchProject } from '../../../packages/cli/test/helpers/projects/scratch-project.ts'
 import { bernardCli } from '../../../packages/cli/test/helpers/runs/bernard-cli.ts'
+import { seen } from '../../../packages/cli/test/helpers/runs/changes.ts'
 
 const FEATURE = 'invoices'
 const HOST = `${FEATURE}-plan`
@@ -121,9 +121,8 @@ try {
   )
 
   console.log('==> (d) the fake coder deletes the workspace after the run has exited, and after the grace')
-  for (let waited = 0; !existsSync(hostDeleted) && waited < 15_000; waited += 200) {
-    await sleep(200)
-  }
+  console.log(`    waiting for the delete of ${HOST}, a few seconds after the run's exit: Ctrl+C if it never comes`)
+  await seen(coderDir, () => existsSync(hostDeleted))
   ok(`the fake coder recorded: ${deletions().join(' | ')}`, deletions().includes(`delete ${HOST} --yes`))
   const deletedAt = statSync(hostDeleted).mtimeMs
   ok(`the delete came after the run exited, ${Math.round(deletedAt - exitedAt)} ms after`, deletedAt >= exitedAt)
@@ -142,9 +141,9 @@ try {
       return []
     }
   }
-  await view.until(async () => (await statuses()).includes('done'), {
+  await view.reached(async () => (await statuses()).includes('done'), {
     what: 'the viewer to list the run done',
-    timeout: 30_000,
+    signals: [runs],
   })
   ok(`GET /api/runs lists the run done (delivered): ${(await statuses()).join()}`, (await statuses()).join() === 'done')
   await cli.crash(view)

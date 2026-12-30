@@ -123,9 +123,9 @@ export async function featureStatus(options: {
 }): Promise<FeatureStatus> {
   const repo = await openRecords(options)
   try {
-    const { records, copies, lastActivity } = await repo.read(options.feature)
+    const { records, copyOf, lastActivity } = await repo.read(options.feature)
     return {
-      view: await observed(options.feature, { records, copies, naming: repo.naming }),
+      view: await observed(options.feature, { records, copyOf, naming: repo.naming }),
       lastActivity,
       driver: repo.driver(options.feature),
     }

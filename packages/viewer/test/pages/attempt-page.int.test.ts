@@ -6,14 +6,13 @@ import { type Browser, chromium, type Page } from 'playwright'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { type FixtureOptions, serveFixture } from '#viewer/screenshots/fixture-server.ts'
 import type { Language } from '#viewer/src/i18n/languages.ts'
-import { skipsBrowserTests } from '#viewer/test/browser.ts'
+import { skipsBrowserTests } from '#viewer/test/browser/chromium.ts'
 import { newPage } from '#viewer/test/helpers.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')
 const DIST = join(repo, 'dist', 'viewer')
 const LATER = '20261104-091500'
-const TIMEOUT_MS = 15_000
 
 let dir: string
 let browser: Browser | undefined
@@ -232,13 +231,13 @@ describe.skipIf(skipsBrowserTests).each(['en', 'fr'] as const)('the attempt page
   it('shows the sessions table, its filters and its columns in the language', async () => {
     const { page } = await open({ source: FIXTURE, path: '/features/expense-reports/attempts', locale })
     const table = page.getByRole('grid', { name: texts.table })
-    await table.waitFor({ timeout: TIMEOUT_MS })
+    await table.waitFor()
     expect(await page.getByText(texts.title, { exact: true }).count()).toBe(1)
     expect(await page.getByText(texts.description).count()).toBe(1)
     expect(await table.getByRole('columnheader').allInnerTexts()).toEqual(texts.columns)
     const results = page.getByRole('radiogroup', { name: texts.result })
     expect(await results.getByRole('radio').allInnerTexts()).toEqual(texts.results)
-  }, 60_000)
+  })
 
   it('names the drawer’s facts, tabs and log filters in the language, and leaves the log lines as written', async () => {
     const { page } = await open({
@@ -247,9 +246,7 @@ describe.skipIf(skipsBrowserTests).each(['en', 'fr'] as const)('the attempt page
       locale,
     })
     const dialog = page.getByRole('dialog')
-    await dialog
-      .getByText('I read the ticket and the plan before touching the report model.')
-      .waitFor({ timeout: TIMEOUT_MS })
+    await dialog.getByText('I read the ticket and the plan before touching the report model.').waitFor()
     expect(await metaLabels(page)).toEqual(texts.meta)
     const views = dialog.getByRole('tablist', { name: texts.views })
     expect((await views.getByRole('tab').allInnerTexts()).map((tab) => tab.replaceAll(/\s/g, ''))).toEqual(texts.tabs)
@@ -258,14 +255,14 @@ describe.skipIf(skipsBrowserTests).each(['en', 'fr'] as const)('the attempt page
     expect(await kinds.getByRole('button').allInnerTexts()).toEqual(texts.kindButtons)
 
     await kinds.getByRole('button').first().click()
-    await dialog.getByRole('status').getByText(texts.shown).waitFor({ timeout: TIMEOUT_MS })
+    await dialog.getByRole('status').getByText(texts.shown).waitFor()
     await dialog.getByRole('searchbox').fill('no such text')
-    await dialog.getByRole('status').getByText(texts.noMatch).waitFor({ timeout: TIMEOUT_MS })
+    await dialog.getByRole('status').getByText(texts.noMatch).waitFor()
     await dialog.getByRole('searchbox').fill('')
     await kinds.getByRole('button').first().click()
     await kinds.getByRole('button', { name: 'Bash 1' }).click()
-    await dialog.getByRole('status').getByText(texts.oneShown).waitFor({ timeout: TIMEOUT_MS })
-  }, 60_000)
+    await dialog.getByRole('status').getByText(texts.oneShown).waitFor()
+  })
 
   it('shows a code review’s findings per speciality, their tooltips’ names and its lost report in the language', async () => {
     const { page } = await open({
@@ -274,12 +271,12 @@ describe.skipIf(skipsBrowserTests).each(['en', 'fr'] as const)('the attempt page
       locale,
     })
     const table = page.getByRole('dialog').getByRole('grid', { name: texts.review })
-    await table.getByRole('row').nth(4).waitFor({ timeout: TIMEOUT_MS })
+    await table.getByRole('row').nth(4).waitFor()
     expect(await rowsOf(table)).toEqual(texts.reviewRows)
     for (const name of texts.findings) {
       expect(await table.getByRole('button', { name, exact: true }).count()).toBe(1)
     }
-  }, 60_000)
+  })
 
   it('shows the subagents of a session in the language, their names and tasks as written', async () => {
     const { page } = await open({
@@ -288,9 +285,9 @@ describe.skipIf(skipsBrowserTests).each(['en', 'fr'] as const)('the attempt page
       locale,
     })
     const table = page.getByRole('dialog').getByRole('grid', { name: texts.subagents })
-    await table.getByRole('row').nth(1).waitFor({ timeout: TIMEOUT_MS })
+    await table.getByRole('row').nth(1).waitFor()
     expect(await rowsOf(table)).toEqual(texts.subagentRows)
-  }, 60_000)
+  })
 
   it('shows a handoff’s sizes, folded parts and flags in the language, and its keys and values as written', async () => {
     const { page } = await open({
@@ -299,21 +296,21 @@ describe.skipIf(skipsBrowserTests).each(['en', 'fr'] as const)('the attempt page
       locale,
     })
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('tab', { name: 'Handoff' }).click({ timeout: TIMEOUT_MS })
+    await dialog.getByRole('tab', { name: 'Handoff' }).click()
     const handoff = dialog.getByRole('region', { name: 'Handoff', exact: true })
     const criteria = handoff.getByRole('table', { name: 'criteria' })
-    await criteria.waitFor({ timeout: TIMEOUT_MS })
+    await criteria.waitFor()
     expect(await criteria.getByRole('columnheader').allInnerTexts()).toEqual(['criterion', 'tests'])
     const headings = handoff.getByRole('heading', { level: 3 })
     expect(await headings.evaluateAll((all) => all.map((heading) => heading.textContent))).toEqual(texts.headings)
     expect(await handoff.getByRole('definition').nth(1).innerText()).toContain(texts.yes)
     const tests = 'src/reports/submit.test.ts › notifies the approver'
     await criteria.getByRole('button', { name: texts.folded, exact: true }).click()
-    await handoff.getByText(tests).waitFor({ timeout: TIMEOUT_MS })
+    await handoff.getByText(tests).waitFor()
 
     await dialog.getByText(texts.raw, { exact: true }).click()
-    await dialog.getByRole('region', { name: texts.rawRegion }).waitFor({ timeout: TIMEOUT_MS })
-  }, 60_000)
+    await dialog.getByRole('region', { name: texts.rawRegion }).waitFor()
+  })
 })
 
 const LIVE_LINE = 'The payroll export now rounds each total.'
@@ -331,23 +328,23 @@ function liveLog(fixture: string) {
 describe.skipIf(skipsBrowserTests)('the log of a live attempt across a language switch', () => {
   it('keeps the kinds picked and follows the lines written after the switch, counted in the new language', async () => {
     const { page, fixture } = await open({ source: FIXTURE, path: '/', running: true, locale: 'en' })
-    await page.getByRole('link', { name: /implement #1/ }).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('link', { name: /implement #1/ }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByText('I read the plan before touching the payroll model.').waitFor({ timeout: TIMEOUT_MS })
+    await dialog.getByText('I read the plan before touching the payroll model.').waitFor()
     const text = dialog.getByRole('button', { name: 'text 1' })
     await text.click()
-    await dialog.getByRole('status').getByText('1 line of 3').waitFor({ timeout: TIMEOUT_MS })
+    await dialog.getByRole('status').getByText('1 line of 3').waitFor()
 
     await page.getByRole('radio', { name: 'Français', includeHidden: true }).dispatchEvent('click')
 
-    await expect.poll(() => page.evaluate(() => document.documentElement.lang), { timeout: TIMEOUT_MS }).toBe('fr')
-    await dialog.getByRole('status').getByText('1 ligne sur 3').waitFor({ timeout: TIMEOUT_MS })
+    await expect.poll(() => page.evaluate(() => document.documentElement.lang)).toBe('fr')
+    await dialog.getByRole('status').getByText('1 ligne sur 3').waitFor()
     expect(await dialog.getByRole('button', { name: 'texte 1' }).getAttribute('aria-pressed')).toBe('true')
 
     appendFileSync(liveLog(fixture), `${stampLine(LIVE_LINE)}\n`)
 
-    await dialog.getByText(LIVE_LINE).waitFor({ timeout: TIMEOUT_MS })
-    await dialog.getByRole('status').getByText('2 lignes sur 4').waitFor({ timeout: TIMEOUT_MS })
+    await dialog.getByText(LIVE_LINE).waitFor()
+    await dialog.getByRole('status').getByText('2 lignes sur 4').waitFor()
     expect(await dialog.getByText('Read', { exact: true }).count()).toBe(0)
-  }, 60_000)
+  })
 })

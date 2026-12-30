@@ -392,6 +392,12 @@
       "handoff": "Handoff",
       "decisions": "Décisions"
     },
+    "input": {
+      "label_one": "Handoff d’entrée",
+      "label_many": "Handoffs d’entrée",
+      "label_other": "Handoffs d’entrée",
+      "open": "Ouvrir le handoff d’entrée : {{attempt}}, {{status}}"
+    },
     "log": {
       "waiting": "En attente des premières lignes de la session…",
       "empty": "Aucune ligne dans le log de cette session.",

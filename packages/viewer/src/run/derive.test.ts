@@ -106,6 +106,15 @@ describe('the attempts of a run', () => {
     })
   })
 
+  it('gives the attempt the parallel step its request names it a lane of', () => {
+    const start = traceEndingOn().events[0]
+    if (start?.type !== 'step.start') {
+      throw new Error('expected a step.start')
+    }
+    const lane = { ...start, request: { ...request, laneOf: StepId.parse('checks') } }
+    expect(deriveRun([{ run: 'r', events: [lane] }]).attempts[0]?.laneOf).toBe('checks')
+  })
+
   it('gives the attempt the model its step ended with', () => {
     expect(deriveRun([traceEndingOn('haiku')]).attempts[0]?.model).toBe('haiku')
   })

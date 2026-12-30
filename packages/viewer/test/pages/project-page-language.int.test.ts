@@ -2,13 +2,12 @@ import { join } from 'node:path'
 import { type Browser, chromium, type Page } from 'playwright'
 import { afterEach, describe, expect, it } from 'vitest'
 import { serveFixture } from '#viewer/screenshots/fixture-server.ts'
-import { skipsBrowserTests } from '#viewer/test/browser.ts'
+import { skipsBrowserTests } from '#viewer/test/browser/chromium.ts'
 import { newPage } from '#viewer/test/helpers.ts'
 
 const repo = join(import.meta.dirname, '..', '..', '..', '..')
 const FIXTURE = join(repo, 'fixtures', 'viewer-run')
 const DIST = join(repo, 'dist', 'viewer')
-const TIMEOUT_MS = 15_000
 
 let browser: Browser | undefined
 let close: (() => void) | undefined
@@ -28,7 +27,7 @@ async function open(path: string, { locale, all }: { locale: string; all?: strin
   const page = await newPage(browser, { locale })
   await page.goto(`${served.url}${path}`)
   if (all !== undefined) {
-    await page.getByRole('radio', { name: all, exact: true }).click({ timeout: TIMEOUT_MS })
+    await page.getByRole('radio', { name: all, exact: true }).click()
   }
   return page
 }
@@ -51,7 +50,7 @@ async function rowsOf(page: Page, table: string): Promise<string[]> {
 }
 
 const waitForRows = (page: Page, { table, count }: { table: string; count: number }) =>
-  expect.poll(async () => (await rowsOf(page, table)).length, { timeout: TIMEOUT_MS }).toBe(count)
+  expect.poll(async () => (await rowsOf(page, table)).length).toBe(count)
 
 const card = (page: Page, label: string) => page.locator('dl > div', { hasText: label }).first().locator('dd')
 
@@ -60,7 +59,7 @@ const optionsOf = async (page: Page, label: string) =>
 
 async function menuItems(page: Page, name: string): Promise<string[]> {
   const menu = page.getByRole('menu', { name })
-  await menu.waitFor({ timeout: TIMEOUT_MS })
+  await menu.waitFor()
   return menu.getByRole('menuitem').allInnerTexts()
 }
 
@@ -182,7 +181,7 @@ describe.skipIf(skipsBrowserTests)('the project page in English and in French', 
     await region(page, 'Coût par étape').getByRole('radio', { name: 'Crédits IA' }).click()
     await expect.poll(() => textOf(page, 'Coût par étape')).toContain('implement 30,00 AIC spec 12,00 AIC')
     expect(await textOf(page, 'Temps par étape')).toContain('Le temps passé dans chaque étape')
-  }, 60_000)
+  })
 
   it('shows the Steps tab in French: the profile, the outcome legend and the pipeline flow', async () => {
     const page = await open('/project/steps', { locale: 'fr-CA', all: 'Tout' })
@@ -222,12 +221,12 @@ describe.skipIf(skipsBrowserTests)('the project page in English and in French', 
     expect(await textOf(page, 'Flux du pipeline')).toContain('feature une fois par feature')
     await flow.getByRole('radiogroup', { name: 'Pipeline' }).getByRole('radio', { name: 'quick' }).click()
     await expect.poll(() => textOf(page, 'Flux du pipeline')).toContain('ticket une fois par ticket aucune étape')
-  }, 60_000)
+  })
 
   it('shows the Configuration tab in French, the adapters, pipelines, step identifiers and kinds keeping their own names', async () => {
     const page = await open('/project/config', { locale: 'fr-CA' })
     const config = region(page, 'Configuration')
-    await page.locator('.diagram svg').first().waitFor({ timeout: TIMEOUT_MS })
+    await page.locator('.diagram svg').first().waitFor()
     expect(await page.getByRole('term').allInnerTexts()).toEqual(['TRACKER', 'FORGE', 'RUNNER', 'RECORDS', 'TELEMETRY'])
     expect((await page.getByRole('definition').allInnerTexts()).slice(0, 5)).toEqual([
       '–',
@@ -263,7 +262,7 @@ describe.skipIf(skipsBrowserTests)('the project page in English and in French', 
       'checks | ticket | command | – | – | – | 3 | pnpm test | –',
       'spec-review | amont | gate | – | – | – | – | – | –',
     ])
-  }, 60_000)
+  })
 
   it('switches the project page between English and French from the header, the tab and filters kept', async () => {
     const page = await open('/project/steps', { locale: 'en', all: 'All' })
@@ -274,7 +273,7 @@ describe.skipIf(skipsBrowserTests)('the project page in English and in French', 
 
     await page.getByRole('banner').getByRole('radio', { name: 'Français' }).click()
 
-    await page.getByRole('heading', { name: 'Projet', exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    await page.getByRole('heading', { name: 'Projet', exact: true }).waitFor()
     expect(new URL(page.url()).pathname).toBe('/project/steps')
     expect(await page.getByRole('tab', { name: 'Étapes', exact: true }).getAttribute('aria-selected')).toBe('true')
     expect(await page.getByLabel('État', { exact: true }).inputValue()).toBe('done')
@@ -283,9 +282,9 @@ describe.skipIf(skipsBrowserTests)('the project page in English and in French', 
 
     await page.getByRole('banner').getByRole('radio', { name: 'English' }).click()
 
-    await page.getByRole('heading', { name: 'Project', exact: true }).waitFor({ timeout: TIMEOUT_MS })
+    await page.getByRole('heading', { name: 'Project', exact: true }).waitFor()
     expect(await grid(page, 'Steps profile').count()).toBe(1)
-  }, 60_000)
+  })
 
   it('names the export menu in each language and asks the same export in both', async () => {
     const page = await open('/project', { locale: 'en', all: 'All' })
@@ -305,5 +304,5 @@ describe.skipIf(skipsBrowserTests)('the project page in English and in French', 
     expect(new URL(html).pathname).toBe('/api/project/interventions.html')
     expect(await exported(page, { button: 'Exporter', item: 'Interventions, CSV' })).toBe(csv)
     expect(await exported(page, { button: 'Exporter', item: 'Interventions, page HTML' })).toBe(html)
-  }, 60_000)
+  })
 })

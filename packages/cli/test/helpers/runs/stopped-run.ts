@@ -30,13 +30,13 @@ export async function stoppedWhileBuilding(
   const project = cliProject(gated(supervisor, setupLog), onTestFinished)
   project.claude.hang('build', '01')
   const run = project.start(['run', 'invoices', '--foreground'])
-  await run.until(() => project.claude.started('build', '01') === 1, {
+  await run.reached(() => project.claude.started('build', '01') === 1, {
     what: 'the session of build 01',
-    timeout: 60_000,
+    signals: project.signals,
   })
-  await run.until(
+  await run.reached(
     async () => (await project.bernard(['status', 'invoices'])).stdout.includes('ticket 01  build #1 in progress'),
-    { what: 'build #1 of ticket 01 in progress', timeout: 60_000 },
+    { what: 'build #1 of ticket 01 in progress', signals: project.signals },
   )
   if (killed === 'alone') {
     run.child.kill('SIGKILL')

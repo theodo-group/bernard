@@ -24,7 +24,7 @@ const CONFIG = {
 
 const BRANCH = 'bernard/runs'
 
-describe('a run archives its trace', { timeout: 120_000 }, () => {
+describe('a run archives its trace', () => {
   it('on the runs branch of the remote when it stalls, with no attempt log', async ({ onTestFinished }) => {
     const project = cliProject(CONFIG, onTestFinished)
     const origin = join(project.root, 'origin.git')
