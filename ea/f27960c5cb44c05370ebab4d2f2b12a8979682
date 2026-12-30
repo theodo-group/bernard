@@ -1,0 +1,23 @@
+packages/cli/test/helpers/projects/bin-fixtures.ts
+  s_68501ece01b233::t_ba331039cd2ceb 8,163-166
+packages/cli/test/helpers/runs/bernard-cli.ts
+  s_68501ece01b233::t_d4f2f514b603d3 4,32,49,53,73-85,105-106,114
+packages/cli/test/helpers/runs/waiting-on-a-started-run.int.test.ts
+  s_68501ece01b233::t_7ae6ae0c6f251c 4,67-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eaf27960c5cb44c05370ebab4d2f2b12a8979682",
+  "prompts": {},
+  "sessions": {
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "unknown"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
