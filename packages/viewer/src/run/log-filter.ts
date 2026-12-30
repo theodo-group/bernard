@@ -8,9 +8,9 @@ export interface LogFilter {
 
 export const NO_FILTER: LogFilter = { query: '', kinds: [] }
 
-const TEXT = 'texte'
-const FAILED = 'échecs'
-const SUBAGENTS = 'sous-agents'
+export const TEXT = 'text'
+export const FAILED = 'failed'
+export const SUBAGENTS = 'subagents'
 
 const isFailed = (line: PairedLine) =>
   (line.kind === 'result' && line.error) || (line.kind === 'tool' && line.result?.error === true)

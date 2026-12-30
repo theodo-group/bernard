@@ -1,0 +1,6 @@
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"review-quality","name":"Agent","input":{"subagent_type":"review-quality","description":"review-quality"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"review-quality"}]},"tool_use_result":{"status":"completed","totalTokens":1200,"totalDurationMs":3400,"totalToolUseCount":5}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"review-security-bugs","name":"Agent","input":{"subagent_type":"review-security-bugs","description":"review-security-bugs"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"review-security-bugs"}]},"tool_use_result":{"status":"completed","totalTokens":1200,"totalDurationMs":3400,"totalToolUseCount":5}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"review-tests","name":"Agent","input":{"subagent_type":"review-tests","description":"review-tests"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"review-tests"}]},"tool_use_result":{"status":"completed","totalTokens":1200,"totalDurationMs":3400,"totalToolUseCount":5}}

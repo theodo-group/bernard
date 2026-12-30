@@ -78,10 +78,22 @@ it('shows each reviewer’s progress until the review hands off', () => {
   ])
   expect(review && reviewerRows(review)).toEqual([
     { reviewer: 'review-quality', progress: 'completed' },
-    { reviewer: 'review-tests', progress: 'en cours' },
+    { reviewer: 'review-tests', progress: 'running' },
   ])
 })
 
 it('takes for a code review neither a session that launched no reviewer nor a handoff of another step', () => {
   expect(reviewOf({ result: 'passed' }, [subagent('Explore', 'completed')])).toBeUndefined()
+})
+
+it('shows a reviewer launched twice once, at its first place, with the progress of its latest launch', () => {
+  const review = reviewOf(undefined, [
+    subagent('review-tests', 'failed'),
+    subagent('review-quality', 'running'),
+    subagent('review-tests', 'running'),
+  ])
+  expect(review && reviewerRows(review)).toEqual([
+    { reviewer: 'review-tests', progress: 'running' },
+    { reviewer: 'review-quality', progress: 'running' },
+  ])
 })

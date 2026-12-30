@@ -13,6 +13,7 @@ import { workAround } from '#viewer/src/run/work.ts'
 import { attemptDuration } from './attempt.tsx'
 
 export function AttemptMeta({ attempt, running, now }: { attempt: Attempt; running: boolean; now: number }) {
+  const { t } = useTranslation()
   const format = useFormat()
   const { t } = useTranslation()
   const { activityLabel, clock } = format
@@ -27,37 +28,39 @@ export function AttemptMeta({ attempt, running, now }: { attempt: Attempt; runni
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-surface-secondary px-4 py-3 text-sm">
       <StatusChip live={running} status={attempt.status} />
-      <Meta label="environnement">
+      <Meta label={t('attempt.meta.environment')}>
         <span className="font-mono">{attempt.where}</span>
       </Meta>
       {attempt.supervisor && (
-        <Meta label="superviseur">
+        <Meta label={t('attempt.meta.supervisor')}>
           <span className="font-mono">{supervisorLabel(attempt, t)}</span>
         </Meta>
       )}
-      {attempt.rejoined && <Meta label="reprise">rejoint #{attempt.attempt}</Meta>}
-      <Meta label="début">{clock(attempt.startedAt)}</Meta>
-      <Meta label="durée">{attemptDuration(attempt, { now, format })}</Meta>
-      {activity && <Meta label="dernière activité">{activity}</Meta>}
+      {attempt.rejoined && (
+        <Meta label={t('attempt.meta.resume')}>{t('attempt.rejoined', { attempt: attempt.attempt })}</Meta>
+      )}
+      <Meta label={t('attempt.meta.start')}>{clock(attempt.startedAt)}</Meta>
+      <Meta label={t('attempt.meta.duration')}>{attemptDuration(attempt, { now, format })}</Meta>
+      {activity && <Meta label={t('attempt.meta.activity')}>{activity}</Meta>}
       {live && <SlowBadge attempt={live} now={now} />}
       {around.before.length + around.after.length > 0 && (
-        <Meta label="orchestrateur">
+        <Meta label={t('attempt.meta.orchestrator')}>
           <WorkTotal around={around} now={now} />
         </Meta>
       )}
       {attempt.model && (
-        <Meta label="modèle">
+        <Meta label={t('attempt.meta.model')}>
           <span className="font-mono">{attempt.model}</span>
         </Meta>
       )}
       {attempt.exitCode !== undefined && (
-        <Meta label="sortie">
-          <span className="font-mono">exit {attempt.exitCode}</span>
+        <Meta label={t('attempt.meta.exit')}>
+          <span className="font-mono">{t('attempt.meta.exitCode', { code: attempt.exitCode })}</span>
         </Meta>
       )}
-      {usage && <Meta label="usage">{usage}</Meta>}
+      {usage && <Meta label={t('attempt.meta.usage')}>{usage}</Meta>}
       {attempt.usage?.machine && (
-        <Meta label="mesure">
+        <Meta label={t('attempt.meta.measure')}>
           <span className="font-mono">
             {attempt.usage.machine.runner} · {attempt.usage.machine.platform} · {attempt.usage.machine.method}
           </span>

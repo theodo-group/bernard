@@ -1,11 +1,13 @@
 import { Chip, Disclosure, Label, Switch, tableVariants } from '@heroui/react'
 import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { type HandoffContainer, type HandoffNode, handoffTree, isContainer } from './handoff-tree.ts'
 
 const table = tableVariants({ variant: 'secondary' })
 
 /** What a step handed off to the next ones, as `handoff.json` in the ticket's record holds it (ADR-0025). */
 export function HandoffView({ handoff }: { handoff: Record<string, unknown> }) {
+  const { t } = useTranslation()
   const [raw, setRaw] = useState(false)
   const shown = useId()
   return (
@@ -15,10 +17,10 @@ export function HandoffView({ handoff }: { handoff: Record<string, unknown> }) {
           <Switch.Control>
             <Switch.Thumb />
           </Switch.Control>
-          <Label>JSON brut</Label>
+          <Label>{t('attempt.handoff.raw')}</Label>
         </Switch.Content>
       </Switch>
-      <section aria-label={raw ? 'Handoff en JSON brut' : 'Handoff'} id={shown}>
+      <section aria-label={raw ? t('attempt.handoff.rawRegion') : t('attempt.handoff.region')} id={shown}>
         {raw ? (
           <pre className={`${CARD} whitespace-pre-wrap font-mono text-xs leading-relaxed`}>
             {JSON.stringify(handoff, null, 2)}
@@ -31,17 +33,14 @@ export function HandoffView({ handoff }: { handoff: Record<string, unknown> }) {
   )
 }
 
-const noun = (size: number, word: string) => `${word}${size > 1 ? 's' : ''}`
-
-const plural = (size: number, word: string) => `${size} ${noun(size, word)}`
-
 const CARD = 'rounded-xl border border-separator bg-surface p-4'
 
 const isCompact = (node: HandoffNode) => !isContainer(node) && node.kind !== 'text'
 
 function FieldCards({ node }: { node: HandoffNode }) {
+  const { t } = useTranslation()
   if (node.kind !== 'fields') {
-    return <Node label="Handoff" node={node} />
+    return <Node label={t('attempt.handoff.region')} node={node} />
   }
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -61,10 +60,11 @@ function FieldCards({ node }: { node: HandoffNode }) {
 }
 
 function Count({ size }: { size: number }) {
+  const { t } = useTranslation()
   return (
     <Chip size="sm" variant="soft">
       {size}
-      <span className="sr-only"> {noun(size, 'élément')}</span>
+      <span className="sr-only"> {t('attempt.handoff.itemNoun', { count: size })}</span>
     </Chip>
   )
 }
@@ -74,11 +74,15 @@ function Node({ node, label }: { node: HandoffNode; label: string }) {
 }
 
 function Folded({ node, label }: { node: HandoffContainer; label: string }) {
-  const size = plural(node.size, node.kind === 'fields' ? 'champ' : 'élément')
+  const { t } = useTranslation()
+  const size =
+    node.kind === 'fields'
+      ? t('attempt.handoff.fields', { count: node.size })
+      : t('attempt.handoff.items', { count: node.size })
   return (
     <Disclosure>
       <Disclosure.Trigger
-        aria-label={`${label} : ${size}`}
+        aria-label={t('attempt.handoff.folded', { label, size })}
         className="flex items-center gap-1 rounded text-foreground text-sm underline decoration-dotted underline-offset-4"
       >
         <Disclosure.Indicator className="size-3.5" />
@@ -94,6 +98,7 @@ function Folded({ node, label }: { node: HandoffContainer; label: string }) {
 }
 
 function Content({ node, label }: { node: HandoffNode; label: string }) {
+  const { t } = useTranslation()
   switch (node.kind) {
     case 'fields':
       return (
@@ -132,7 +137,10 @@ function Content({ node, label }: { node: HandoffNode; label: string }) {
                   <tr className={table.row()} key={index}>
                     {row.map((cell, column) => (
                       <td className={`${table.cell()} align-top`} key={node.columns[column]}>
-                        <Node label={`${node.columns[column]}, ligne ${index + 1}`} node={cell} />
+                        <Node
+                          label={t('attempt.handoff.row', { column: node.columns[column], row: index + 1 })}
+                          node={cell}
+                        />
                       </td>
                     ))}
                   </tr>
@@ -148,7 +156,7 @@ function Content({ node, label }: { node: HandoffNode; label: string }) {
           {node.items.map((item, index) => (
             // The items never reorder: their position is a stable key.
             <li key={index}>
-              <Node label={`${label}, élément ${index + 1}`} node={item} />
+              <Node label={t('attempt.handoff.item', { label, index: index + 1 })} node={item} />
             </li>
           ))}
         </ul>
@@ -159,7 +167,7 @@ function Content({ node, label }: { node: HandoffNode; label: string }) {
       return (
         <Chip className="gap-1" color={node.value ? 'success' : 'danger'} size="sm" variant="soft">
           <span aria-hidden="true">{node.value ? '🟢' : '🔴'}</span>
-          {node.value ? 'oui' : 'non'}
+          {node.value ? t('attempt.handoff.yes') : t('attempt.handoff.no')}
         </Chip>
       )
     case 'value':
@@ -171,6 +179,6 @@ function Content({ node, label }: { node: HandoffNode; label: string }) {
         </a>
       )
     case 'empty':
-      return <span className="text-muted italic">aucun</span>
+      return <span className="text-muted italic">{t('attempt.handoff.none')}</span>
   }
 }

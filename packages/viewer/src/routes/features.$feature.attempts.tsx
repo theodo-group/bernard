@@ -51,53 +51,52 @@ function AttemptsPage() {
   return (
     <Card>
       <Card.Header>
-        <Card.Title>Sessions</Card.Title>
-        <Card.Description>
-          Chaque tentative d’une étape, dans sa session ou sa commande. Une ligne ouvre son log.
-        </Card.Description>
+        <Card.Title>{t('attempt.page.title')}</Card.Title>
+        <Card.Description>{t('attempt.page.description')}</Card.Description>
       </Card.Header>
       <Card.Content className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-3">
           <Filter
-            label="Ticket"
+            label={t('attempt.page.filters.ticket')}
             onChange={(key) => filter({ of: key })}
             options={[
               { id: 'feature', label: 'feature' },
-              ...view.tickets.map((t) => ({ id: t.id, label: t.title ? `${t.id} · ${t.title}` : t.id })),
+              ...view.tickets.map((ticket) => ({
+                id: ticket.id,
+                label: ticket.title ? `${ticket.id} · ${ticket.title}` : ticket.id,
+              })),
             ]}
             value={of}
           />
           <Filter
-            label="Résultat"
+            label={t('attempt.page.filters.result')}
             onChange={(key) => filter({ result: key === 'failed' || key === 'running' ? key : undefined })}
             options={[
-              { id: 'failed', label: 'échecs' },
-              { id: 'running', label: 'en cours' },
+              { id: 'failed', label: t('attempt.page.filters.failed') },
+              { id: 'running', label: t('attempt.page.filters.running') },
             ]}
             value={result}
           />
         </div>
         <Table variant="secondary">
           <Table.ScrollContainer>
-            <Table.Content aria-label="Sessions du run" className="min-w-[64rem]">
+            <Table.Content aria-label={t('attempt.page.table')} className="min-w-[64rem]">
               <Table.Header>
-                <Table.Column>Début</Table.Column>
-                {chained && <Table.Column>Run</Table.Column>}
-                <Table.Column>Ticket</Table.Column>
-                <Table.Column isRowHeader>Étape</Table.Column>
-                <Table.Column>Résultat</Table.Column>
-                <Table.Column>Pourquoi</Table.Column>
-                <Table.Column>Durée</Table.Column>
-                <Table.Column>Avant</Table.Column>
-                <Table.Column>Après</Table.Column>
-                <Table.Column>Usage</Table.Column>
+                <Table.Column>{t('attempt.page.columns.start')}</Table.Column>
+                {chained && <Table.Column>{t('attempt.page.columns.run')}</Table.Column>}
+                <Table.Column>{t('attempt.page.columns.ticket')}</Table.Column>
+                <Table.Column isRowHeader>{t('attempt.page.columns.step')}</Table.Column>
+                <Table.Column>{t('attempt.page.columns.result')}</Table.Column>
+                <Table.Column>{t('attempt.page.columns.why')}</Table.Column>
+                <Table.Column>{t('attempt.page.columns.duration')}</Table.Column>
+                <Table.Column>{t('attempt.page.columns.before')}</Table.Column>
+                <Table.Column>{t('attempt.page.columns.after')}</Table.Column>
+                <Table.Column>{t('attempt.page.columns.usage')}</Table.Column>
               </Table.Header>
               <Table.Body
                 renderEmptyState={() => (
                   <p className="p-4 text-center text-muted italic">
-                    {view.attempts.length === 0
-                      ? 'Aucune tentative pour l’instant.'
-                      : 'Aucune tentative pour ces filtres.'}
+                    {view.attempts.length === 0 ? t('attempt.page.none') : t('attempt.page.noMatch')}
                   </p>
                 )}
               >
@@ -152,6 +151,7 @@ function Filter(props: {
   value: string | undefined
   onChange: (value: string | undefined) => void
 }) {
+  const { t } = useTranslation()
   const all = '__all__'
   return (
     <ToggleButtonGroup
@@ -165,7 +165,7 @@ function Filter(props: {
       selectionMode="single"
       size="sm"
     >
-      {[{ id: all, label: 'tous' }, ...props.options].map(({ id, label }, index) => (
+      {[{ id: all, label: t('attempt.page.filters.all') }, ...props.options].map(({ id, label }, index) => (
         <ToggleButton className="font-mono" id={id} key={id}>
           {index > 0 && <ToggleButtonGroup.Separator />}
           {label}

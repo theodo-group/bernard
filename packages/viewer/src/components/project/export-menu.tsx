@@ -1,20 +1,22 @@
 import { ArrowDownToLine } from '@gravity-ui/icons'
 import { Button, Dropdown } from '@heroui/react'
+import { useTranslation } from 'react-i18next'
 import { EXPORT_FORMATS, type ProjectFilters } from '#viewer/shared/project.ts'
 import { interventionsExportUrl } from '#viewer/src/api.ts'
 
-const LABELS = { csv: 'Interventions, CSV', html: 'Interventions, HTML page' } as const
+const LABELS = { csv: 'project.export.csv', html: 'project.export.html' } as const
 
 export function ExportMenu({ filters, reading }: { filters: ProjectFilters; reading: () => string }) {
+  const { t } = useTranslation()
   return (
     <Dropdown>
       <Button size="sm" variant="secondary">
         <ArrowDownToLine />
-        Export
+        {t('project.export.button')}
       </Button>
       <Dropdown.Popover>
         <Dropdown.Menu
-          aria-label="Export the human interventions"
+          aria-label={t('project.export.label')}
           onAction={(key) => {
             const format = EXPORT_FORMATS.find((candidate) => candidate === key)
             if (format !== undefined) {
@@ -23,8 +25,8 @@ export function ExportMenu({ filters, reading }: { filters: ProjectFilters; read
           }}
         >
           {EXPORT_FORMATS.map((format) => (
-            <Dropdown.Item id={format} key={format} textValue={LABELS[format]}>
-              {LABELS[format]}
+            <Dropdown.Item id={format} key={format} textValue={t(LABELS[format])}>
+              {t(LABELS[format])}
             </Dropdown.Item>
           ))}
         </Dropdown.Menu>
