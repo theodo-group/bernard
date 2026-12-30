@@ -2,8 +2,12 @@ import { execFileSync } from 'node:child_process'
 import { configDefaults, defineConfig } from 'vitest/config'
 
 // WARNING: on macOS, /usr/bin/git is an xcrun shim that starts the real git in a second process: the tests call the real one.
-// biome-ignore lint/style/noProcessEnv: the tests run on the machine's PATH, the real git first
-const env = { PATH: `${execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim()}:${process.env.PATH}` }
+// WARNING: a tool that listens to git from the machine's global config, as git-ai does, writes in a test's repository after the commit, while the test removes it: the trace it listens to is off.
+const env = {
+  // biome-ignore lint/style/noProcessEnv: the tests run on the machine's PATH, the real git first
+  PATH: `${execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim()}:${process.env.PATH}`,
+  GIT_TRACE2_EVENT: '0',
+}
 
 const explained = 'packages/testing/src/setup/explained-timeouts.ts'
 
