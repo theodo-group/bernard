@@ -12,7 +12,7 @@ import { WaitDialogs } from './wait-dialogs.tsx'
 
 const DRIVEN = 'Un process pilote la feature : les actions reviennent quand il s’arrête.'
 const INBOX =
-  'Un process pilote la feature : la réponse à la gate lui est transmise, les autres actions reviennent quand il s’arrête.'
+  'Un process pilote la feature : les réponses aux gates et les relances lui sont transmises, les autres actions reviennent quand il s’arrête.'
 const RESUMING = 'Un process reprend la feature : la page passe à son run dès qu’il démarre.'
 
 function ProgressNote(props: {

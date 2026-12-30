@@ -32,12 +32,19 @@ describe('an answer in the inbox', () => {
     expect(InboxAnswerSchema.safeParse(answer).success).toBe(false)
   })
 
-  it('rejects an event that answers no gate', () => {
-    const answer = { feature: 'payroll', ticket: '01', step: 'implement', event: { type: 'retry' } }
+  it('parses a retry, of the parked step or from another one', () => {
+    const answer = { feature: 'payroll', ticket: '01', step: 'code-review', event: { type: 'retry' } }
+    const from = { ...answer, event: { type: 'retry', from: 'implement' } }
+    expect(InboxAnswerSchema.parse(answer)).toEqual(answer)
+    expect(InboxAnswerSchema.parse(from)).toEqual(from)
+  })
+
+  it('rejects an event the inbox does not take', () => {
+    const answer = { feature: 'payroll', ticket: '01', step: 'implement', event: { type: 'fresh' } }
     expect(InboxAnswerSchema.safeParse(answer).success).toBe(false)
   })
 
-  it('rejects an answer that names no gate step', () => {
+  it('rejects an answer that names no step', () => {
     const answer = { feature: 'payroll', ticket: '01', event: { type: 'gate.approved' } }
     expect(InboxAnswerSchema.safeParse(answer).success).toBe(false)
   })

@@ -108,7 +108,7 @@ bernard run my-feature --fresh   # clears its records and starts from the base b
 
 - The feature has no record, or the remote that holds it cannot be reached.
 - The answer you send fits nothing the feature waits on.
-- Another process drives it: the refusal names it, and `bernard attach` follows it. A gate's answer goes through all the same, to the process that drives it on this machine.
+- Another process drives it: the refusal names it, and `bernard attach` follows it. A gate's answer or a retry goes through all the same, to the process that drives it on this machine.
 - The config no longer gives a recorded agent step the same params or subagents: put them back, or start again.
 - The records do not replay, or an older Bernard wrote [a pipeline this one cannot run](#upgrade-with-records-of-an-older-version).
 

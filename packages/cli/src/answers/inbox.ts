@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { join } from 'node:path'
 import type { FeatureName, TicketId } from '@bernard/contracts/ids'
 import { parseJson } from '@bernard/contracts/json'
-import { type GateAnswer, GateAnswerSchema, type InboxAnswer, InboxAnswerSchema } from '@bernard/contracts/record/inbox'
+import { type InboxAnswer, InboxAnswerSchema, type InboxEvent, InboxEventSchema } from '@bernard/contracts/record/inbox'
 import { messageOf } from '#cli/errors.ts'
 import { type Holder, holderOf } from '#cli/processes/lock.ts'
 import { featureLock, type Project } from '#cli/project.ts'
@@ -11,7 +11,7 @@ import type { CreateRecordReads } from '#cli/records/port.ts'
 import { recordedStatus } from '#cli/status.ts'
 import type { CommandLineEvent } from './command-line-event.ts'
 import { refusal } from './refusal.ts'
-import { gateStep } from './waits.ts'
+import { stepWaitingOn } from './waits.ts'
 
 export interface Inbox {
   folder: string
@@ -74,8 +74,8 @@ export function dropLeftovers(inbox: Inbox, say: (line: string) => void): void {
   }
 }
 
-function isGateAnswer(sent: CommandLineEvent): sent is { ticket?: TicketId; event: GateAnswer } {
-  return GateAnswerSchema.safeParse(sent.event).success
+function isInboxEvent(sent: CommandLineEvent): sent is { ticket?: TicketId; event: InboxEvent } {
+  return InboxEventSchema.safeParse(sent.event).success
 }
 
 // Warning: the driver closes its inbox before it drops what is left, and releases its lock much later. An answer
@@ -112,7 +112,7 @@ export async function answerDriven(
   const { feature, sent } = options
   const lock = featureLock(project, feature)
   const driver = holderOf(lock)
-  if (driver === undefined || !isGateAnswer(sent)) {
+  if (driver === undefined || !isInboxEvent(sent)) {
     return undefined
   }
   const status = await recordedStatus({
@@ -122,13 +122,15 @@ export async function answerDriven(
     env: options.env,
   })
   if (status === undefined) {
-    return { refused: `feature ${feature} has no record yet: no gate waits on an answer` }
+    return { refused: `feature ${feature} has no record yet: nothing waits on an answer` }
   }
   const refused = refusal(status.view, { sent, flags: options.flags, driven: true })
-  const step = gateStep(status.view, sent.ticket)
+  const step = stepWaitingOn(status.view, sent)
   if (refused !== undefined || step === undefined) {
     return {
-      refused: refused ?? `${sent.ticket === undefined ? 'the feature' : `ticket ${sent.ticket}`} waits at no gate`,
+      refused:
+        refused ??
+        `${sent.ticket === undefined ? 'the feature' : `ticket ${sent.ticket}`} waits for no ${sent.event.type}`,
     }
   }
   const answer = { feature, ...(sent.ticket !== undefined && { ticket: sent.ticket }), step, event: sent.event }
