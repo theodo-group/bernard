@@ -1,0 +1,21 @@
+packages/viewer/src/i18n/locales/en/launch.json
+  s_0814cb3e3b7492::t_b32c4dd5a3d6ff 64
+packages/viewer/src/i18n/locales/fr/launch.json
+  s_0814cb3e3b7492::t_b32c4dd5a3d6ff 64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "20acc2727abcaef57ea0f4c7b99913609c731448",
+  "prompts": {},
+  "sessions": {
+    "s_0814cb3e3b7492": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2fac4948-7f2d-4d3c-93c8-c20a4326f1bc",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
