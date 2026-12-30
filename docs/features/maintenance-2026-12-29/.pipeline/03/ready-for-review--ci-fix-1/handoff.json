@@ -1,0 +1,3 @@
+{
+  "summary": "The failed check was the CI job `check`. Its log was not readable because the run was still in progress, so I ran the checks locally. Biome failed: the arrow-return-type rule flagged the `started` helper in packages/cli/src/session/progress.test.ts. That file came in with the merge from main and is not in the baseline exclude list. I rewrote the helper as a function declaration, which keeps the typed return. Lint, typecheck, test and check are green locally. Committed as 25e4caf5; nothing pushed."
+}
