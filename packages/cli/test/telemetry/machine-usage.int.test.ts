@@ -120,7 +120,7 @@ describe.runIf(process.platform === 'linux')('the machine usage of an attempt on
     const root = project()
     const folder = join(worktree(root, id.FIRST_TICKET), 'tmp/factory/steps/implement-1')
     const { ready } = localRunner(root, {
-      session: { ...driver, command: () => ['sh', '-c', `${holding(100)} & wait`] },
+      session: { ...driver, command: () => ['sh', '-c', `${holding(100)} & echo $! >> held.pids; wait`] },
     })
     const runner = await ready
     const blocked = new AbortController()
@@ -130,6 +130,7 @@ describe.runIf(process.platform === 'linux')('the machine usage of an attempt on
       blocked.abort()
       await running.catch(() => undefined)
     })
+    killingHeld(worktree(root, id.FIRST_TICKET), onTestFinished)
     await written(join(folder, 'usage.peak'), (peak) => Number(peak) > 100 * MB)
     blocked.abort()
 
@@ -145,7 +146,6 @@ describe.runIf(process.platform === 'linux')('the machine usage of an attempt on
   it('keeps the peak a command reached before it was stopped, in its crash', async ({ onTestFinished }) => {
     const root = project()
     const folder = join(worktree(root, id.FIRST_TICKET), 'tmp/factory/steps/lint-1')
-    killingHeld(worktree(root, id.FIRST_TICKET), onTestFinished)
     const runner = await localRunner(root).ready
     const blocked = new AbortController()
 
@@ -154,6 +154,7 @@ describe.runIf(process.platform === 'linux')('the machine usage of an attempt on
       blocked.abort()
       await running.catch(() => undefined)
     })
+    killingHeld(worktree(root, id.FIRST_TICKET), onTestFinished)
     await written(join(folder, 'usage.peak'), (peak) => Number(peak) > 100 * MB)
     blocked.abort()
 
