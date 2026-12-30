@@ -1,0 +1,108 @@
+scripts/checks/changelog.ts
+  s_6e6794959622d9::t_f5bdf12dbe75a0 1-10
+docs/idr/packaging-and-process.md
+  s_6e6794959622d9::t_ce082dd81cbb96 24,35-37,42,86
+packages/cli/src/overlay/upgrade.ts
+  s_6e6794959622d9::t_f5bdf12dbe75a0 1-12
+scripts/changelog.ts
+  s_6e6794959622d9::t_f5bdf12dbe75a0 1-51
+packages/cli/src/overlay/init.ts
+  s_6e6794959622d9::t_b49b132f8fb1c0 9-11,43,49
+docs/overlay/prompts.md
+  s_6e6794959622d9::t_ce082dd81cbb96 152
+.github/workflows/release.yml
+  s_6e6794959622d9::t_b49b132f8fb1c0 54-55,80-83
+fixtures/claude-code/.factory/factory.lock.json
+  s_6e6794959622d9::t_ce082dd81cbb96 11-12
+docs/assets/harness-files-dark.svg
+  s_6e6794959622d9::t_ce082dd81cbb96 3,26
+scripts/checks/package.sh
+  s_6e6794959622d9::t_b49b132f8fb1c0 21-22
+CHANGELOG.md
+  s_6e6794959622d9::t_ce082dd81cbb96 1-55
+packages/cli/src/overlay/readme.ts
+  s_6e6794959622d9::t_f5bdf12dbe75a0 1-24
+fixtures/copilot/.factory/factory.lock.json
+  s_6e6794959622d9::t_ce082dd81cbb96 5
+fixtures/pi/.factory/factory.lock.json
+  s_6e6794959622d9::t_ce082dd81cbb96 5
+fixtures/starters/azure-devops/.factory/factory.lock.json
+  s_6e6794959622d9::t_ce082dd81cbb96 11-12
+fixtures/starters/azure-devops/.factory/README.md
+  s_6e6794959622d9::t_ce082dd81cbb96 1-11
+CONTRIBUTING.md
+  s_6e6794959622d9::t_ce082dd81cbb96 137-144
+fixtures/starters/gitlab/.factory/factory.lock.json
+  s_6e6794959622d9::t_ce082dd81cbb96 11-12
+docs/getting-started.md
+  s_6e6794959622d9::t_ce082dd81cbb96 129,183-184
+fixtures/pi/.factory/README.md
+  s_6e6794959622d9::t_ce082dd81cbb96 1-11
+packages/cli/src/overlay/init.test.ts
+  s_6e6794959622d9::t_ce082dd81cbb96 44-46
+packages/cli/src/sync/sync.test.ts
+  s_6e6794959622d9::t_ce082dd81cbb96 9,78,293-325
+  s_6e6794959622d9::t_5c8a6e17c58db5 326-327
+packages/cli/src/commands/sync.ts
+  s_6e6794959622d9::t_b49b132f8fb1c0 2,7,27-33,53-58,66-67,75
+.factory/factory.lock.json
+  s_6e6794959622d9::t_ce082dd81cbb96 13-14
+packages/docs/.vitepress/config.ts
+  s_6e6794959622d9::t_ce082dd81cbb96 40
+packages/cli/test/sync/sync-hook.int.test.ts
+  s_6e6794959622d9::t_ce082dd81cbb96 153-168
+docs/recipes/review-and-prompts.md
+  s_6e6794959622d9::t_ce082dd81cbb96 111
+fixtures/claude-code/.factory/README.md
+  s_6e6794959622d9::t_ce082dd81cbb96 1-11
+packages/harness-claude-code/src/sync-hook.ts
+  s_6e6794959622d9::t_b49b132f8fb1c0 74-78
+fixtures/starters/github/.factory/factory.lock.json
+  s_6e6794959622d9::t_ce082dd81cbb96 11-12
+fixtures/starters/github/.factory/README.md
+  s_6e6794959622d9::t_ce082dd81cbb96 1-11
+packages/docs/diagrams/sources/harness-files.ts
+  s_6e6794959622d9::t_ce082dd81cbb96 6,23-30
+fixtures/copilot/.factory/README.md
+  s_6e6794959622d9::t_ce082dd81cbb96 1-11
+packages/cli/src/sync/sync.ts
+  s_6e6794959622d9::t_b49b132f8fb1c0 10,13,41,51-54,71,86,90,98,115
+packages/cli/test/bin/sync.int.test.ts
+  s_6e6794959622d9::t_ce082dd81cbb96 39-55
+  s_6e6794959622d9::t_b49b132f8fb1c0 22
+docs/assets/harness-files-light.svg
+  s_6e6794959622d9::t_ce082dd81cbb96 3,26
+packages/cli/src/package.ts
+  s_6e6794959622d9::t_b49b132f8fb1c0 11-14,16-18
+.factory/README.md
+  s_6e6794959622d9::t_ce082dd81cbb96 1-11
+scripts/release.ts
+  s_6e6794959622d9::t_b49b132f8fb1c0 1,5,17,21
+docs/idr/overlay-and-harness-rendering.md
+  s_6e6794959622d9::t_ce082dd81cbb96 63,84-85,99,114
+packages/cli/test/repo/checks/changelog.int.test.ts
+  s_6e6794959622d9::t_ce082dd81cbb96 1-33,35-54
+  s_6e6794959622d9::t_5ebcff6e814a81 34
+fixtures/starters/gitlab/.factory/README.md
+  s_6e6794959622d9::t_ce082dd81cbb96 1-11
+package.json
+  s_6e6794959622d9::t_b49b132f8fb1c0 43
+docs/overlay.md
+  s_6e6794959622d9::t_ce082dd81cbb96 33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f6891c98cc7356272c4c0e311da962b106befcbb",
+  "prompts": {},
+  "sessions": {
+    "s_6e6794959622d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3a0da7f-273b-4cba-83c7-0ff45a8af47f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
