@@ -1,75 +1,99 @@
 import { type ChildProcess, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { describe, expect, it } from 'vitest'
+import { waiting } from '@bernard/testing/waits'
+import { afterEach, describe, it, type TestContext, vi } from 'vitest'
 import { exec, stoppable } from '#cli/processes/process.ts'
+import { alive, gone, killLeft, OUTLIVES_THE_TEST } from '#cli-test/helpers/machine/processes.ts'
 
 const KILL_GRACE = 100
 const LONG_GRACE = 60_000
-const IGNORES_SIGTERM = ['-c', 'trap "" TERM; echo ready; while :; do sleep 0.1; done']
+const TIMEOUT = 200
+const IGNORES_SIGTERM = 'trap "" TERM; echo $$; while :; do sleep 0.1; done'
 
-describe.concurrent('a command run with a timeout', () => {
-  it(
-    'kills a timed-out command that ignores SIGTERM once the grace is over',
-    async () => {
-      const started = Date.now()
-      const result = await exec('bash', { args: IGNORES_SIGTERM, timeout: 200, killGrace: KILL_GRACE })
-      expect(result.timedOut).toBe(true)
-      expect(result.stdout).toBe('ready\n')
-      expect(Date.now() - started).toBeLessThan(KILL_GRACE + 1_500)
-    },
-    KILL_GRACE + 5_000,
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+// WARNING: the timeout runs on a clock that stands still until the command has printed, so that a slow start never uses it up.
+async function timedOutOncePrinted(script: string) {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const output = Promise.withResolvers<string>()
+  const ended = exec('bash', {
+    args: ['-c', script],
+    timeout: TIMEOUT,
+    killGrace: KILL_GRACE,
+    onOutput: output.resolve,
+  })
+  const printed = await waiting(
+    () => 'the first output of the command',
+    () => output.promise,
   )
+  vi.advanceTimersByTime(TIMEOUT)
+  return { printed, ended }
+}
 
-  it(
-    'kills an aborted command that ignores SIGTERM once the grace is over',
-    async () => {
-      const abort = new AbortController()
-      const running = exec('bash', {
-        args: IGNORES_SIGTERM,
-        signal: abort.signal,
-        killGrace: KILL_GRACE,
-        onOutput: () => abort.abort(),
-      })
-      const result = await running
-      expect(result.timedOut).toBe(false)
-      expect(result.code).toBe(137)
-    },
-    KILL_GRACE + 5_000,
-  )
-
-  it('stops a timed-out command, though a child of it holds its output', async () => {
-    const started = Date.now()
-    const result = await exec('bash', {
-      args: ['-c', 'echo ready; sleep 30; true'],
-      timeout: 300,
-      killGrace: KILL_GRACE,
-    })
+describe('a command run with a timeout', () => {
+  it('kills a timed-out command that ignores SIGTERM once the grace is over', async ({ expect, onTestFinished }) => {
+    const { printed, ended } = await timedOutOncePrinted(IGNORES_SIGTERM)
+    onTestFinished(() => killLeft(Number(printed)))
+    vi.advanceTimersByTime(KILL_GRACE)
+    const result = await ended
     expect(result.timedOut).toBe(true)
-    expect(result.stdout).toBe('ready\n')
-    expect(Date.now() - started).toBeLessThan(5_000)
+    expect(result.stdout).toBe(printed)
+    expect(result.code).toBe(137)
   })
 
-  it('kills the children of a timed-out command too', async ({ expect }) => {
-    const result = await exec('bash', {
-      args: ['-c', 'sleep 30 & echo $!; wait'],
-      timeout: 300,
+  it('kills an aborted command that ignores SIGTERM once the grace is over', async ({ expect, onTestFinished }) => {
+    const abort = new AbortController()
+    const running = exec('bash', {
+      args: ['-c', IGNORES_SIGTERM],
+      signal: abort.signal,
       killGrace: KILL_GRACE,
+      onOutput: (pid) => {
+        onTestFinished(() => killLeft(Number(pid)))
+        abort.abort()
+      },
     })
-    const sleeping = Number(result.stdout.trim())
+    const result = await running
+    expect(result.timedOut).toBe(false)
+    expect(result.code).toBe(137)
+  })
+
+  it('stops a timed-out command, though a child of it holds its output', async ({ expect, onTestFinished }) => {
+    // WARNING: started by a subshell that has ended, so that it is out of the command's tree: only closing the output ends the command.
+    const { printed, ended } = await timedOutOncePrinted(
+      `exec 3>&1; holder=$(${OUTLIVES_THE_TEST} >&3 & echo $!); echo $holder; ${OUTLIVES_THE_TEST}; true`,
+    )
+    onTestFinished(() => killLeft(Number(printed)))
+    const result = await ended
     expect(result.timedOut).toBe(true)
-    await expect.poll(() => alive(sleeping)).toBe(false)
+    expect(result.stdout).toBe(printed)
+    expect(alive(Number(printed))).toBe(true)
+  })
+
+  it('kills the children of a timed-out command too', async ({ expect, onTestFinished }) => {
+    const { printed, ended } = await timedOutOncePrinted(`${OUTLIVES_THE_TEST} & echo $!; wait`)
+    const sleeping = Number(printed)
+    onTestFinished(() => killLeft(sleeping))
+    const result = await ended
+    expect(result.timedOut).toBe(true)
+    expect(sleeping).toBeGreaterThan(0)
+    await gone(sleeping)
   })
 })
 
 describe('a command stopped on Windows', () => {
-  async function aTree(): Promise<{ child: ChildProcess; sleeping: number }> {
-    const child = spawn('bash', ['-c', '(trap "" TERM; sleep 30) & echo $!; wait'], { detached: true })
+  async function aTree(
+    onTestFinished: TestContext['onTestFinished'],
+  ): Promise<{ child: ChildProcess; sleeping: number }> {
+    const child = spawn('bash', ['-c', `(trap "" TERM; ${OUTLIVES_THE_TEST}) & echo $!; wait`], { detached: true })
+    onTestFinished(() => killLeft(-Number(child.pid)))
     const [line] = await once(child.stdout, 'data')
     return { child, sleeping: Number(String(line).trim()) }
   }
 
-  it('kills the command and every process it started with taskkill', async ({ expect }) => {
-    const { child, sleeping } = await aTree()
+  it('kills the command and every process it started with taskkill', async ({ expect, onTestFinished }) => {
+    const { child, sleeping } = await aTree(onTestFinished)
     const exited = once(child, 'exit')
     const calls: string[][] = []
     const taskkill = (command: string, args: string[]) => {
@@ -84,7 +108,7 @@ describe('a command stopped on Windows', () => {
 
     await exited
     expect(calls).toEqual([['taskkill', '/PID', String(child.pid), '/T', '/F']])
-    await expect.poll(() => alive(sleeping)).toBe(false)
+    await gone(sleeping)
   })
 
   it('runs no taskkill on a command that has already exited', async ({ expect }) => {
@@ -103,8 +127,8 @@ describe('a command stopped on Windows', () => {
     expect(calls).toEqual([])
   })
 
-  it('still stops the command when taskkill fails', async ({ expect }) => {
-    const { child, sleeping } = await aTree()
+  it('still stops the command when taskkill fails', async ({ expect, onTestFinished }) => {
+    const { child } = await aTree(onTestFinished)
     const exited = once(child, 'exit')
     const failing = () => {
       throw Object.assign(new Error('Command failed'), { status: 1 })
@@ -116,15 +140,5 @@ describe('a command stopped on Windows', () => {
 
     await exited
     expect(child.signalCode).toBe('SIGTERM')
-    process.kill(sleeping, 'SIGKILL')
   })
 })
-
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch {
-    return false
-  }
-}

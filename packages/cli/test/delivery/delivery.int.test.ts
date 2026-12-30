@@ -6,7 +6,7 @@ import { calls, writeScenario } from '#cli-test/helpers/fakes/forges.ts'
 import { type DriveOptions, drive, type Fixture, setUp } from './suite.ts'
 
 /** The git half of the commands, the same on every forge: run on GitHub's. */
-describe('bernard merge, pull and ready-for-review, their git', { timeout: 20_000 }, () => {
+describe('bernard merge, pull and ready-for-review, their git', () => {
   let fixture: Fixture
   const run = (options: DriveOptions = {}) =>
     drive(fixture, { forge: (env, cwd) => createGithubForge({ cwd, env }), ...options })
@@ -260,7 +260,7 @@ describe('bernard merge, pull and ready-for-review, their git', { timeout: 20_00
       it('says the base moved when the cap runs out on the checks of a landing retry', async () => {
         const passed = [{ state: 'SUCCESS', name: 'build' }]
         writeScenario(fixture.state, { reads: [passed, passed, [{ state: 'IN_PROGRESS', name: 'build' }]] })
-        const driven = await run({ env: { FAKE_MOVE_CMD: moveBase('d.txt', 'moved') }, watchMs: 3_000 })
+        const driven = await run({ env: { FAKE_MOVE_CMD: moveBase('d.txt', 'moved') }, watchPolls: 3 })
         expect(driven.code).toBe(75)
         expect(driven.answer.error).toContain('the checks have not concluded: build')
         expect(driven.answer.error).toContain('feat/base moved 1 time(s) while landing')

@@ -28,7 +28,7 @@ export function aStepRequest(override: Partial<AgentRequest> = {}): AgentRequest
     prompt: { params: {} },
     subagents: [],
     handoff: HandoffName.parse('validate'),
-    maxSilence: 60_000,
+    maxSilence: 3_600_000,
     attempt: 1,
     branch: DEFAULT_BRANCH_NAMING.ticketBranch(id.FEATURE, id.FIRST_TICKET),
     baseBranch: DEFAULT_BRANCH_NAMING.featureBranch(id.FEATURE),

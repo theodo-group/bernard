@@ -10,6 +10,16 @@ export const alive = (pid: number) => {
   }
 }
 
+// WARNING: longer than HANG_MS of vitest.config.ts, so that a process nothing stops fails its test rather than ends by itself.
+export const LONGER_THAN_A_TEST_MS = 3_600_000
+export const OUTLIVES_THE_TEST = `sleep ${LONGER_THAN_A_TEST_MS / 1_000}`
+
+export const killLeft = (pid: number) => {
+  if (alive(pid)) {
+    process.kill(pid, 'SIGKILL')
+  }
+}
+
 export function gone(pid: number): Promise<void> {
   return heard(() => !alive(pid), {
     what: () => `the process ${pid} to end`,

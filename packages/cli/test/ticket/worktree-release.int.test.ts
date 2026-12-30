@@ -13,7 +13,7 @@ function pushCommit(where: string, work: string): string {
   return git(where, 'rev-parse', 'HEAD')
 }
 
-describe.concurrent('the release and reset of a worktree', { timeout: 60_000 }, () => {
+describe.concurrent('the release and reset of a worktree', () => {
   it('keeps a done ticket’s worktree that holds uncommitted work', async () => {
     const root = project()
     const { ready, events } = localRunner(root)

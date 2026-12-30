@@ -82,7 +82,7 @@ export function local(): Fixture {
         prompt: { params: {} },
         subagents: [],
         handoff: HandoffName.parse('implement'),
-        maxSilence: 60_000,
+        maxSilence: 3_600_000,
         attempt: 1,
         baseBranch: id.MAIN_BRANCH,
       }
@@ -125,5 +125,5 @@ export function coder(): Fixture {
 
 /** What every runner does with a secret, whatever its place. */
 export function describeSecrets(name: string, tests: () => void) {
-  describe.concurrent(`the ${name} runner’s secrets`, { timeout: 60_000 }, tests)
+  describe.concurrent(`the ${name} runner’s secrets`, tests)
 }
