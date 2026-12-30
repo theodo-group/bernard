@@ -4,16 +4,17 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import type { Launch } from '@bernard/viewer/shared/actions'
-import { afterAll, beforeAll, describe, expect, it, type TestContext, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vitest'
 import { DOCS_DIR } from '#cli/package.ts'
 import { view } from '#cli/viewer/view.ts'
+import { LONGER_THAN_A_TEST_MS } from '#cli-test/helpers/machine/processes.ts'
 import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { branchRecordReads, branchRecords } from '#cli-test/helpers/records/branch-records.ts'
 import { commitRecordsOnRemote } from '#cli-test/helpers/records/records-on-remote.ts'
 import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
-import { createFeatureSlot } from '#cli-test/helpers/runs/feature-slots.ts'
 import { checkoutHost, killRunServer } from '#cli-test/helpers/runs/run-sessions.ts'
 import { actionsOn } from '#cli-test/helpers/runs/viewer-actions.ts'
+import { createWorkspaceSlots } from '#cli-test/helpers/runs/workspace-slots.ts'
 
 const SCRATCH = 'tmp/factory'
 
@@ -35,6 +36,7 @@ const LIMITED_TO_2 = {
 }
 
 const invoices = FeatureName.parse('invoices')
+const orders = FeatureName.parse('orders')
 
 function limited({ onTestFinished }: Pick<TestContext, 'onTestFinished'>) {
   const project = cliProject(LIMITED_TO_2, onTestFinished)
@@ -53,7 +55,7 @@ function limited({ onTestFinished }: Pick<TestContext, 'onTestFinished'>) {
 const claimOf = (project: CliProject, name: string) => join(project.cwd, SCRATCH, 'slots', `${name}.lock`)
 
 function heldByAnother(project: CliProject, { onTestFinished }: Pick<TestContext, 'onTestFinished'>): ChildProcess {
-  const holder = spawn('sleep', ['60'], { stdio: 'ignore' })
+  const holder = spawn('sleep', [String(LONGER_THAN_A_TEST_MS / 1_000)], { stdio: 'ignore' })
   onTestFinished(() => {
     holder.kill('SIGKILL')
   })
@@ -71,16 +73,14 @@ async function freed(holder: ChildProcess): Promise<void> {
   await exited
 }
 
-const QUEUED = { timeout: 30_000, interval: 100 }
-
-describe.concurrent('a launch from the viewer', { timeout: 120_000 }, () => {
+describe.concurrent('a launch from the viewer', () => {
   it('appears queued at its place while no feature slot is free, then starts once one frees', async (context) => {
     const { project, bernard, sessions } = limited(context)
     const holder = heldByAnother(project, context)
     const actions = await actionsOn(project, { bernard: [bernard], env: project.env })
 
     const result = actions.run({ launch: 'queued', feature: invoices, fresh: false })
-    await vi.waitFor(() => expect(actions.launches([])).toMatchObject([{ state: 'queued' }]), QUEUED)
+    await context.expect.poll(() => actions.launches([])).toMatchObject([{ state: 'queued' }])
     const whileQueued = { launches: actions.launches([]), sessions: sessions() }
     await freed(holder)
 
@@ -119,9 +119,9 @@ describe.concurrent('a launch from the viewer', { timeout: 120_000 }, () => {
     })
 
     const result = actions.run({ launch: 'queued', feature: invoices, fresh: false })
-    await vi.waitFor(() => expect(actions.launches([])).toMatchObject([{ state: 'queued' }]), QUEUED)
+    await context.expect.poll(() => actions.launches([])).toMatchObject([{ state: 'queued' }])
     await freed(holder)
-    await vi.waitFor(() => expect(actions.launches([])).toMatchObject([{ state: 'hosting' }]), QUEUED)
+    await context.expect.poll(() => actions.launches([])).toMatchObject([{ state: 'hosting' }])
     const [hosting] = actions.launches([])
     prepared.resolve()
 
@@ -206,7 +206,7 @@ describe.concurrent('a launch from the viewer', { timeout: 120_000 }, () => {
     })
 
     const result = actions.run({ launch: 'queued', feature: invoices, fresh: false })
-    await vi.waitFor(() => expect(actions.launches([])).toMatchObject([{ state: 'queued' }]), QUEUED)
+    await context.expect.poll(() => actions.launches([])).toMatchObject([{ state: 'queued' }])
     closing.abort()
 
     expect(await result).toEqual({ refused: 'launch dropped: not started', why: 'refused' })
@@ -308,7 +308,7 @@ async function served(
     createTelemetry: createJsonlTelemetry,
     createTracker: async () => undefined,
     findStranded: async () => [],
-    createFeatureSlot,
+    createWorkspaceSlots,
     checkRunner: async () => {},
     mirrorRuns: () => undefined,
     findRunArchive: () => undefined,
@@ -323,7 +323,7 @@ async function served(
   return { ...viewer, warned }
 }
 
-describe('closing the viewer', { timeout: 120_000 }, () => {
+describe('closing the viewer', () => {
   const docsPage = join(DOCS_DIR, 'index.html')
   const stubbed = !existsSync(docsPage)
   beforeAll(() => {
@@ -344,14 +344,17 @@ describe('closing the viewer', { timeout: 120_000 }, () => {
     const viewer = await served(project, { bernard, onTestFinished: context.onTestFinished })
 
     const answer = queuedRun(viewer.url)
-    await vi.waitFor(async () => expect(await launchesOn(viewer.url)).toMatchObject([{ state: 'queued' }]), QUEUED)
+    await expect.poll(() => launchesOn(viewer.url)).toMatchObject([{ state: 'queued' }])
     viewer.close()
     await answer
     await freed(holder)
-    await new Promise((resolve) => setTimeout(resolve, 6_000))
+    // WARNING: a launch queues behind the ones before it: this one would start only once the dropped one had, were it still queued.
+    const actions = await actionsOn(project, { bernard: [bernard], env: project.env })
+    const next = await actions.run({ launch: 'next', feature: orders, fresh: false })
 
     expect(viewer.warned).toEqual(['feature invoices: launch dropped: not started'])
-    expect(sessions()).toEqual([])
+    expect(next).toEqual({ started: 'orders' })
+    expect(sessions()).toEqual([expect.stringMatching(/^run orders /)])
     expect(existsSync(claimOf(project, 'feature.invoices'))).toBe(false)
   })
 
@@ -366,10 +369,10 @@ describe('closing the viewer', { timeout: 120_000 }, () => {
       const port = await freePort()
       const url = `http://127.0.0.1:${port}`
       const viewer = project.start(['view', '--port', String(port)])
-      await viewer.until(() => viewer.output().includes("Bernard's viewer on"), { what: 'the viewer', timeout: 60_000 })
+      await viewer.reached(() => viewer.output().includes("Bernard's viewer on"), { what: 'the viewer', signals: [] })
 
       const answer = queuedRun(url)
-      await vi.waitFor(async () => expect(await launchesOn(url)).toMatchObject([{ state: 'queued' }]), QUEUED)
+      await expect.poll(() => launchesOn(url)).toMatchObject([{ state: 'queued' }])
       process.kill(viewer.child.pid ?? 0, signal)
       const closed = await viewer.closed
       await answer

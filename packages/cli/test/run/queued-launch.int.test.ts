@@ -2,10 +2,12 @@ import { type ChildProcess, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
-import { describe, expect, it, type TestContext, vi } from 'vitest'
+import { describe, expect, it, type TestContext } from 'vitest'
 import { holderOf, lockOf, stopHolder } from '#cli/processes/lock.ts'
+import { LONGER_THAN_A_TEST_MS } from '#cli-test/helpers/machine/processes.ts'
 import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import type { Started } from '#cli-test/helpers/runs/bernard-cli.ts'
+import { seen } from '#cli-test/helpers/runs/changes.ts'
 
 const SCRATCH = 'tmp/factory'
 
@@ -50,7 +52,7 @@ function heldByAnother(
   project: CliProject,
   { onTestFinished }: Pick<TestContext, 'onTestFinished'>,
 ): ChildProcess & { pid: number } {
-  const holder = spawn('sleep', ['60'], { stdio: 'ignore' })
+  const holder = spawn('sleep', [String(LONGER_THAN_A_TEST_MS / 1_000)], { stdio: 'ignore' })
   onTestFinished(() => {
     holder.kill('SIGKILL')
   })
@@ -66,10 +68,9 @@ function heldByAnother(
 }
 
 const queued = (launch: Started, line: string) =>
-  launch.until(() => launch.output().includes(line), { what: line, timeout: 60_000 })
+  launch.reached(() => launch.output().includes(line), { what: line, signals: [] })
 
-const planned = (project: CliProject) =>
-  vi.waitFor(() => expect(project.claude.started('plan')).toBe(1), { timeout: 60_000, interval: 100 })
+const planned = (project: CliProject) => seen(join(project.root, 'claude'), () => project.claude.started('plan') === 1)
 
 async function freed(holder: ChildProcess): Promise<void> {
   const exited = new Promise((resolve) => holder.once('exit', resolve))
@@ -77,7 +78,7 @@ async function freed(holder: ChildProcess): Promise<void> {
   await exited
 }
 
-describe.concurrent('a launch that finds no free feature slot', { timeout: 180_000 }, () => {
+describe.concurrent('a launch that finds no free feature slot', () => {
   it('prints its place in the queue with `bernard run`, starts nothing, then starts once a slot frees', async (context) => {
     const project = limited(context)
     project.claude.hang('plan')
@@ -109,10 +110,7 @@ describe.concurrent('a launch that finds no free feature slot', { timeout: 180_0
     const driverWhileQueued = driverOf(project, invoices)
     await freed(holder)
     const { code } = await launch.closed
-    await vi.waitFor(() => expect(project.claude.started('report')).toBeGreaterThanOrEqual(1), {
-      timeout: 60_000,
-      interval: 100,
-    })
+    await seen(join(project.root, 'claude'), () => project.claude.started('report') >= 1)
 
     expect(driverWhileQueued).toBeUndefined()
     expect(code, launch.output()).toBe(0)
@@ -142,7 +140,7 @@ describe.concurrent('a launch that finds no free feature slot', { timeout: 180_0
   )
 })
 
-describe.concurrent('launches from one checkout', { timeout: 180_000 }, () => {
+describe.concurrent('launches from one checkout', () => {
   it('start at once with a free slot, printing no place', async (context) => {
     const project = limited(context)
     project.claude.hang('plan')
