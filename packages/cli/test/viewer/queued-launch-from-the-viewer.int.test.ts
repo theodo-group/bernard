@@ -1,10 +1,11 @@
 import { type ChildProcess, spawn } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { FeatureName } from '@bernard/contracts/ids'
 import type { Launch } from '@bernard/viewer/shared/actions'
-import { describe, expect, it, type TestContext, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, type TestContext, vi } from 'vitest'
+import { DOCS_DIR } from '#cli/package.ts'
 import { view } from '#cli/viewer/view.ts'
 import { type CliProject, cliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { branchRecordReads, branchRecords } from '#cli-test/helpers/records/branch-records.ts'
@@ -321,6 +322,20 @@ async function served(
 }
 
 describe('closing the viewer', { timeout: 120_000 }, () => {
+  const docsPage = join(DOCS_DIR, 'index.html')
+  const stubbed = !existsSync(docsPage)
+  beforeAll(() => {
+    if (stubbed) {
+      mkdirSync(DOCS_DIR, { recursive: true })
+      writeFileSync(docsPage, '<html></html>')
+    }
+  })
+  afterAll(() => {
+    if (stubbed) {
+      rmSync(DOCS_DIR, { recursive: true, force: true })
+    }
+  })
+
   it('drops the launch queued for a feature slot, says so, and starts nothing once the slot frees', async (context) => {
     const { project, bernard, sessions } = limited(context)
     const holder = heldByAnother(project, context)
