@@ -1,0 +1,38 @@
+packages/cli/src/sync/lock.test.ts
+  s_68501ece01b233::t_8ab33f16bd997b 4,21
+packages/cli/test/viewer/view-remote-runs.test.ts
+  s_68501ece01b233::t_8ab33f16bd997b 183
+packages/cli/test/coder/run-mirror.int.test.ts
+  s_68501ece01b233::t_8ab33f16bd997b 158
+packages/cli/test/repo/checks/lint-rules.int.test.ts
+  s_68501ece01b233::t_d98ff40d056ff5 134,137,151-152,162,164,166,176-184,186-192,194-203,209
+  s_68501ece01b233::t_a716729dc204bf 185,193
+  s_68501ece01b233::t_7af67bea049fa3 135-136,138-150,153-161,163,165,167-175,204-208
+scripts/biome/sleep.grit
+  s_68501ece01b233::t_d98ff40d056ff5 6-19
+  s_68501ece01b233::t_9d687cdf727b0c 1-5,20-22
+packages/orchestrator/test/replay-from-record.test.ts
+  s_68501ece01b233::t_8ab33f16bd997b 697
+scripts/biome/time-limit.grit
+  s_68501ece01b233::t_d98ff40d056ff5 1-9,11-14
+  s_68501ece01b233::t_a716729dc204bf 10
+biome.json
+  s_68501ece01b233::t_d98ff40d056ff5 1039-1040
+  s_68501ece01b233::t_ba0f29e517b32f 1038,1041
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bd8aa3998b54b36917da1ef0059930671f2257a0",
+  "prompts": {},
+  "sessions": {
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
