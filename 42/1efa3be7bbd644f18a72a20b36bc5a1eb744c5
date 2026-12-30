@@ -1,0 +1,33 @@
+packages/cli/test/credentials/runner-secrets.int.test.ts
+  s_68501ece01b233::t_c05d084ebe971f 30
+packages/cli/test/helpers/fakes/coder-checkout.ts
+  s_68501ece01b233::t_d3c88f9f1cdad0 90
+packages/cli/test/helpers/projects/local-project.ts
+  s_68501ece01b233::t_11fb7203e5264f 142,160,183
+packages/cli/test/helpers/suites/secrets-fixtures.ts
+  s_68501ece01b233::t_f6a3031172e2ab 85
+packages/cli/test/records/writers.int.test.ts
+  s_68501ece01b233::t_0d9f1478d603a8 179
+packages/cli/test/steps/command-step.int.test.ts
+  s_68501ece01b233::t_0b5623783353a8 16,152-157
+packages/cli/test/telemetry/machine-usage.int.test.ts
+  s_68501ece01b233::t_5a99182ca11924 18,64
+packages/testing/src/step.ts
+  s_68501ece01b233::t_2140c3c57fcdcc 31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "421efa3be7bbd644f18a72a20b36bc5a1eb744c5",
+  "prompts": {},
+  "sessions": {
+    "s_68501ece01b233": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbe49038-f79e-4910-bf2a-40e569b5496f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "François Lorne <francois.lorne@theodo.com>"
+    }
+  }
+}
