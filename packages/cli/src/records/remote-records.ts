@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { baseBranchesOf } from '@bernard/contracts/config'
 import type { BranchNaming } from '@bernard/contracts/config/branch-naming'
-import type { FeatureName } from '@bernard/contracts/ids'
+import { type FeatureName, TicketId } from '@bernard/contracts/ids'
 import { namingOf } from '@bernard/orchestrator/feature/branch'
 import { readHistory } from '@bernard/orchestrator/history/history'
 import { featureFile, type ReadLine, type RecordOwner } from '@bernard/orchestrator/record/layout'
@@ -15,42 +15,50 @@ import { resumeCommand } from '#cli/answers/resume-command.ts'
 import { loadConfig } from '#cli/config.ts'
 import { messageOf } from '#cli/errors.ts'
 import { holderOf, lockOf } from '#cli/processes/lock.ts'
-import type { CreateRecordReads, RecordCopy } from './port.ts'
+import type { CreateRecordReads, RecordCopy, RecordReads } from './port.ts'
 import { NoRecordError, ReplayError, readReplayable } from './records.ts'
 
 const REMOTE = 'origin'
 
 export async function observed(
   feature: FeatureName,
-  { records, copies, naming }: { records: Records; copies: RecordCopies; naming: BranchNaming },
+  { records, copyOf, naming }: { records: Records; copyOf: RecordReads['copyOf']; naming: BranchNaming },
 ): Promise<FeatureView> {
   try {
     return await observeFeature({ feature, naming, records })
   } catch (error) {
     const fix =
-      error instanceof RecordDivergence ? `. ${fixOf(feature, { divergence: error, copy: copies[error.record] })}` : ''
+      error instanceof RecordDivergence
+        ? `. ${fixOf(feature, { divergence: error, copy: await copyOf(ownerOf(feature, error.record)) })}`
+        : ''
     throw new ReplayError(`the records of feature ${feature} do not replay: ${messageOf(error)}${fix}`)
   }
+}
+
+const ownerOf = (feature: FeatureName, record: string): RecordOwner =>
+  record === 'feature' ? { feature } : { feature, ticket: TicketId.parse(record) }
+
+function placeOf({ path, in: place }: RecordCopy): { where: string; save: string } {
+  return 'ref' in place
+    ? { where: ` of ${path} on ${place.ref}`, save: 'push, ' }
+    : { where: ` of ${path} in ${place.clone}`, save: place.pushes ? 'commit and push, ' : 'commit, ' }
 }
 
 function fixOf(
   feature: FeatureName,
   { divergence, copy }: { divergence: RecordDivergence; copy: RecordCopy | undefined },
 ): string {
-  const on = copy === undefined || copy.refs.length === 0 ? '' : ` on ${copy.refs.join(' and ')}`
-  const where = copy === undefined ? '' : ` of ${copy.path}${on}`
+  const { where, save } = copy === undefined ? { where: '', save: '' } : placeOf(copy)
   const edit = divergence.remove
     ? `Remove line ${divergence.line}${where}`
     : `Make line ${divergence.line}${where} follow the pipeline, or remove it`
-  return `${edit}, ${copy === undefined ? '' : 'push, '}then \`${resumeCommand({ feature, ticket: undefined, flags: [] })}\` carries the run on`
+  return `${edit}, ${save}then \`${resumeCommand({ feature, ticket: undefined, flags: [] })}\` carries the run on`
 }
-
-type RecordCopies = Record<string, RecordCopy>
 
 interface FeatureRecords {
   feature: FeatureName
   records: Records
-  copies: RecordCopies
+  copyOf: RecordReads['copyOf']
   lastActivity: Date
 }
 
@@ -140,24 +148,14 @@ export async function openRecords({
     history: (feature: FeatureName) => readHistory(feature, reads.read),
 
     async read(feature: FeatureName): Promise<FeatureRecords> {
-      const copies: RecordCopies = {}
-      const records = await readReplayable(feature, async (owner) => {
-        const text = (await reads.read(owner)) ?? ''
-        if (text.trim() !== '') {
-          const copy = reads.copyOf(owner)
-          if (copy !== undefined) {
-            copies[owner.ticket ?? 'feature'] = copy
-          }
-        }
-        return text
-      })
+      const records = await readReplayable(feature, async (owner) => (await reads.read(owner)) ?? '')
       if (records === undefined) {
-        const refs = reads.copyOf({ feature })?.refs ?? []
+        const place = (await reads.copyOf({ feature }))?.in
         throw new NoRecordError(
-          `feature ${feature} has no record${refs.length === 0 ? '' : ` on ${refs.join(' and ')}`}`,
+          `feature ${feature} has no record${place !== undefined && 'ref' in place ? ` on ${place.ref}` : ''}`,
         )
       }
-      return { feature, records, copies, lastActivity: lastActivityOf(records) }
+      return { feature, records, copyOf: reads.copyOf, lastActivity: lastActivityOf(records) }
     },
   }
 }

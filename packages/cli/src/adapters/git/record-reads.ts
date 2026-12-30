@@ -12,7 +12,7 @@ import {
 } from '@bernard/orchestrator/record/layout'
 import type { RecordReads } from '#cli/records/port.ts'
 import { git } from './git-exec.ts'
-import { fetchRecords, REMOTE, type Source } from './remote.ts'
+import { fetchRecords, hasOrigin, REMOTE, type Source } from './remote.ts'
 
 async function show({ cwd, ref, cleared }: Source, path: string): Promise<string> {
   if (cleared?.has(path)) {
@@ -90,13 +90,18 @@ export function readsOver(
 
   const everyOne = ({ remote, local }: Gathered) => [...(remote === undefined ? [] : [remote]), ...local]
 
-  const readFrom = async ({ remote, local }: Gathered, owner: RecordOwner) => {
+  const furthestFrom = async ({ remote, local }: Gathered, owner: RecordOwner) => {
     const path = recordLog(features, owner)
     const [pushed, copies] = await Promise.all([
       remote === undefined ? '' : show(remote, path),
       Promise.all(local.map((source) => show(source, path))),
     ])
     const text = furthestRecord([pushed, ...copies.filter((copy) => copy.startsWith(pushed))])
+    return { text, clone: text === pushed ? undefined : local[copies.indexOf(text)] }
+  }
+
+  const readFrom = async (from: Gathered, owner: RecordOwner) => {
+    const { text } = await furthestFrom(from, owner)
     return text.trim() === '' ? undefined : text
   }
 
@@ -113,7 +118,13 @@ export function readsOver(
   return {
     close: async () => {},
 
-    copyOf: (owner) => ({ path: recordLog(features, owner), refs: [ref] }),
+    async copyOf(owner) {
+      const { clone } = await furthestFrom(await sourcesOf(owner.feature), owner)
+      return {
+        path: recordLog(features, owner),
+        in: clone === undefined ? { ref } : { clone: clone.cwd, pushes: await hasOrigin(clone.cwd) },
+      }
+    },
 
     async read(owner) {
       return readFrom(await sourcesOf(owner.feature), owner)

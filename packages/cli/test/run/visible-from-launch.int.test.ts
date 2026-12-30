@@ -77,7 +77,7 @@ const hangingRecords: RecordsPort = {
   features: NEVER,
   all: NEVER,
   readAttempt: NEVER,
-  copyOf: () => undefined,
+  copyOf: async () => undefined,
   clear: NEVER,
   settled: NEVER,
 }
