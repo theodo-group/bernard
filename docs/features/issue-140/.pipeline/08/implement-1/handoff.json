@@ -1,0 +1,96 @@
+{
+  "criteria": [
+    {
+      "criterion": "1. A key in en.json absent from fr.json (or the reverse) fails, naming the key",
+      "tests": [
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a key missing from a language > fails on a key of en.json absent from fr.json, naming it",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a key missing from a language > fails on a key of fr.json absent from en.json, naming it"
+      ]
+    },
+    {
+      "criterion": "2. A plural base lacking a category its Intl.PluralRules names (one, many, other for French) fails",
+      "tests": [
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a key missing from a language > fails on a plural base lacking a form its language names: many for French",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a key missing from a language > fails on a plural base written without its plural forms in one language"
+      ]
+    },
+    {
+      "criterion": "3. A {{variable}} present in one language and absent from the other fails",
+      "tests": [
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a key missing from a language > fails on a variable of en.json absent from fr.json, naming the languages that have it",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a key missing from a language > fails on a variable of fr.json absent from en.json",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a key missing from a language > reads a variable with a format as its name",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a key missing from a language > passes a plural whose variable only some of its forms write"
+      ]
+    },
+    {
+      "criterion": "4. A key whose literal appears in no source file under src fails",
+      "tests": [
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a key nothing uses > fails on a key whose literal no source of src quotes",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a key nothing uses > fails on a key only a test quotes",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a key nothing uses > fails on a key only a source outside src quotes",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a key nothing uses > counts a key quoted in double quotes or backticks, as Trans and a table of keys write it"
+      ]
+    },
+    {
+      "criterion": "5. JSX text with a letter, a literal in aria-label/title/placeholder/label/description/alt/children, and a spaced string in src/run, src/components and format.ts outside t(...) each fail",
+      "tests": [
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a text written straight into a component > fails on JSX text with a letter, naming the file and the line",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a text written straight into a component > fails on a string literal written as a child of an element or a fragment",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a text written straight into a component > fails on a literal in %s (one case per attribute)",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a text written straight into a component > fails on each literal of a condition in an attribute",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a text written straight into a component > fails on both sides of ||, ?? and +, and on the right side of && in an attribute",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a text written straight into a component > fails on a template literal in an attribute",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a text written straight into a component > fails on a string with a space between letters in %s (src/run, src/components, src/format.ts)",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a text written straight into a component > fails on a template literal with a space between letters in src/run",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a text written straight into a component > fails on \"%s\", a text with words a class list could hold",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a text written straight into a component > fails on a text as the value of a property and as the argument of a constructor other than Error",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a text written straight into a component > passes a text inside t(...) and i18n.t(...)",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a text written straight into a component > passes JSX text without a letter",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a text written straight into a component > passes a string with a space between letters outside src/run, src/components and format.ts"
+      ]
+    },
+    {
+      "criterion": "6. The dev bar, tests, *.gen.ts, class names and import paths do not fail",
+      "tests": [
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > what the check does not look at > passes the dev bar, outside src",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > what the check does not look at > passes %s (a .test.tsx, a .test.ts, routeTree.gen.ts)",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > what the check does not look at > passes class names, in className and in a string of src/components",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > what the check does not look at > passes import and export paths",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > what the check does not look at > passes the message of an Error, read by developers",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > what the check does not look at > passes an id: a property name, a type, a case, an index and a compared literal",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > what the check does not look at > passes a file that is not TypeScript",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a text written straight into a component > passes a file name, which is not a text",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > a text written straight into a component > passes a template whose spaces only surround its expressions"
+      ]
+    },
+    {
+      "criterion": "7. The check passes on the repo, runs without a browser, and knip stays green",
+      "tests": [
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > the viewer's texts check > passes the repo, and says what it proved",
+        "packages/cli/test/repo/checks/viewer-texts.int.test.ts > the viewer's texts check > passes a catalogue whose languages hold the same keys, plural forms and variables, each quoted by a source",
+        "pnpm check (knip ✓, viewer-texts ✓)"
+      ]
+    },
+    {
+      "criterion": "8. CONTRIBUTING.md holds the two recipes; its commands work as written",
+      "tests": [
+        "CONTRIBUTING.md § The viewer's texts, verified in review; `pnpm check viewer-texts` run as written: ✓ 1 passed"
+      ]
+    },
+    {
+      "criterion": "9. Kept: the other checks of run.sh keep running in the same order and pass",
+      "tests": [
+        "packages/cli/test/repo/checks/run.int.test.ts (10 passed)",
+        "pnpm check: all 14 checks green, viewer-texts inserted after demos with the others in their order"
+      ]
+    }
+  ],
+  "findingsFrom": null,
+  "verdicts": [],
+  "checks": {
+    "command": "pnpm lint && pnpm typecheck && pnpm test && pnpm check && pnpm test:int packages/cli/test/repo/checks/viewer-texts.int.test.ts packages/cli/test/repo/checks/run.int.test.ts",
+    "green": true
+  },
+  "shots": []
+}
