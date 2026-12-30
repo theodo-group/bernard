@@ -40,6 +40,7 @@ What a step's session ends with, how its handoff is declared, written and read, 
 - A `failed` or `blocked` answer is written too. A crash has no handoff. A handoff that cannot be written is a crash.
 - A step finds the failed attempt's in its `failures[].handoffDir`, and other earlier ones by the folders next to its own `handoffDir`.
 - A ticket's steps read a copy of the `tickets` handoff, in `ticketsHandoffDir`. A step whose copy the records lack is `blocked`.
+- The `describe` step of a feature reads a copy of the handoffs of the feature's tickets, each since the ticket last started afresh, at the paths `ticketStepHandoffs` lists: they ran in other working copies. The description takes the tickets' screenshots and unfixed and contested findings from them. They are listed in the order they ran, one the records lack included. An attempt that crashed has none.
 - A gate reads no document and changes no handoff. Changes requested rerun a step with the [feedback](pipeline-graph.md#gates).
 - `bernard ready-for-review` writes the pull request from the latest `describe` handoff of its segment call.
 
@@ -94,7 +95,7 @@ These are what the `codeReview` prompt asks of its session. Of them, the schema 
 - `packages/contracts/src/config/config-checks.ts`: the handoffs the config load refuses.
 - `packages/cli/src/overlay/rendered-output.ts`: the warning on a step with no handoff.
 - `packages/harness-claude-code/src/driver.ts`, `packages/harness-copilot/src/driver.ts`, `packages/harness-pi/src/pi.ts`: each harness.
-- `packages/cli/src/runners/attempt.ts`, `runner.ts` and `tickets-handoff.ts`: the writing, the folders and the `tickets` copy.
+- `packages/cli/src/runners/attempt.ts`, `runner.ts` and `handoffs/`: the writing, the folders and the copies.
 - `packages/cli/src/delivery/delivery.ts`: the reading of the `describe` handoff.
 - `packages/contracts/src/core/prompts/`: `code-review.ts`, `apply-review.ts`, `implement.ts`, `validate.ts` and `prepare.ts`.
 - `packages/contracts/src/core/agents/review/` and `packages/contracts/src/core/slots/review.ts`: the reviewers and their report.

@@ -18,7 +18,7 @@ You run headless: nobody answers a question. Decide and log the decision, or ret
 
 ${slots.checks.command}
 
-4. **Describe**, when your handoff has a \`description\`: write it as [the description](#the-description) tells.
+4. **Describe**, when your handoff has a \`description\`: write it as [the description](#the-description) tells. What the steps before yours did is in their handoffs, in the folders next to your \`handoffDir\` and, for the feature, in the files the request's \`ticketStepHandoffs\` lists too: read there what the template needs, which is the handoffs of the reviews, those that answer them, and those that name images. A verdict answers the review its \`findingsFrom\` names, never another one.
 
 \`passed\` once the tree is clean and, after a \`conflict\`, the branch holds the commit you fetched and the checks are green.
 
@@ -49,9 +49,9 @@ The description of a pull request. Keep its shape: each paragraph in this order.
 
 **Not run:** <each check or demo that could not run, and why>.
 
-**Screenshots:** <one line per ticket that pushed some: \`<ticket>\`, then each image as \`![<name>](<its URL on the forge>)\`, from the branch and the files its handoff names>
+**Screenshots:** <one line per ticket that pushed some: \`<ticket>\`, then each image as \`![<name>](<its URL on the forge>)\`, from the branch and the files its latest handoff names>
 
-**Left from the review:** <the findings left unfixed, then each reviewer that reviewed fewer files than it was given, named as a gap in the review>.${optimise ? `\n\n${analysisTemplate(paths.features)}` : ''}
+**Left from the review:** <the findings the latest reviews left unfixed, those contested or deferred that no later review found again, then each reviewer that reviewed fewer files than it was given and each review handoff missing from the records, named as a gap in the review>.${optimise ? `\n\n${analysisTemplate(paths.features)}` : ''}
 \`\`\`\`
 
 ${slots.forge.description}
