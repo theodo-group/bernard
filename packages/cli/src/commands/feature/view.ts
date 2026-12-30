@@ -28,7 +28,7 @@ export async function runView({ values, cwd, wiring }: Cli) {
     mirrorRuns: wiring.mirrorRuns,
     findRunArchive: wiring.findRunArchive,
     createRunHost: wiring.createRunHost,
-    createFeatureSlot: wiring.createFeatureSlot,
+    createWorkspaceSlots: wiring.createWorkspaceSlots,
     bernard: [process.execPath, ...process.execArgv, process.argv[1] ?? ''],
     prompt: interactive() ? askPasting : undefined,
     isRefusal: wiring.isRefusal,

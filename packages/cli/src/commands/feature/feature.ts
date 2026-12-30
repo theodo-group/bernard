@@ -270,7 +270,7 @@ async function runInSession(
     createRecordReads: wiring.createRecordReads,
     launchSlot: (launch) =>
       queuedAtTerminal(launch, {
-        createFeatureSlot: wiring.createFeatureSlot,
+        createWorkspaceSlots: wiring.createWorkspaceSlots,
         env: options.env,
         onQueued: ({ place, of }) => console.log(`queued: place ${place} of ${of}`),
       }),

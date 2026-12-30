@@ -109,7 +109,7 @@ async function takeIfFree(
 ): Promise<boolean> {
   try {
     check?.()
-    if ((await slot.holding?.()) || canStart({ limit: slot.limit, ...(await slot.held()), kind: 'feature' })) {
+    if ((await slot.holding()) || canStart({ limit: slot.limit, ...(await slot.held()), kind: 'feature' })) {
       await slot.take()
       if (signal?.aborted) {
         slot.release()

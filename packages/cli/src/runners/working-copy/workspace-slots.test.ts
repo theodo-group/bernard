@@ -1,6 +1,7 @@
 import { getEventListeners } from 'node:events'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it, vi } from 'vitest'
+import { fakeSlots } from '#cli-test/helpers/fakes/workspace-slots.ts'
 import {
   canStart,
   type QueuePlace,
@@ -9,7 +10,6 @@ import {
   takeWorkspaceSlot,
   type WorkspaceSlotClaim,
   type WorkspaceSlotKind,
-  workspaceSlots,
 } from './workspace-slots.ts'
 
 function feature(name: string): WorkspaceSlotClaim {
@@ -23,7 +23,7 @@ function ticket(name: string): WorkspaceSlotClaim {
 function holding(others: WorkspaceSlotClaim[], { limit = 6 }: { limit?: number } = {}) {
   const held = new Map<string, WorkspaceSlotKind>(others.map(({ kind, name }) => [name, kind]))
   const taken: string[] = []
-  const queue = workspaceSlots(
+  const queue = fakeSlots(
     {
       count: async () => ({
         features: [...held.values()].filter((kind) => kind === 'feature').length,
@@ -111,7 +111,7 @@ describe('the workspace slots', () => {
   it('adopt a slot the adapter finds the claim holds already, even at the limit, and free it on release', async () => {
     const released: string[] = []
     const take = vi.fn(async () => () => undefined)
-    const queue = workspaceSlots(
+    const queue = fakeSlots(
       {
         count: async () => ({ features: 1, total: 2 }),
         take,
@@ -132,7 +132,7 @@ describe('the workspace slots', () => {
   it('start a queued claim once the adapter finds it handed to this process, even at the limit', async () => {
     let handed = false
     const take = vi.fn(async () => () => undefined)
-    const queue = workspaceSlots(
+    const queue = fakeSlots(
       {
         count: async () => ({ features: 1, total: 2 }),
         take,
@@ -229,7 +229,7 @@ describe('the workspace slots', () => {
 
   it('reject every waiting claim when the slots cannot be counted', async () => {
     let fails = false
-    const queue = workspaceSlots(
+    const queue = fakeSlots(
       {
         count: async () => {
           if (fails) {
@@ -254,7 +254,7 @@ describe('the workspace slots', () => {
 
   it('treat a failed count as a missed poll, and start the queued claim once a count succeeds again', async () => {
     let calls = 0
-    const queue = workspaceSlots(
+    const queue = fakeSlots(
       {
         count: async () => {
           calls += 1
@@ -273,7 +273,7 @@ describe('the workspace slots', () => {
   })
 
   it('reject the claim whose slot cannot be taken, and hold no slot for it', async () => {
-    const queue = workspaceSlots(
+    const queue = fakeSlots(
       {
         count: async () => ({ features: 0, total: 0 }),
         take: async () => {
@@ -335,7 +335,7 @@ describe('the workspace slots', () => {
 
 describe('taking a workspace slot for a step', () => {
   const failing = () =>
-    workspaceSlots(
+    fakeSlots(
       {
         count: async () => {
           throw new Error('coder list failed')
@@ -349,7 +349,6 @@ describe('taking a workspace slot for a step', () => {
     const events: unknown[] = []
     const taking = takeWorkspaceSlot(failing(), {
       owner: { feature: id.FEATURE, ticket: id.FIRST_TICKET },
-      name: 'invoices-01',
       emit: (e) => events.push(e),
     })
 
@@ -360,7 +359,7 @@ describe('taking a workspace slot for a step', () => {
   it('report a queued ticket out of the queue when its claim fails, and nothing for its retry that takes a free slot', async () => {
     const events: unknown[] = []
     let slots: 'full' | 'uncountable' | 'free' = 'full'
-    const queue = workspaceSlots(
+    const queue = fakeSlots(
       {
         count: async () => {
           if (slots === 'uncountable') {
@@ -375,7 +374,6 @@ describe('taking a workspace slot for a step', () => {
     const claim = () =>
       takeWorkspaceSlot(queue, {
         owner: { feature: id.FEATURE, ticket: id.SECOND_TICKET },
-        name: 'invoices-02',
         emit: (e) => events.push(e),
       })
     const taking = claim()
@@ -398,7 +396,6 @@ describe('taking a workspace slot for a step', () => {
 
     const taking = takeWorkspaceSlot(failing(), {
       owner: { feature: id.FEATURE, ticket: id.FIRST_TICKET },
-      name: 'invoices-01',
       emit: () => {},
       signal: controller.signal,
     })
@@ -409,13 +406,12 @@ describe('taking a workspace slot for a step', () => {
   it('report nothing more, and drop the claim, once the run of a queued claim stops', async () => {
     const events: unknown[] = []
     const controller = new AbortController()
-    const queue = workspaceSlots(
+    const queue = fakeSlots(
       { count: async () => ({ features: 1, total: 1 }), take: async () => () => undefined },
       { limit: 1, pollMs: 1 },
     )
     const taking = takeWorkspaceSlot(queue, {
       owner: { feature: id.FEATURE, ticket: id.SECOND_TICKET },
-      name: 'invoices-02',
       emit: (e) => events.push(e),
       signal: controller.signal,
     })
@@ -433,13 +429,12 @@ describe('taking a workspace slot for a step', () => {
     const events: unknown[] = []
     const stopped = new AbortController()
     onTestFinished(() => stopped.abort(new Error('stopped')))
-    const queue = workspaceSlots(
+    const queue = fakeSlots(
       { count: async () => ({ features: 1, total: 1 }), take: async () => () => undefined },
       { limit: 1, pollMs: 1 },
     )
     takeWorkspaceSlot(queue, {
       owner: { feature: id.FEATURE },
-      name: 'invoices-plan',
       emit: (e) => events.push(e),
       signal: stopped.signal,
     }).catch(() => undefined)
@@ -452,13 +447,12 @@ describe('taking a workspace slot for a step', () => {
   it('report a ticket queued at its place, then the slot it takes once one frees', async () => {
     const events: unknown[] = []
     let total = 2
-    const queue = workspaceSlots(
+    const queue = fakeSlots(
       { count: async () => ({ features: 1, total }), take: async () => () => undefined },
       { limit: 2, pollMs: 1 },
     )
     const taking = takeWorkspaceSlot(queue, {
       owner: { feature: id.FEATURE, ticket: id.SECOND_TICKET },
-      name: 'invoices-02',
       emit: (e) => events.push(e),
     })
     await vi.waitFor(() => expect(events).toHaveLength(1))
@@ -474,14 +468,13 @@ describe('taking a workspace slot for a step', () => {
 
   it('report nothing for a ticket that takes a free slot at once', async () => {
     const events: unknown[] = []
-    const queue = workspaceSlots(
+    const queue = fakeSlots(
       { count: async () => ({ features: 1, total: 1 }), take: async () => () => undefined },
       { limit: 2, pollMs: 1 },
     )
 
     await takeWorkspaceSlot(queue, {
       owner: { feature: id.FEATURE, ticket: id.SECOND_TICKET },
-      name: 'invoices-02',
       emit: (e) => events.push(e),
     })
 

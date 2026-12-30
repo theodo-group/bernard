@@ -4,6 +4,7 @@ import { tmux } from '#cli/adapters/tmux/supervisor.ts'
 import type { Exec } from '#cli/processes/process.ts'
 import { none } from '#cli/runners/none.ts'
 import type { WorkEvent } from '#cli/runners/runner.ts'
+import { fakeSlots } from '#cli-test/helpers/fakes/workspace-slots.ts'
 import type { Place } from './git.ts'
 import { gitTurns, NoBranchError } from './turns.ts'
 
@@ -17,6 +18,7 @@ function turnsOn(shell: (script: string) => Promise<Exec>) {
     shell: (_owner, { script }) => shell(script),
     supervisor: async () => none,
     supervisors: { none, tmux },
+    slots: fakeSlots(),
     ticketBranches: 'local',
     runner: 'local',
     release: async () => {},

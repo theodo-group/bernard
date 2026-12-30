@@ -60,11 +60,11 @@ export function adoptLock(lock: string, launchedBy?: number): (() => void) | und
 }
 
 // Warning: the run session a launch starts holds the slot the launch took for it, with no moment when the slot is free.
-export function handLock(lock: string, pid: number): void {
+export function handLock(lock: string, pid: number) {
   rewrite(lock, { from: process.pid, to: pid })
 }
 
-function rewrite(lock: string, { from, to }: { from: number; to: number }): void {
+function rewrite(lock: string, { from, to }: { from: number; to: number }) {
   if (readHolder(lock)?.pid !== from) {
     return
   }

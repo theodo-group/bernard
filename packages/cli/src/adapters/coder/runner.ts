@@ -16,7 +16,7 @@ import { type CoderSetup, checkCoderSetup } from './setup.ts'
 import { ssh } from './ssh.ts'
 import { templateFolder } from './template-folder.ts'
 import { adoptNamedBranch, assertBranch, branchesOf } from './workspace/branch.ts'
-import { coderWorkspaceSlots, holdsWorkspaceSlot } from './workspace/slots.ts'
+import { CoderWorkspaceSlots, holdsWorkspaceSlot } from './workspace/slots.ts'
 import { workspaceSupervisor } from './workspace/supervisor.ts'
 import { ensureWorkspace, withRetries, workspaces } from './workspace.ts'
 import { workspaceName } from './workspace-name.ts'
@@ -58,7 +58,7 @@ export function createCoderRunner(
   const held = new Set<string>()
   let ended = false
   const stopped = new AbortController()
-  const slots = coderWorkspaceSlots(
+  const slots = new CoderWorkspaceSlots(
     { env, template: settings.template },
     { limit: settings.maxWorkspaces ?? DEFAULT_MAX_WORKSPACES, pollMs: context.pollMs },
   )
@@ -71,16 +71,12 @@ export function createCoderRunner(
         ssh({ env, workspace: name }, { script: `cd ~/work || exit 2\n${script}`, ...options }),
       emit,
     })
-  const slotUnlessRunning = async (
-    owner: Checkout,
-    { name, existing }: { name: string; existing: { status: string } | undefined },
-  ) => {
+  const slotUnlessRunning = async (owner: Checkout, existing: { status: string } | undefined) => {
     if (existing === undefined || !holdsWorkspaceSlot(existing)) {
-      await takeWorkspaceSlot(slots, { owner, name, emit, signal: stopped.signal })
+      await takeWorkspaceSlot(slots, { owner, emit, signal: stopped.signal })
     }
   }
   const deleteWorkspace = async (where: string) => {
-    slots.release(where)
     checked.delete(where)
     ready.delete(where)
     held.delete(where)
@@ -105,7 +101,6 @@ export function createCoderRunner(
     return code === 0
   }
   const stopWorkspace = async (where: string, { keepDetached = false }: { keepDetached?: boolean } = {}) => {
-    slots.release(where)
     checked.delete(where)
     ready.delete(where)
     if ((await workspaces(env)).get(where)?.status !== 'running') {
@@ -151,7 +146,7 @@ export function createCoderRunner(
         if (purpose === 'rejoin' && existing === undefined) {
           throw new StepNotFoundError(`${name} has no workspace to rejoin a step in`)
         }
-        await slotUnlessRunning(checkout, { name, existing })
+        await slotUnlessRunning(checkout, existing)
         const done = await ensureWorkspace(
           { name, branches: branchesOf(context.naming, checkout), update },
           {
@@ -195,11 +190,11 @@ export function createCoderRunner(
         return known
       },
       supervisors,
+      slots,
       ticketBranches: 'remote',
       runner: 'coder',
       async discard(feature, ticket) {
         const where = workspaceName(feature, ticket)
-        slots.release(where)
         checked.delete(where)
         ready.delete(where)
         held.delete(where)
@@ -230,6 +225,9 @@ export function createCoderRunner(
         }
         ended = true
         const where = workspaceName(feature, undefined)
+        for (const name of held) {
+          slots.release(name)
+        }
         const ticketsStopped = Promise.all(
           [...held].filter((name) => name !== where).map((name) => stopWorkspace(name, { keepDetached: true })),
         )

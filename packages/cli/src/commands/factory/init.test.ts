@@ -17,7 +17,7 @@ const wiring: Cli['wiring'] = {
   createRecordReads: unwired,
   checkRunner: unwired,
   createRunHost: unwired,
-  createFeatureSlot: unwired,
+  createWorkspaceSlots: unwired,
   findStranded: unwired,
   createTracker: unwired,
   createForge: unwired,

@@ -6,8 +6,7 @@ import { TicketId } from '@bernard/contracts/ids'
 import type { HarnessDriver } from '@bernard/orchestrator/ports'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { localFeatureSlot } from '#cli/adapters/local/feature-slot.ts'
-import { localWorkspaceSlots } from '#cli/adapters/local/workspace-slots.ts'
+import { LocalWorkspaceSlots } from '#cli/adapters/local/workspace-slots.ts'
 import { FeatureHeldError } from '#cli/processes/lock.ts'
 import { progressLine } from '#cli/session/progress.ts'
 import { driver, featureStep, localRunner, project, step } from '#cli-test/helpers/projects/local-project.ts'
@@ -52,14 +51,14 @@ describe.concurrent('the workspace slots on this machine', { timeout: 60_000 }, 
     writeClaim(root, { file: 'ticket.invoices-01.lock', pid: process.pid })
     writeClaim(root, { file: 'ticket.invoices-02.lock', pid: deadPid() })
 
-    expect(await localWorkspaceSlots({ root, scratch: SCRATCH }, { limit: 6 }).held()).toEqual({
+    expect(await new LocalWorkspaceSlots({ root, scratch: SCRATCH }, { limit: 6 }).held()).toEqual({
       features: 1,
       total: 2,
     })
   })
 
   it('count none with no claim yet', async () => {
-    expect(await localWorkspaceSlots({ root: project(), scratch: SCRATCH }, { limit: 6 }).held()).toEqual({
+    expect(await new LocalWorkspaceSlots({ root: project(), scratch: SCRATCH }, { limit: 6 }).held()).toEqual({
       features: 0,
       total: 0,
     })
@@ -70,11 +69,11 @@ describe.concurrent('the workspace slots on this machine', { timeout: 60_000 }, 
     writeClaim(root, { file: 'feature.invoices.lock', pid: process.ppid })
     const claimed = { kind: 'feature', name: 'invoices' } as const
 
-    await localWorkspaceSlots({ root, scratch: SCRATCH }, { limit: 6, launchedBy: process.pid + 1 })
+    await new LocalWorkspaceSlots({ root, scratch: SCRATCH }, { limit: 6, launchedBy: process.pid + 1 })
       .keep(claimed)
       .catch(() => undefined)
     const refused = JSON.parse(readFileSync(claim(root, 'feature.invoices.lock'), 'utf8')).pid
-    await localWorkspaceSlots({ root, scratch: SCRATCH }, { limit: 6, launchedBy: process.ppid }).keep(claimed)
+    await new LocalWorkspaceSlots({ root, scratch: SCRATCH }, { limit: 6, launchedBy: process.ppid }).keep(claimed)
 
     expect(refused).toBe(process.ppid)
     expect(JSON.parse(readFileSync(claim(root, 'feature.invoices.lock'), 'utf8')).pid).toBe(process.pid)
@@ -272,7 +271,7 @@ describe.concurrent('the workspace slots on this machine', { timeout: 60_000 }, 
 
 describe.concurrent('the slot of a feature launched on this machine', () => {
   const slotOf = (root: string, limit = 6) =>
-    localFeatureSlot({ root, scratch: SCRATCH }, { feature: id.FEATURE, limit })
+    new LocalWorkspaceSlots({ root, scratch: SCRATCH }, { limit }).ofFeature(id.FEATURE)
 
   it('counts the claims held, with its limit', async () => {
     const root = project()
@@ -329,7 +328,7 @@ describe.concurrent('the slot of a feature launched on this machine', () => {
 describe('the slot of a feature handed over to its run session', () => {
   it('leaves nothing to run at this process’s exit once its claim is handed over', async () => {
     const root = project()
-    const slot = localFeatureSlot({ root, scratch: SCRATCH }, { feature: id.FEATURE, limit: 6 })
+    const slot = new LocalWorkspaceSlots({ root, scratch: SCRATCH }, { limit: 6 }).ofFeature(id.FEATURE)
     const before = process.listeners('exit')
 
     await slot.take()

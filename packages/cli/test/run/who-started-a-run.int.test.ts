@@ -6,7 +6,7 @@ import { tempFolder } from '@bernard/testing/temp-folder'
 import { heard } from '@bernard/testing/waits'
 import { afterEach, beforeEach, describe, expect, it, type TestContext, vi } from 'vitest'
 import { coderRunHost } from '#cli/adapters/coder/run/host.ts'
-import { coderFeatureSlot } from '#cli/adapters/coder/workspace/feature-slot.ts'
+import { CoderWorkspaceSlots } from '#cli/adapters/coder/workspace/slots.ts'
 import { startedByOf } from '#cli/author.ts'
 import { runFeature } from '#cli/commands/feature/feature.ts'
 import type { Cli } from '#cli/commands/line/cli.ts'
@@ -150,7 +150,7 @@ function typingMachine(dir: string): Cli {
       createRecordReads: branchRecordReads,
       checkRunner: async () => {},
       createRunHost: (_, options) => coderRunHost({ template: 'bernard', repo: remoteOf(dir) }, options),
-      createFeatureSlot: (_, { feature, env }) => coderFeatureSlot({ env, template: 'bernard' }, { feature, limit: 6 }),
+      createWorkspaceSlots: (_, { env }) => new CoderWorkspaceSlots({ env, template: 'bernard' }, { limit: 6 }),
       findStranded: unwired,
       createTracker: async () => undefined,
       createForge: unwired,

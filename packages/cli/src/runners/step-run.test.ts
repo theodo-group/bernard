@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { tmux } from '#cli/adapters/tmux/supervisor.ts'
 import type { Exec } from '#cli/processes/process.ts'
 import { createSecrets } from '#cli/secrets.ts'
+import { fakeSlots } from '#cli-test/helpers/fakes/workspace-slots.ts'
 import type { GitWork, Place } from './git/git.ts'
 import { gitTurns } from './git/turns.ts'
 import { liveAttempts } from './live-attempts.ts'
@@ -36,6 +37,7 @@ function coderWork(answer: Exec): { work: GitWork; scripts: string[] } {
     },
     supervisor: async () => none,
     supervisors: { none, tmux },
+    slots: fakeSlots(),
     ticketBranches: 'remote',
     runner: 'coder',
     release: async () => {},

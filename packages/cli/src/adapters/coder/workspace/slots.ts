@@ -1,11 +1,11 @@
+import type { RecordOwner } from '@bernard/orchestrator/record/layout'
 import {
-  type WorkspaceSlotCount,
+  type WorkspaceSlotClaim,
   type WorkspaceSlotKind,
-  type WorkspaceSlots,
-  workspaceSlots,
+  WorkspaceSlots,
 } from '#cli/runners/working-copy/workspace-slots.ts'
 import { type ListedWorkspace, listed } from '../list.ts'
-import { isFeatureWorkspace } from '../workspace-name.ts'
+import { isFeatureWorkspace, workspaceName } from '../workspace-name.ts'
 
 const HOLDING = new Set(['pending', 'starting', 'running'])
 
@@ -15,30 +15,53 @@ function kindOf(name: string): WorkspaceSlotKind {
   return isFeatureWorkspace(name) ? 'feature' : 'ticket'
 }
 
-export function coderWorkspaceSlots(
-  { env, template }: { env: Record<string, string | undefined>; template: string },
-  { limit, pollMs }: { limit: number; pollMs?: number | undefined },
-): WorkspaceSlots {
+export class CoderWorkspaceSlots extends WorkspaceSlots {
+  private readonly env: Record<string, string | undefined>
+  private readonly template: string
   // A slot this process took counts before `coder list` shows its workspace starting: the next claim cannot take it too.
-  const taken = new Map<string, WorkspaceSlotKind>()
-  async function count(): Promise<WorkspaceSlotCount> {
-    const kinds = new Map(taken)
-    for (const [name, workspace] of await listed(env)) {
-      if (workspace.template === template && holdsWorkspaceSlot(workspace) && !kinds.has(name)) {
+  private readonly taken = new Map<string, WorkspaceSlotKind>()
+
+  constructor(
+    { env, template }: { env: Record<string, string | undefined>; template: string },
+    options: { limit: number; pollMs?: number | undefined },
+  ) {
+    super(options)
+    this.env = env
+    this.template = template
+  }
+
+  async held() {
+    const kinds = new Map(this.taken)
+    for (const [name, workspace] of await listed(this.env)) {
+      if (workspace.template === this.template && holdsWorkspaceSlot(workspace) && !kinds.has(name)) {
         kinds.set(name, kindOf(name))
       }
     }
     const all = [...kinds.values()]
     return { features: all.filter((kind) => kind === 'feature').length, total: all.length }
   }
-  return workspaceSlots(
-    {
-      count,
-      take: async ({ kind, name }) => {
-        taken.set(name, kind)
-        return () => taken.delete(name)
-      },
-    },
-    { limit, pollMs },
-  )
+
+  protected nameOf({ feature, ticket }: RecordOwner) {
+    return workspaceName(feature, ticket)
+  }
+
+  protected async take({ kind, name }: WorkspaceSlotClaim) {
+    this.taken.set(name, kind)
+    return () => {
+      this.taken.delete(name)
+    }
+  }
+
+  protected adopt() {
+    return undefined
+  }
+
+  protected async isHolding({ name }: WorkspaceSlotClaim) {
+    const existing = (await listed(this.env)).get(name)
+    return existing !== undefined && holdsWorkspaceSlot(existing)
+  }
+
+  protected refuseDriven() {}
+
+  protected handTo() {}
 }

@@ -9,7 +9,7 @@ import { viewerActions } from '#cli/viewer/actions.ts'
 import type { CliProject } from '#cli-test/helpers/projects/cli-project.ts'
 import { branchRecordReads, branchRecords } from '#cli-test/helpers/records/branch-records.ts'
 import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
-import { createFeatureSlot } from '#cli-test/helpers/runs/feature-slots.ts'
+import { createWorkspaceSlots } from '#cli-test/helpers/runs/workspace-slots.ts'
 import { checkoutHost } from './run-sessions.ts'
 
 export async function actionsOn(
@@ -46,7 +46,7 @@ export async function actionsOn(
     },
     createTracker: async () => undefined,
     findStranded: async () => [],
-    createFeatureSlot,
+    createWorkspaceSlots,
     closing,
     checkRunner: async () => {},
     createRunHost:

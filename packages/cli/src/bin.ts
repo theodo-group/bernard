@@ -11,7 +11,7 @@ import { ensureLocalCoder, LOCAL_CODER_URL } from './adapters/coder/local-server
 import { coderRunHost } from './adapters/coder/run/host.ts'
 import { createCoderRunMirror } from './adapters/coder/run/mirror.ts'
 import { checkCoderRunner, createCoderRunner } from './adapters/coder/runner.ts'
-import { coderFeatureSlot } from './adapters/coder/workspace/feature-slot.ts'
+import { CoderWorkspaceSlots } from './adapters/coder/workspace/slots.ts'
 import { createBranchRecordReads } from './adapters/git/record-reads.ts'
 import { createBranchRecords } from './adapters/git/records.ts'
 import { createBranchTelemetry } from './adapters/git/run-archive.ts'
@@ -24,10 +24,10 @@ import { createGitlabForge } from './adapters/gitlab/forge.ts'
 import { JIRA_ENV } from './adapters/jira/env.ts'
 import { createJiraTracker } from './adapters/jira/tracker.ts'
 import { FORGE_ENV } from './adapters/local/env.ts'
-import { localFeatureSlot } from './adapters/local/feature-slot.ts'
 import { localRunHost } from './adapters/local/run-host.ts'
 import { checkLocalRunner, createLocalRunner } from './adapters/local/runner.ts'
 import { strandedAttempts } from './adapters/local/supervisor-here.ts'
+import { LocalWorkspaceSlots } from './adapters/local/workspace-slots.ts'
 import { MONGODB_RECORDS_ENV } from './adapters/mongodb/env.ts'
 import { createMongodbRecordReads } from './adapters/mongodb/record-reads.ts'
 import { createMongodbRecords } from './adapters/mongodb/records.ts'
@@ -54,7 +54,7 @@ import type { CreateRunHost } from './runners/run-host.ts'
 import type { FindRunMirror } from './runners/run-mirror.ts'
 import type { CheckRunner, CreateRunner, FindStranded } from './runners/runner.ts'
 import type { Supervisors } from './runners/supervisor.ts'
-import type { CreateFeatureSlot } from './runners/working-copy/feature-slot.ts'
+import type { CreateWorkspaceSlots } from './runners/working-copy/feature-slot.ts'
 import { type CreateTelemetry, runsDir } from './telemetry.ts'
 import { interactive, pick } from './terminal/pick.ts'
 import type { CreateTracker } from './trackers/tracker.ts'
@@ -136,12 +136,12 @@ const createRunHost: CreateRunHost = async (given, options) => {
 }
 
 /** The adapter the project's config names. */
-const createFeatureSlot: CreateFeatureSlot = (given, { root, scratch, feature, env }) => {
+const createWorkspaceSlots: CreateWorkspaceSlots = (given, { root, scratch, env }) => {
   const config = runnerConfig(given)
   if (config.type === 'local') {
-    return localFeatureSlot({ root, scratch }, { feature, limit: config.maxWorkspaces })
+    return new LocalWorkspaceSlots({ root, scratch }, { limit: config.maxWorkspaces })
   }
-  return coderFeatureSlot({ env, template: config.template }, { feature, limit: config.maxWorkspaces })
+  return new CoderWorkspaceSlots({ env, template: config.template }, { limit: config.maxWorkspaces })
 }
 
 const findStranded: FindStranded = async (config, found) =>
@@ -214,7 +214,7 @@ const cli: Cli = {
     createRecordReads,
     checkRunner,
     createRunHost,
-    createFeatureSlot,
+    createWorkspaceSlots,
     findStranded,
     createTracker,
     createForge,

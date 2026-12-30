@@ -2,7 +2,7 @@ import { STARTED_BY } from '#cli/author.ts'
 import { MAX_WORKSPACES } from '#cli/config.ts'
 import { LAUNCHED_BY } from '#cli/processes/lock.ts'
 import type { RunSessionStart } from '#cli/runners/run-host.ts'
-import type { CreateFeatureSlot } from '#cli/runners/working-copy/feature-slot.ts'
+import type { CreateWorkspaceSlots } from '#cli/runners/working-copy/feature-slot.ts'
 import { type LaunchSlot, queueLaunch } from '#cli/runners/working-copy/launch-queue.ts'
 import type { QueuePlace } from '#cli/runners/working-copy/workspace-slots.ts'
 import type { LaunchOf, Preflight } from '#cli/session/preflight.ts'
@@ -17,19 +17,19 @@ export class LaunchDroppedError extends Error {
 export async function queuedLaunch(
   { runner, root, scratch, feature, stillFree }: LaunchOf,
   {
-    createFeatureSlot,
+    createWorkspaceSlots,
     env,
     signal,
     onQueued,
   }: {
-    createFeatureSlot: CreateFeatureSlot
+    createWorkspaceSlots: CreateWorkspaceSlots
     env: Record<string, string | undefined>
     signal: AbortSignal
     onQueued: (place: QueuePlace) => void
   },
 ): Promise<LaunchSlot> {
   try {
-    return await queueLaunch(createFeatureSlot(runner, { root, scratch, feature, env }), {
+    return await queueLaunch(createWorkspaceSlots(runner, { root, scratch, env }).ofFeature(feature), {
       root,
       scratch,
       check: stillFree,

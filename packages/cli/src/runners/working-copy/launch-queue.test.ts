@@ -1,83 +1,17 @@
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { tempFolder } from '@bernard/testing/temp-folder'
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { HolderUnknownError } from '#cli/processes/lock.ts'
 import { type Host, localHost } from '#cli/processes/processes.ts'
-import type { FeatureSlot } from './feature-slot.ts'
+import { launchQueue, SCRATCH } from '#cli-test/helpers/runs/launch-queue.ts'
 import { queueLaunch } from './launch-queue.ts'
-import type { QueuePlace } from './workspace-slots.ts'
-
-const SCRATCH = 'tmp/factory'
-
-function machine({ limit = 2 }: { limit?: number } = {}) {
-  const root = tempFolder('launch-queue-')
-  let held = 0
-  let most = 0
-  const handed: number[] = []
-  function slotOf(overrides: Partial<FeatureSlot> = {}): FeatureSlot {
-    return {
-      limit,
-      held: async () => ({ features: held, total: held }),
-      take: async () => {
-        held += 1
-        most = Math.max(most, held)
-      },
-      handOver: (pid) => {
-        handed.push(pid)
-      },
-      release: () => undefined,
-      ...overrides,
-    }
-  }
-  const told: QueuePlace[][] = []
-  const launch = (
-    slot: FeatureSlot,
-    { signal, host, check }: { signal?: AbortSignal; host?: Host; check?: () => void } = {},
-  ) => {
-    const places: QueuePlace[] = []
-    told.push(places)
-    const taken = queueLaunch(slot, {
-      root,
-      scratch: SCRATCH,
-      pollMs: 5,
-      signal,
-      host,
-      check,
-      onQueued: (place) => {
-        places.push(place)
-      },
-    })
-    onTestFinished(async () => {
-      const left = await taken.catch(() => undefined)
-      left?.release()
-    })
-    return taken
-  }
-  return {
-    root,
-    slotOf,
-    launch,
-    told,
-    handed,
-    free: () => {
-      held -= 1
-    },
-    most: () => most,
-    launches: () => {
-      const dir = join(root, SCRATCH, 'launches')
-      return existsSync(dir) ? readdirSync(dir) : []
-    },
-    launchLock: join(root, SCRATCH, 'launch.lock'),
-  }
-}
 
 // Warning: above the highest pid of Linux and macOS, so no process ever has it.
 const DEAD_PID = 2 ** 30
 
 describe('a launch', () => {
   it('takes a free slot at once, telling no place', async () => {
-    const { slotOf, launch, told, most } = machine()
+    const { slotOf, launch, told, most } = launchQueue(queueLaunch)
 
     await launch(slotOf())
 
@@ -86,7 +20,7 @@ describe('a launch', () => {
   })
 
   it('waits while no slot is free, telling its place once, and takes the slot once one frees', async () => {
-    const { slotOf, launch, told, free, most } = machine()
+    const { slotOf, launch, told, free, most } = launchQueue(queueLaunch)
     const first = await launch(slotOf())
     first.handOver(4242)
 
@@ -101,7 +35,7 @@ describe('a launch', () => {
   })
 
   it('waits behind a launch still in the queue, and moves to first once that launch hands its slot over', async () => {
-    const { slotOf, launch, told, free, most } = machine()
+    const { slotOf, launch, told, free, most } = launchQueue(queueLaunch)
     const first = await launch(slotOf())
 
     const second = launch(slotOf())
@@ -120,7 +54,7 @@ describe('a launch', () => {
   })
 
   it('of two launches started together, takes the one slot for the first only', async () => {
-    const { slotOf, launch, told, free, most } = machine()
+    const { slotOf, launch, told, free, most } = launchQueue(queueLaunch)
 
     const both = [launch(slotOf()), launch(slotOf())]
     const first = await Promise.race(both)
@@ -133,7 +67,7 @@ describe('a launch', () => {
   })
 
   it('waits while another process holds the launch lock, even first in the queue', async () => {
-    const { slotOf, launch, told, launchLock } = machine({ limit: 6 })
+    const { slotOf, launch, told, launchLock } = launchQueue(queueLaunch, { limit: 6 })
     mkdirSync(join(launchLock, '..'), { recursive: true })
     writeFileSync(launchLock, JSON.stringify({ pid: process.ppid, since: new Date().toISOString() }))
 
@@ -146,7 +80,7 @@ describe('a launch', () => {
   })
 
   it('hands the slot to the run session it started, and leaves the queue and the launch lock', async () => {
-    const { slotOf, launch, handed, launches, launchLock } = machine()
+    const { slotOf, launch, handed, launches, launchLock } = launchQueue(queueLaunch)
     const release = vi.fn()
 
     const taken = await launch(slotOf({ release }))
@@ -161,7 +95,7 @@ describe('a launch', () => {
   })
 
   it('frees its slot, and leaves the queue and the launch lock, once released', async () => {
-    const { slotOf, launch, handed, launches, launchLock } = machine()
+    const { slotOf, launch, handed, launches, launchLock } = launchQueue(queueLaunch)
     const release = vi.fn()
 
     const taken = await launch(slotOf({ release }))
@@ -174,7 +108,7 @@ describe('a launch', () => {
   })
 
   it('counts no launch of a dead process in its place, and clears it', async () => {
-    const { root, slotOf, launch, told, free, launches } = machine()
+    const { root, slotOf, launch, told, free, launches } = launchQueue(queueLaunch)
     const first = await launch(slotOf())
     first.handOver(4242)
     const dir = join(root, SCRATCH, 'launches')
@@ -191,7 +125,7 @@ describe('a launch', () => {
   })
 
   it('takes nothing once dropped while it waits, and leaves the queue', async () => {
-    const { slotOf, launch, told, most, launches } = machine()
+    const { slotOf, launch, told, most, launches } = launchQueue(queueLaunch)
     const first = await launch(slotOf())
     first.handOver(4242)
     const dropped = new AbortController()
@@ -206,7 +140,7 @@ describe('a launch', () => {
   })
 
   it('takes nothing when dropped before it starts, and leaves the queue', async () => {
-    const { slotOf, launch, most, launches } = machine()
+    const { slotOf, launch, most, launches } = launchQueue(queueLaunch)
     const dropped = new AbortController()
     dropped.abort()
 
@@ -218,7 +152,7 @@ describe('a launch', () => {
   })
 
   it('fails when the slot cannot be counted, and leaves the launch lock to the next launch', async () => {
-    const { slotOf, launch, launches, launchLock } = machine()
+    const { slotOf, launch, launches, launchLock } = launchQueue(queueLaunch)
 
     await expect(
       launch(
@@ -235,7 +169,7 @@ describe('a launch', () => {
   })
 
   it('drops the launch, freeing its slot, when dropped while the slot was being counted', async () => {
-    const { slotOf, launch, launches, launchLock } = machine()
+    const { slotOf, launch, launches, launchLock } = launchQueue(queueLaunch)
     const dropped = new AbortController()
     const release = vi.fn()
 
@@ -257,7 +191,7 @@ describe('a launch', () => {
   })
 
   it('fails when it cannot tell who holds the launch lock, instead of waiting for it', async () => {
-    const { slotOf, launch, launches, launchLock } = machine({ limit: 6 })
+    const { slotOf, launch, launches, launchLock } = launchQueue(queueLaunch, { limit: 6 })
     mkdirSync(join(launchLock, '..'), { recursive: true })
     writeFileSync(launchLock, JSON.stringify({ pid: process.ppid, since: new Date().toISOString() }))
     const failingPs: Host = {
@@ -272,7 +206,7 @@ describe('a launch', () => {
   })
 
   it('takes a slot at once when its feature holds one already, even at the limit', async () => {
-    const { slotOf, launch, told, most } = machine()
+    const { slotOf, launch, told, most } = launchQueue(queueLaunch)
     const first = await launch(slotOf())
     first.handOver(4242)
 
@@ -283,7 +217,7 @@ describe('a launch', () => {
   })
 
   it('waits with 4 features running of a limit of 6, the reserve being left to the tickets', async () => {
-    const { slotOf, launch, told, most } = machine({ limit: 6 })
+    const { slotOf, launch, told, most } = launchQueue(queueLaunch, { limit: 6 })
     const dropped = new AbortController()
 
     const waiting = launch(slotOf({ held: async () => ({ features: 4, total: 4 }) }), { signal: dropped.signal })
@@ -295,7 +229,7 @@ describe('a launch', () => {
   })
 
   it('takes a slot with 3 features running of a limit of 6', async () => {
-    const { slotOf, launch, told, most } = machine({ limit: 6 })
+    const { slotOf, launch, told, most } = launchQueue(queueLaunch, { limit: 6 })
 
     await launch(slotOf({ held: async () => ({ features: 3, total: 3 }) }))
 
@@ -304,7 +238,7 @@ describe('a launch', () => {
   })
 
   it('fails with what its check refuses, while it waits, and leaves the queue', async () => {
-    const { slotOf, launch, launches, launchLock } = machine()
+    const { slotOf, launch, launches, launchLock } = launchQueue(queueLaunch)
     const first = await launch(slotOf())
     first.handOver(4242)
     let refusing = false
@@ -325,7 +259,7 @@ describe('a launch', () => {
   })
 
   it('frees the launch lock when its check refuses', async () => {
-    const { slotOf, launch, launchLock } = machine()
+    const { slotOf, launch, launchLock } = launchQueue(queueLaunch)
 
     await expect(
       launch(slotOf(), {

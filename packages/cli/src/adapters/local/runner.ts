@@ -14,7 +14,7 @@ import { takeWorkspaceSlot } from '#cli/runners/working-copy/workspace-slots.ts'
 import { createBranches } from './branches.ts'
 import { sessionEnv } from './session-env.ts'
 import { supervisorHere } from './supervisor-here.ts'
-import { localWorkspaceSlots } from './workspace-slots.ts'
+import { LocalWorkspaceSlots } from './workspace-slots.ts'
 import { copyIgnored, worktreeName, worktreeOf } from './worktrees.ts'
 
 export interface LocalSettings {
@@ -49,7 +49,7 @@ export function createLocalRunner(
   const created = new Set<string>()
   const stopped = new AbortController()
   const { launchedBy } = readEnv(LAUNCHED_BY_ENV, env)
-  const slots = localWorkspaceSlots(
+  const slots = new LocalWorkspaceSlots(
     { root, scratch },
     {
       limit: settings.maxWorkspaces ?? DEFAULT_MAX_WORKSPACES,
@@ -106,14 +106,13 @@ export function createLocalRunner(
     created.delete(name)
   }
 
-  const slotForStep = async (owner: Checkout, { name, purpose }: { name: string; purpose: Purpose }) => {
+  const slotForStep = async (owner: Checkout, purpose: Purpose) => {
     if (purpose === 'step') {
-      await takeWorkspaceSlot(slots, { owner, name, emit, signal: stopped.signal })
+      await takeWorkspaceSlot(slots, { owner, emit, signal: stopped.signal })
     }
   }
 
   const removeWorktree = async (owner: RecordOwner) => {
-    slots.release(worktreeName(owner))
     const folder = folderOf(owner)
     ready.delete(worktreeName(owner))
     created.delete(worktreeName(owner))
@@ -146,10 +145,10 @@ export function createLocalRunner(
           if (!exists) {
             throw new StepNotFoundError(`${name} has no worktree to rejoin a step in`)
           }
-          await slots.keep({ kind: checkout.ticket === undefined ? 'feature' : 'ticket', name })
+          await slots.keep(slots.claimOf(checkout))
           return
         }
-        await slotForStep(checkout, { name, purpose })
+        await slotForStep(checkout, purpose)
         if (!exists) {
           await createWorktree(checkout, { name, folder })
         }
@@ -162,12 +161,12 @@ export function createLocalRunner(
         exec('bash', { args: ['-s'], ...options, stdin: script, cwd: folderOf(owner), env: sessionEnv(env, { root }) }),
       supervisor: async () => supervisor,
       supervisors,
+      slots,
       ticketBranches: 'local',
       runner: 'local',
       async discard(feature, ticket) {
         const owner = { feature, ticket }
         const folder = folderOf(owner)
-        slots.release(worktreeName(owner))
         ready.delete(worktreeName(owner))
         created.delete(worktreeName(owner))
         if (existsSync(folder)) {
@@ -190,7 +189,7 @@ export function createLocalRunner(
         }
       },
       // A worktree holds nothing but its files, and its slot: the ticket's process lives on while it waits.
-      park: async (feature, ticket) => slots.release(worktreeName({ feature, ticket })),
+      park: async () => {},
       releaseFeature: (feature) => removeWorktree({ feature }),
       parkFeature: async () => {},
     },

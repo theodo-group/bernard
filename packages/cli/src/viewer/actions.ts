@@ -7,7 +7,7 @@ import { LaunchDroppedError, queuedLaunch, startedIn } from '#cli/run/launch.ts'
 import type { RunOptions } from '#cli/run/run.ts'
 import type { CreateRunHost, RunSessionStart } from '#cli/runners/run-host.ts'
 import type { CheckRunner } from '#cli/runners/runner.ts'
-import type { CreateFeatureSlot } from '#cli/runners/working-copy/feature-slot.ts'
+import type { CreateWorkspaceSlots } from '#cli/runners/working-copy/feature-slot.ts'
 import { createLaunches, type LaunchSteps } from '#cli/session/launches.ts'
 import { type Preflight, preflight } from '#cli/session/preflight.ts'
 import { recordedStatus } from '#cli/status.ts'
@@ -34,7 +34,7 @@ export interface ViewerActionsOptions
   checkRunner: CheckRunner
   createRunHost: CreateRunHost
   createRecordReads: CreateRecordReads
-  createFeatureSlot: CreateFeatureSlot
+  createWorkspaceSlots: CreateWorkspaceSlots
   closing: AbortSignal
   bernard: string[]
   user: string

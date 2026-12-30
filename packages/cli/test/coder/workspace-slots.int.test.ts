@@ -4,8 +4,7 @@ import { BranchName, HandoffName, type TicketId, TicketId as TicketIds } from '@
 import type { StepRequest } from '@bernard/orchestrator/step/step'
 import { id } from '@bernard/testing/ids'
 import { describe, expect, it } from 'vitest'
-import { coderFeatureSlot } from '#cli/adapters/coder/workspace/feature-slot.ts'
-import { coderWorkspaceSlots } from '#cli/adapters/coder/workspace/slots.ts'
+import { CoderWorkspaceSlots } from '#cli/adapters/coder/workspace/slots.ts'
 import type { RunnerEvent } from '#cli/runners/runner.ts'
 import { progressLine } from '#cli/session/progress.ts'
 import { fake } from '#cli-test/helpers/fakes/coder-checkout.ts'
@@ -80,7 +79,10 @@ describe.concurrent('the workspace slots on Coder', () => {
     writeFileSync(join(root, 'template.other-plan'), 'elsewhere')
     writeFileSync(join(root, 'template.other-04'), 'elsewhere')
 
-    expect(await coderWorkspaceSlots({ env, template: 'any' }, { limit: 6 }).held()).toEqual({ features: 1, total: 3 })
+    expect(await new CoderWorkspaceSlots({ env, template: 'any' }, { limit: 6 }).held()).toEqual({
+      features: 1,
+      total: 3,
+    })
   })
 
   it('queue a ticket while its workspace would go over the limit, and start it once a parked ticket frees its slot', async ({
@@ -199,21 +201,21 @@ describe.concurrent('the slot of a feature launched on Coder', () => {
     for (const name of stopped) {
       writeFileSync(join(root, `stopped.${name}`), '')
     }
-    return coderFeatureSlot({ env, template: 'any' }, { feature: id.FEATURE, limit: 2 })
+    return new CoderWorkspaceSlots({ env, template: 'any' }, { limit: 2 }).ofFeature(id.FEATURE)
   }
 
   it('holds a slot already for a feature whose workspace runs', async () => {
-    expect(await launchedUnder({ running: ['orders-plan', 'invoices-plan'] }).holding?.()).toBe(true)
+    expect(await launchedUnder({ running: ['orders-plan', 'invoices-plan'] }).holding()).toBe(true)
   })
 
   it('holds no slot for a feature whose workspace is stopped', async () => {
     expect(
-      await launchedUnder({ running: ['orders-plan', 'invoices-plan'], stopped: ['invoices-plan'] }).holding?.(),
+      await launchedUnder({ running: ['orders-plan', 'invoices-plan'], stopped: ['invoices-plan'] }).holding(),
     ).toBe(false)
   })
 
   it('holds no slot for a feature with no workspace', async () => {
-    expect(await launchedUnder({ running: ['orders-plan'] }).holding?.()).toBe(false)
+    expect(await launchedUnder({ running: ['orders-plan'] }).holding()).toBe(false)
   })
 
   it('counts the running workspaces, and those of features, against the limit of 2', async () => {

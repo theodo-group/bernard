@@ -9,7 +9,7 @@ import type { CreateTracker } from '#cli/trackers/tracker.ts'
 import { viewerActions } from '#cli/viewer/actions.ts'
 import { type ScratchProject, scratchProject } from '#cli-test/helpers/projects/scratch-project.ts'
 import { createJsonlTelemetry } from '#cli-test/helpers/records/telemetry.ts'
-import { createFeatureSlot } from '#cli-test/helpers/runs/feature-slots.ts'
+import { createWorkspaceSlots } from '#cli-test/helpers/runs/workspace-slots.ts'
 
 const JIRA = "{ type: 'jira', statuses: {} }"
 
@@ -134,7 +134,7 @@ async function actionsWith(
     }),
     createTracker,
     findStranded: async () => [],
-    createFeatureSlot,
+    createWorkspaceSlots,
     closing: new AbortController().signal,
     checkRunner: async () => {},
     createRunHost: unused,

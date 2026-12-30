@@ -15,7 +15,10 @@ export async function discardTicket(
   { place, turns, context: { naming } }: GitWork,
   { owner: { feature, ticket }, baseBranch }: { owner: TicketOwner; baseBranch: BranchName },
 ) {
-  await turns.inTurn({ owner: { feature, ticket }, kind: 'release' }, () => place.discard(feature, ticket))
+  await turns.inTurn({ owner: { feature, ticket }, kind: 'release' }, () => {
+    place.slots.free({ feature, ticket })
+    return place.discard(feature, ticket)
+  })
   // A Coder workspace is created on the remote branch when there is one: a leftover would bring its code back.
   // Reset rather than deleted, so that the pull request open on it stays.
   const branch = naming.ticketBranch(feature, ticket)
@@ -60,9 +63,10 @@ export async function releaseTicket(
   { place, turns, context: { naming } }: GitWork,
   { owner: { feature, ticket }, landed }: { owner: TicketOwner; landed: boolean },
 ) {
-  await turns.inTurn({ owner: { feature, ticket }, kind: 'release' }, () =>
-    place.release({ feature, ticket }, { landed }),
-  )
+  await turns.inTurn({ owner: { feature, ticket }, kind: 'release' }, () => {
+    place.slots.free({ feature, ticket })
+    return place.release({ feature, ticket }, { landed })
+  })
   if (!landed) {
     return
   }

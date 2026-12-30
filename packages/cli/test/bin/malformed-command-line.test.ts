@@ -29,7 +29,7 @@ function cliOf(args: string[], cwd = tempFolder('factory-command-line-')): Cli {
       createRecordReads: unwired,
       checkRunner: unwired,
       createRunHost: unwired,
-      createFeatureSlot: unwired,
+      createWorkspaceSlots: unwired,
       findStranded: unwired,
       createTracker: unwired,
       createForge: (_, context) => createGithubForge(context),
