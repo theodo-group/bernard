@@ -61,10 +61,10 @@ Which branches a feature works on, who names and creates them, what a request sa
 - `packages/contracts/src/config/branch-naming.ts` and `branch-checks.ts`: the names, and the templates refused.
 - `packages/orchestrator/src/feature/branch.ts` and `packages/orchestrator/src/step/request.ts`: the slug, a ticket's base, the branches of a request.
 - `packages/orchestrator/src/feature/delivery.ts`: which ticket stacks on which.
-- `packages/cli/src/adapters/local/branches.ts` and `packages/cli/src/adapters/coder/workspace-branch.ts`: creating a branch.
+- `packages/cli/src/adapters/local/branches.ts` and `packages/cli/src/adapters/coder/workspace/branch.ts`: creating a branch.
 - `packages/cli/src/runners/feature-documents.ts` and `push-scripts.ts`: publishing the feature branch.
-- `packages/cli/src/runners/branches.ts`: resetting and deleting.
-- `packages/cli/src/runners/branch-scripts.ts`: the feature's documents in a ticket's working copy.
+- `packages/cli/src/runners/working-copy/branches.ts`: resetting and deleting.
+- `packages/cli/src/runners/working-copy/branch-scripts.ts`: the feature's documents in a ticket's working copy.
 - `packages/cli/src/forges/forge.ts`: the port. Its adapters are in `packages/cli/src/adapters/`.
 - `packages/cli/src/delivery/delivery-git.ts`: the git half of the delivery commands.
 
