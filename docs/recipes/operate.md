@@ -1,6 +1,6 @@
 # Operate a run
 
-Step in on a feature that is under way, or learn from the ones already merged.
+Step in on a feature that is under way, or learn from the ones that ended.
 
 **I want to…**
 
@@ -34,9 +34,9 @@ bernard resume my-feature -t 02 --retry
 <details>
 <summary>What a block parks, and what a retry revives</summary>
 
-- With `-t, --ticket <id>`, it parks one ticket, whatever its step was doing, a gate included.
+- With `-t, --ticket <id>`, it parks one ticket, whatever its step was doing, a gate included. A ticket already out of failures is parked, and takes no block.
 - Without it, it blocks the feature: its upstream step is parked, or, during delivery, no ticket starts and the tickets that run are parked. A ticket blocked by hand before stays as it is.
-- `--retry` runs the parked step from scratch, as its next attempt. Without `-t`, it revives the feature and the tickets it parked, not those blocked by hand.
+- `--retry` runs the parked step from scratch, as its next attempt; a gate or an interactive step waits for you again, and the lanes that ended are not run again. Without `-t`, it revives the feature and the tickets it parked, not those blocked by hand. With `-t`, only that ticket runs, and no other starts.
 - A block counts as no failure. `--reason` must not be blank: it is recorded with the block. `-C <project>` picks the project, as for the other commands.
 
 </details>
@@ -45,7 +45,7 @@ bernard resume my-feature -t 02 --retry
 <summary>When a block is refused</summary>
 
 - The ticket is done, not started or already blocked by a human, or the feature has nothing left to block.
-- Another process drives the feature: the refusal names it. Stop it, with the viewer's Stop, or wait for it to stall. `bernard block` takes the feature's lock, like `bernard resume` (ADR-0046).
+- Another process drives the feature: the refusal names it. Stop it, with the viewer's Stop, or wait for it to stall. `bernard block` takes the feature's lock, like `bernard resume` ([IDR](../idr/records-and-resume.md#the-lock)).
 - The feature's run session drives it on its run host, such as its Coder workspace: the refusal names the process, the run session and the host. A run host that cannot tell who drives the feature is refused too.
 - A feature with no run host to follow, such as no running workspace, is blocked.
 
@@ -64,7 +64,7 @@ In the viewer, *Retry* has a dropdown of the same steps.
 <details>
 <summary>What <code>--from</code> does, and when it is refused</summary>
 
-- The latest failure is routed to the step, and the failure budgets of the parked step and of that one are refilled ([ADR-0067](../adr/0067-how-a-parked-ticket-is-retried-from-another-step.md)).
+- The step receives the latest failure your graph's `onFail` routes to it, or none ([IDR](../idr/failures-and-human-events.md#retry-from-another-step)). The failure budgets of the parked step and of that one are refilled.
 - It works for a ticket parked in `BLOCK`, or left failed or blocked by a step, and needs `-t`.
 - It is refused for a step that is no run step of the graph, with the steps there are.
 
@@ -122,7 +122,7 @@ bernard resume my-feature -t 02 --allow=.github/workflows/ci.yml
 <details>
 <summary>What <code>--allow</code> does</summary>
 
-- It puts the allowed files back in the ticket's working copy, then the step runs again as its next attempt ([ADR-0060](../adr/0060-how-a-human-allows-a-step-to-write-outside-its-scope.md)). A file you did not allow stays lost.
+- It puts the allowed files back in the ticket's working copy, then the step runs again as its next attempt, or is only checked again when its check could not run. A file you did not allow stays in the patch, below.
 - It takes paths or globs, and widens the scope of every scoped step of that ticket. It changes neither `.factory/` nor the pipeline the run started with.
 - It needs `-t`, and is refused for a ticket that waits on no retry.
 
@@ -131,10 +131,10 @@ bernard resume my-feature -t 02 --allow=.github/workflows/ci.yml
 <details>
 <summary>Where the restored writes are kept</summary>
 
-- In a patch in the attempt's folder, `.pipeline/<ticket>/<step>-<n>/out-of-scope.patch`, or `out-of-scope-<n>.patch` for the latest when a crash retry saved again ([ADR-0014](../adr/0014-what-a-step-may-change.md)).
-- Binary files are left out of it: it is empty when every file was binary.
-- A step that returned `blocked` has its writes restored and kept as a patch too ([ADR-0059](../adr/0059-the-scope-check-is-a-step-of-its-own.md)).
-- A step blocked by a scope check whose git calls kept failing restored nothing: its writes stay in the working copy, there is no patch, and `--allow` only widens the scope.
+- In a patch in the attempt's folder, `.pipeline/<ticket>/<step>-<n>/out-of-scope.patch`, or `out-of-scope-<n>.patch` for the latest when a check that ran again saved another ([IDR](../idr/write-scope.md#the-patch)).
+- Binary files are left out of it: it is empty when every file was binary. The step has to make them again.
+- A step that returned `blocked` has its writes restored and kept as a patch too, and stays blocked.
+- A step blocked by a scope check whose git calls kept failing keeps its writes in the working copy: `--allow` widens the scope and checks again, with no new session.
 
 </details>
 
@@ -142,7 +142,7 @@ bernard resume my-feature -t 02 --allow=.github/workflows/ci.yml
 <summary>When the patch does not apply</summary>
 
 - Before anything is recorded, the patch must still apply. If the file changed in the working copy since, the resume stops naming the conflicting files. If the patch is missing, it stops too.
-- A run that dies after the line is recorded and before the files are put back leaves an allowance whose files are missing. Apply the latest saved patch by hand in the ticket's working copy, unless it is empty: `git apply .pipeline/<ticket>/<step>-<n>/out-of-scope.patch`.
+- The files are put back before the allowance is recorded: a run that dies in between leaves them in the ticket's working copy, with no allowance.
 
 </details>
 
@@ -198,7 +198,7 @@ The digest's [profile of a step](../observability.md#what-the-records-hold) says
 
 ## Suggest improvements to your overlay from past runs
 
-Bernard reads the records of your merged features, finds what cost the most, and opens a pull request of small changes to `.factory/` ([ADR-0055](../adr/0055-how-the-factory-suggests-its-own-improvements.md)):
+Bernard reads the records of the features that ended, finds what cost the most, and opens a pull request of small changes to `.factory/` ([IDR](../idr/optimise.md)):
 
 ```sh
 bernard run --pipeline optimise
@@ -265,11 +265,11 @@ Use it in a graph that runs once per feature: in one that runs several times, ea
 <details>
 <summary>How the next runs follow up a change</summary>
 
-Each cause recorded `changed` or `unproven` is followed from the day its change merged:
+Each cause recorded `changed` is followed from the day its change merged, and each `unproven` one from the date of the commit it waits on:
 
 - `resolved`, once its step ran 3 attempts with no failure by it;
 - `recurred`, back among the causes, when one failed by it;
-- `expired`, when 3 runs went by without 3 attempts.
+- `expired`, when 3 runs went by without 3 attempts. A `usage` cause is only ever `pending`, then `expired`.
 
 </details>
 

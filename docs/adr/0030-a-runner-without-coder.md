@@ -41,23 +41,17 @@ Accepted · 2026-10-28
 
 ## Decision
 
-Git worktrees of the project's checkout. `adapters.runner: { type: 'local' }` runs every step on the developer's machine, in git worktrees of the project's checkout, the folder `bernard run --cwd` points to. The checkout itself is left as it is.
+Git worktrees of the project's checkout: every step runs on the developer's machine, and the checkout itself is left as it is.
 
-- The feature's steps run in a worktree of their own, `<scratch>/worktrees/<feature>`, on the feature's branch (ADR-0029). A new feature branch starts from the pipeline's `baseBranch` (`main` by default), taken from the remote when it is ahead, and `origin/<base>` when the checkout has no such branch (ADR-0022). A worktree made again, as a resumed run does, takes the `feat/<feature>-*` branch a step named, the checkout's or the remote's, which another checkout pushed, and refuses to pick between several.
-- Each ticket runs in its own worktree, `<scratch>/worktrees/<feature>-<ticket>`, on the branch its request names, started from the request's `baseBranch` when the branch is new (ADR-0022).
-- The records are committed and pushed as on Coder: the feature's on its branch once a step names it, each ticket's on its branch from its first line. `bernard status` reads them on the remote, whatever the runner.
-- A worktree only has the files its branch tracks. `worktree.copy` lists globs of the checkout's files that git ignores, such as `.env`, copied into each new worktree; a tracked file is never copied, so the worktree keeps its branch's.
-- `worktree.setup`, an optional shell command, runs in each worktree before its first step of a run, after the copies: it installs the dependencies, makes a database. A resumed run sets up again the worktrees it reuses, whose services may be gone, so `setup` must be safe to run twice. It runs with a session's environment, the machine's basic variables without the factory's own, since it runs scripts a session may have written, such as a package's install hook. A failed setup keeps the worktree, with its work, and the next attempt runs it again.
-- `release` removes a `DONE` ticket's worktree and keeps its branch. A worktree that holds uncommitted work is kept, for the developer to look at. A ticket without a worktree has its record read from its local branch.
-- `bernard run --fresh` discards each ticket of the feature: its worktree, even with uncommitted work, and its local branch, so that the ticket starts again from its base. The branch on the remote is reset to the base, so the pull request open on it stays. The Coder runner does the same, deleting the ticket's workspace instead of a worktree: a workspace is created on the remote branch when there is one.
-- Checkpoints, restores, handoffs and records are the git scripts the Coder runner runs, shared in one git runner over a small port each adapter implements: where the working copies are, how to make one ready and run a script in it, and whether a ticket's branch is read locally or from the remote.
-- A base branch neither the checkout nor the remote has fails the feature's step, when its worktree is created. The runner refuses to start when git does not ignore the scratch folder, where every checkpoint of a worktree would take in the others.
+- The feature has a worktree of its own, on its branch, and each ticket in flight one on its own branch.
+- The project says how a new worktree is made ready: which git-ignored files of the checkout it gets, and a command of its own.
+- A fresh run discards the tickets' working copies and resets their pushed branches instead of deleting them, so their pull requests stay. Coder does the same.
+- Both runners run the same git logic, each adapter saying only where its working copies are, how to reach them and how to free them.
 
 Services started per ticket by the runner are rejected for now.
 
 ## Consequences
 
-- No isolation from the developer's machine: a session runs with the developer's tools, credentials and files, as the developer would run it. Its environment variables are the exception: a session gets the machine's basic ones, the variables the forges' tools sign in with (`GH_TOKEN`, `GITLAB_TOKEN`, `AZURE_DEVOPS_EXT_PAT` and their config folders) and the harness credentials, not the rest of the factory's environment, such as a tracker's token.
-- A Claude Code session runs in auto mode: a classifier blocks what reaches beyond its task, such as sending a credential out or a force push, and the step fails when the session starts in another mode. A model that auto mode does not run fails its step.
-- Worktrees in parallel share the machine's local services, such as one database server, and its ports. Keeping them apart is the project's business, through `worktree.setup`.
-- A feature branch starts from the freshest base branch, fetched from the remote when there is one. Git refuses one branch in two worktrees: the developer checks a feature or ticket branch out in the checkout only once its worktree is removed.
+- No isolation from the developer's machine: a session runs with the developer's tools, credentials and files. Its environment variables are the exception: it gets only the machine's basic ones, the forges' sign-in and its harness's credentials.
+- Worktrees in parallel share the machine's local services and ports. Keeping them apart is the project's business, through its setup command.
+- Git refuses one branch in two worktrees: the developer checks a feature or ticket branch out in the checkout only once its worktree is removed.

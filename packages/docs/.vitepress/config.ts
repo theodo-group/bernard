@@ -194,7 +194,7 @@ export default defineConfig({
   srcDir: repo,
   srcExclude: NOT_PAGES,
   rewrites: { 'README.md': 'index.md' },
-  // `bernard view` serves the site next to the run viewer, under /docs/ (ADR-0037).
+  // `bernard view` serves the site next to the run viewer, under /docs/ (IDR packaging-and-process).
   base: '/docs/',
   outDir: join(repo, 'dist', 'docs'),
   // The guides link the local Coder and the viewer, on localhost.

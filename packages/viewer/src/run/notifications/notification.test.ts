@@ -7,7 +7,7 @@ import { notificationOf } from './notification.ts'
 
 const at = '2026-12-01T10:00:00.000Z'
 
-const parsed = (line: object): TraceEvent => {
+function parsed(line: object): TraceEvent {
   const event = parseTraceLine(JSON.stringify(line))
   if (event === undefined) {
     throw new Error(`not a trace event: ${JSON.stringify(line)}`)

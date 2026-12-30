@@ -1,6 +1,6 @@
 # How humans take part in the pipeline
 
-Accepted, amended by ADR-0015 and ADR-0070 · 2026-10-05
+Accepted · 2026-10-05
 
 ## Context
 
@@ -25,16 +25,15 @@ Pi has no UI in headless mode, and in-skill questions are what one existing fact
 
 ## Decision
 
-Gates as orchestrator states, reviews in pull requests. Skills never ask a human anything during an autonomous run. Instead:
+Gates as orchestrator states, reviews in pull requests. A session of an autonomous step never asks a human anything.
 
-- A gate is a pipeline state the orchestrator pauses on.
-- An autonomous step returns open questions in its handoff, and the orchestrator turns them into a gate.
-- A conversational step, such as building the migration plan with the dev, is an interactive step a human runs in their harness. The orchestrator waits for its handoff.
-- Each gate's policy is a project setting: `block`, or `decide-and-log`.
+- **A gate is a pipeline state the orchestrator pauses on**, and a human's answer is an event it receives.
+- **A conversational step is an interactive step**, which a human runs in their own harness. The orchestrator waits for its outcome.
+- **Each gate's policy is a project's setting**: wait for a human, or decide and log it.
 
-Reviews of documents and of code use a single gate type, `pr-review`, on the `forge` port. The step opens a PR, the reviewer comments, "request changes" triggers an automatic fix step, and "approve" passes the gate.
+What an autonomous step does with a choice it cannot settle is ADR-0081.
 
 ## Consequences
 
-- By default there are two human gates: the PRD (the PM reviews a pre-generated PRD in a PR) and the migration plan (built interactively with the dev, who validates it). Everything after that is automatic up to the merge, including applying the humans' review of the final PR.
-- Legacy analysis runs automatically. The PM validates it indirectly, by reviewing the PRD built from it.
+- The project decides where a human is planned in, by the gates and the interactive steps it writes in its graphs. A run also waits for one when it cannot go on alone.
+- The reviewer works in the pull request, on the forge. The answer to the gate is a separate gesture.

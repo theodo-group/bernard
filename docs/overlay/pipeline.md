@@ -38,13 +38,13 @@ export default definePipelines({
 })
 ```
 
-**Check it worked:** `bernard pipeline` draws each pipeline under its name.
+**Check it worked:** `bernard pipeline` draws each pipeline under its name, or only the one `--pipeline` names.
 
 The file takes three keys:
 
 | Key | Default | What it sets |
 |---|---|---|
-| `pipelines` | required | The pipelines, at least one, each under a kebab-case name ([ADR-0045](../adr/0045-named-pipelines.md)). |
+| `pipelines` | required | The pipelines, at least one, each under a kebab-case name ([IDR](../idr/pipeline-graph.md#the-pipeline-of-a-run)). |
 | `segments` | the core's | The chains of steps the graphs share: [Segments](segments.md). |
 | `handoffs` | `{}` | The fields a step hands off to the next: [handoffs](steps.md#handoffs). |
 
@@ -66,11 +66,11 @@ Every field of a pipeline is optional. [The pipeline](../pipeline.md) draws the 
 <details>
 <summary>More on <code>scopes</code></summary>
 
-- A scope is keyed by the step's id, `<call>--<step>` for a step of a segment call. Two steps that run one prompt each have their own ([ADR-0015](../adr/0015-how-a-project-shapes-its-ticket-flow.md)).
-- A step without a scope may write anywhere. A change outside its scope fails the step and is restored ([ADR-0014](../adr/0014-what-a-step-may-change.md)).
-- The check is a step of its own: a git failure in it blocks the step with the git error, and never reruns the session ([ADR-0059](../adr/0059-the-scope-check-is-a-step-of-its-own.md)).
-- `bernard resume --allow` widens the scopes of one ticket's steps, without changing the config ([ADR-0060](../adr/0060-how-a-human-allows-a-step-to-write-outside-its-scope.md)).
-- On Claude Code, a step that may write `.factory/**` also writes the generated files, as the sync hook renders them after each edit: give it `.claude/**` too ([ADR-0053](../adr/0053-how-generated-files-follow-an-edit-of-the-overlay.md)).
+- A scope is keyed by the step's id, `<call>--<step>` for a step of a segment call. Two steps that run one prompt each have their own.
+- A step without a scope may write anywhere, unless it is a [lane](steps.md#run-steps-at-once) beside one that has a scope. A change outside its scope is restored and fails the step, unless it returned `blocked` ([IDR](../idr/write-scope.md)).
+- The check is a step of its own: a git failure in it blocks the step with the git error, and a retry checks again without rerunning the session.
+- `bernard resume --allow` widens the scopes of one ticket's steps, without changing the config ([recipe](../recipes/operate.md#let-a-step-write-outside-its-scope)).
+- On Claude Code, a step that may write `.factory/**` also writes the generated files, as the sync hook renders them after each edit: give it `.claude/**` too ([IDR](../idr/overlay-and-harness-rendering.md#the-sync-hook)).
 
 </details>
 
@@ -88,8 +88,7 @@ Every field of a pipeline is optional. [The pipeline](../pipeline.md) draws the 
 <details>
 <summary>More on <code>baseBranch</code></summary>
 
-- A feature's tickets start from and merge into its feature branch (ADR-0029), unless [`delivery.pullRequests`](#the-pull-request-mode) is `per-ticket`: then they start from and target this branch.
-- The run records it with the pipeline, so a resumed run keeps it.
+- A feature's tickets start from and merge into its feature branch, unless [`delivery.pullRequests`](#the-pull-request-mode) is `per-ticket`: then they start from and target this branch. A [stacked ticket](#the-pull-request-mode) starts from its blocker's. A resumed run keeps the one it started with.
 
 </details>
 
@@ -117,7 +116,7 @@ bernard run my-feature --pipeline bugfix
 
 The steps before the delivery. By default it is the [`tickets` step](#the-tickets-step) alone, which cuts the feature from the documents already in its folder, and from its tracker issue when the run started from one. Declare yours to write those documents in the run, such as a `plan` step.
 
-It has a `start`, its `steps`, and an optional `description` and `maxFailures` (2 by default), like a delivery graph ([ADR-0071](../adr/0071-how-upstream-is-written.md)):
+It has a `start`, its `steps`, and an optional `description` and `maxFailures` (2 by default), like a delivery graph ([IDR](../idr/pipeline-graph.md#checks-at-load)):
 
 - It ends at `DELIVER`, which hands the feature to its tickets, or at `DONE`, which [ends the feature](#end-the-feature-without-tickets) with no ticket.
 - The review of a document is a gate of its own, such as `spec-review` after `spec`.
@@ -161,7 +160,7 @@ tickets: { command: 'bernard optimise tickets', onPass: 'DELIVER' },      // a c
 <summary>When it fails</summary>
 
 - Like any upstream step, it reruns up to its `maxFailures`, then takes its `onExhausted`: `BLOCK` by default, which parks the feature for a retry. One that crashed with its crashes spent waits in `failed` for a `retry`.
-- A command's `onFail` can route the `invalid-tickets` failure to an earlier step ([ADR-0065](../adr/0065-how-the-tickets-step-learns-the-graphs.md)).
+- A command's `onFail` can route the `invalid-tickets` failure to an earlier step ([IDR](../idr/pipeline-graph.md#the-tickets-and-their-graphs)).
 
 </details>
 
@@ -176,7 +175,7 @@ Each refusal names the step and its field, as `upstream.steps.tickets.handoff`:
 - a `tickets` step that is a gate, an `interactive` step, a segment call or a parallel step, or sits in a segment or a lane;
 - a `tickets` step whose `handoff` is not `tickets`;
 - an `interactive` step that sets a `model`, an `effort` or a `handoff`, or is a lane of a parallel step;
-- a step id used twice across `upstream`, the delivery's graphs and the downstream. When two of them end on `report`, one calls a [segment](segments.md#declare-a-segment) whose step is named `report`;
+- a step id of `upstream` used again in a delivery graph or in the downstream. When upstream and one of them end on `report`, one calls a [segment](segments.md#declare-a-segment) whose step is named `report`;
 - a `tickets` field on the pipeline itself.
 
 </details>
@@ -210,7 +209,7 @@ delivery: {
 <summary>How a ticket is sent to one of several graphs</summary>
 
 - Write a graph's `description` as the rule that sends a ticket to it: what it is for, and what it excludes or depends on ([ADR-0028](../adr/0028-several-ticket-flows-in-one-pipeline.md)).
-- The `tickets` step reads each graph from its request: its name, its description, its steps in order with the paths each may write, and its ending. It writes the graph that fits in the ticket's `graph` field ([ADR-0065](../adr/0065-how-the-tickets-step-learns-the-graphs.md)).
+- The `tickets` step reads each graph from its request: its name, its description, its steps in order with the paths each may write, and its ending. It writes the graph that fits in the ticket's `graph` field ([IDR](../idr/pipeline-graph.md#the-tickets-and-their-graphs)).
 - A ticket that names none, or an unknown one, fails the step, which runs again with the declared graphs as feedback.
 
 </details>
@@ -228,7 +227,7 @@ delivery: {
 <summary>A lighter review for docs and demo tickets</summary>
 
 - A graph whose review is a [parallel step](steps.md#run-steps-at-once) of a command step, which runs the checks and the demos, and an agent step with no write scope, which proofreads: a failure of either goes back to one writer.
-- With no `onExhausted`, its ticket blocks rather than merges once the review spent its failures ([recipe](../recipes/review-and-prompts.md#review-docs-and-demo-tickets-apart)).
+- With `onExhausted: 'merge'`, its ticket merges with its findings left once the review spent its failures; with none, it blocks ([recipe](../recipes/review-and-prompts.md#review-docs-and-demo-tickets-apart)).
 
 </details>
 
@@ -244,7 +243,8 @@ delivery: {
 <details>
 <summary>Stacked tickets, <code>merge</code> and resumed runs</summary>
 
-- A ticket stacked on a blocker keeps its blocker's branch until the blocker merged.
+- A ticket that starts while its blocker is done but not known to be merged stacks on it, for good: it starts from the blocker's branch and targets it. Bernard knows of a merge it made itself, or one you told it at a gate. A ticket that ends on `merge` never stacks.
+- With `per-ticket`, a ticket's working copy gets the feature's plan and tickets as files git ignores, so its pull request does not hold them.
 - With `per-ticket`, a graph that ends on `merge` lands its tickets on the base branch itself.
 - The run records the setting with the pipeline, so a resumed run keeps it. `bernard pipeline` prints it under each pipeline.
 

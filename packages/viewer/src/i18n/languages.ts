@@ -14,6 +14,10 @@ export const SOURCE: Language = 'en'
 
 export const SUPPORTED: readonly Language[] = LANGUAGES.map(({ id }) => id)
 
-export const supported = (id: string | null): Language | undefined => SUPPORTED.find((language) => language === id)
+export function supported(id: string | null): Language | undefined {
+  return SUPPORTED.find((language) => language === id)
+}
 
-export const languageOf = (id: string | undefined): Language => supported(id ?? null) ?? SOURCE
+export function languageOf(id: string | undefined): Language {
+  return supported(id ?? null) ?? SOURCE
+}

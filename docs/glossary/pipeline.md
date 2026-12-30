@@ -13,7 +13,7 @@ The core's pipeline `maintenance`: its `scope` step, a command that collects the
 _Avoid_: cleaner, housekeeping, chore run
 
 **Upstream graph**:
-The steps of a feature before its tickets, `upstream` in a pipeline, written like a **Ticket graph** (ADR-0071). It leaves by `DELIVER`, which only its `tickets` step reaches and hands the tickets to the delivery, or by `DONE`, which follows an **Ending** and ends the feature with no ticket, no delivery and no **Downstream**, as an audit does. It has a `tickets` step if and only if it reaches `DELIVER`, and one without must reach `DONE`.
+The steps of a feature before its tickets, `upstream` in a pipeline, written like a **Ticket graph** (IDR pipeline-graph). It leaves by `DELIVER`, which only its `tickets` step reaches and hands the tickets to the delivery, or by `DONE`, which follows an **Ending** and ends the feature with no ticket, no delivery and no **Downstream**, as an audit does. It has a `tickets` step if and only if it reaches `DELIVER`, and one without must reach `DONE`.
 _Avoid_: planning phase, pre-delivery
 
 **Step**:
@@ -45,7 +45,7 @@ A run or a resume the viewer started, from the click until its process opens its
 _Avoid_: boot, startup
 
 **Run identity**:
-What a run is, written by the telemetry port when its process opens it, before the harness's login, the runner's preparation and the records: its feature, its command (`run`, `resume` or `block`), its pid, its start time and `startedBy`, the name of who started it: the git `user.name` of the person who typed the command, then `USER`, then `unknown`. A command typed on a machine hands the name to the run session it starts in a forwarded variable, `BERNARD_STARTED_BY`, so a run hosted in a workspace with another git identity still names the person, and a resume names who resumed. A run written before the name was recorded has none: the viewer shows it as `unknown`, under `All` only. The viewer lists a run, and names its feature, from it. A run with an identity and no pipeline traced yet, not ended and not silent, is `preparing`.
+What a run is, written by the telemetry port when its process opens it, before the harness's login, the runner's preparation and the records: its feature, its command (`run`, `resume` or `block`), its pid, its start time and `startedBy`, the name of who started it: the git `user.name` of the person who typed the command, then `USER`, then `unknown`. A command typed on a machine hands the name to the run session it starts in a forwarded variable, `BERNARD_STARTED_BY`, so a run hosted in a workspace with another git identity still names the person, and a resume names who resumed. A run written before the name was recorded has none: the viewer shows it as `unknown`, under `All` only. The viewer lists a run, and names its feature, from it. A run with an identity and no pipeline traced yet, not ended and not silent, is `preparing` while a process of its pid drives the feature.
 _Avoid_: run header, run metadata
 
 **Segment**:
@@ -53,18 +53,18 @@ A named sub-graph of steps in the `segments` of `.factory/pipelines.ts`, a pool 
 _Avoid_: sub-pipeline, template, macro, include
 
 **Optimise segment**:
-The core's segment `optimise`: its `digest` command step, and its `optimise` agent step, which turn the records of the merged features into changes to the project's `.factory/` and an `optimise.json` in each analysed feature's folder. The `optimise` pipeline ends its graph on `merge` and its downstream on `ready-for-review`, so a human merges the changes. A project calls it from its own graph, or runs it alone with the `optimise` pipeline.
+The core's segment `optimise`: its `digest` command step, and its `optimise` agent step, which turn the records of the features that ended into changes to the project's `.factory/` and an `optimise.json` in each analysed feature's folder. The `optimise` pipeline ends its graph on `merge` and its downstream on `ready-for-review`, so a human merges the changes. A project calls it from its own graph, or runs it alone with the `optimise` pipeline.
 _Avoid_: optimiser, retrospective, self-improvement
 
 **Digest**:
-What `bernard optimise digest` computes from the records of the features merged and not yet analysed: the causes across features, ranked, the most repeated first, each dated by its last occurrence and with a few samples of its evidence: an excerpt of the error, finding or feedback behind it, and the record that holds it whole; the follow-ups of the causes past runs acted on; and the usage profile of the steps, over the features whose records hold a model. It is the handoff of the `digest` step, bounded, and the `optimise` step reads it from the record.
+What `bernard optimise digest` computes from the records of the features ended and not yet analysed: the causes across features, ranked, the most repeated first, each dated by its last occurrence and with a few samples of its evidence: an excerpt of the error, finding or feedback behind it, and the record that holds it whole; the follow-ups of the causes past runs acted on; and the usage profile of the steps, over the features whose records hold a model. It is the handoff of the `digest` step, bounded, and the `optimise` step reads it from the record.
 _Avoid_: report, summary, retro
 
 **Cause**:
 What the digest counts across features, by its `key`, the same from one digest to the next: the failed attempts of a step by failure class (`failure:<step>:<failureClass>`), the failed attempts of a review by the `reviewer`, `category` and `rule` of their blocking and major findings (`review:<step>:<reviewer>:<category>[:<rule>]`), the crashes of a step, the steps that exhausted their failures and the change requests after a step. A failed review attempt is shared among the review causes of its findings, so the `count` of a review cause may be a fraction. The usage lens of the `optimise` prompt keys its causes `usage:<step>`.
 
 **Follow-up**:
-What the digest reports of a cause whose latest entry in an `optimise.json` is `changed` or `unproven`: the attempts of its step and its occurrences in the features run after its change merged, or after its `since`, and a verdict, `recurred`, `resolved`, `pending` or `expired`. A `fixed` or `none` entry ends it.
+What the digest reports of a cause whose latest entry in an `optimise.json` is `changed` or `unproven`: the attempts of its step and its occurrences in the features run after its change merged, or after its `since`, and a verdict, `recurred`, `resolved`, `pending` or `expired`. An entry with any other action ends it.
 
 **Segment call**:
 A step of a ticket graph that runs a segment and wires each of its exits to a step of its own graph, `DONE` or `BLOCK`. The orchestrator runs each call as its own copy of the segment's steps.
@@ -99,7 +99,7 @@ A pipeline state where the orchestrator waits for a human decision, a document's
 _Avoid_: checkpoint, approval step
 
 **Inbox**:
-A feature's folder of gate answers, `<paths.scratch>/inbox/<feature>/`, one file per answer naming its ticket and gate step. While a process of the checkout drives the feature, `bernard resume` and the viewer write a gate's answer there instead of being refused, and that process takes it within a tick, sending and recording it as `bernard resume` would (ADR-0046). It drives nothing: the feature's lock does.
+A feature's folder of gate answers and retries, `<paths.scratch>/inbox/<feature>/`, one file per answer naming its ticket and the step that waits. While a process of the checkout drives the feature, `bernard resume` and the viewer write a gate's answer or a retry there instead of being refused, and that process takes it within a tick, sending and recording it as `bernard resume` would (IDR records-and-resume). It drives nothing: the feature's lock does.
 _Avoid_: mailbox, queue
 
 **Gate policy**:
@@ -110,7 +110,7 @@ What a step returns: `passed`; `failed` when the step needs another try; `blocke
 _Avoid_: status
 
 **Block**:
-A human's event, recorded with its reason, that parks a ticket, or the feature, in a stopped run, whatever its steps were doing. Blocking the feature parks its upstream step, or holds back its tickets and parks the ones that run, but not those blocked by hand. `retry` revives what a block parked, running the step again from scratch, or another run step of the ticket's graph with `--from`; an **Allowance** revives a ticket the same way. It is not the **blocked** step result, which a step returns, and it is not a failure. `bernard block` records it, and refuses a feature that another process drives.
+A human's event, recorded with its reason, that parks a ticket, or the feature, in a stopped run, whatever its steps were doing, unless it is out of failures and parked already. Blocking the feature parks its upstream step, or holds back its tickets and parks the ones that run, but not those blocked by hand. `retry` revives what a block parked, running the step again from scratch, or another run step of the ticket's graph with `--from`; an **Allowance** revives a ticket the same way. It is not the **blocked** step result, which a step returns, and it is not a failure. `bernard block` records it, and refuses a feature that another process drives.
 _Avoid_: pause, hold, cancel, stop
 
 **Failure class**:
@@ -118,15 +118,15 @@ A project-defined label on a failed result. A step of the ticket graph maps it t
 _Avoid_: error code, category
 
 **Attempt**:
-One run of a step: a harness session or a command, run by its supervisor, which writes its step folder that the runner polls (ADR-0021, ADR-0057). Its result is kept in the pipeline state with its number and failure class, and its log and raw output in the telemetry, under its id `<where>/<name>`. A run resumed while an attempt ran rejoins it, under a new id, when it can; any other attempt left without a result is recorded as a crash and runs again. Its number is the next one of the step in the history, which the orchestrator chooses and the request carries. In the code the word names three things: the runner's `Attempt`, a `CommandAttempt` or an `AgentAttempt`, holds the attempt as an object while it runs, in memory only, and a rejoin builds a new one from its step folder; `SupervisedAttempt` is its process, as its supervisor starts, finds and stops it; `StepAttempt` is its line of the history, with its number and result.
+One run of a step: a harness session or a command, run by its supervisor, which writes its step folder that the runner polls ([IDR](../idr/runner.md#supervisors-and-step-folders)). Its result is kept in the pipeline state with its number and failure class, and its log and raw output in the telemetry, under its id `<where>/<name>`. A run resumed while an attempt ran rejoins it, under a new id, when it can; any other attempt left without a result is recorded as a crash and runs again. Its number is the next one of the step in the history, which the orchestrator chooses and the request carries. In the code the word names three things: the runner's `Attempt`, a `CommandAttempt` or an `AgentAttempt`, holds the attempt as an object while it runs, in memory only, and a rejoin builds a new one from its step folder; `SupervisedAttempt` is its process, as its supervisor starts, finds and stops it; `StepAttempt` is its line of the history, with its number and result.
 _Avoid_: run log, transcript
 
 **Orchestrator's work**:
-What the orchestrator runs itself in a working copy, in the working copy's turn: preparing it, a checkpoint, the write scope's check, a restore, a record line, a push, a ticket's landing, a release. The trace tells each piece's kind, when it joined the queue, when its turn came and whether it ended ok or ko, never its script (ADR-0062). The viewer counts it before or after the attempt it surrounds, and a ticket's landing and release, and the feature's own work, in the feature's lane.
+What the orchestrator runs itself in a working copy, in the working copy's turn: preparing it, a checkpoint, the write scope's check, a restore, a record line, a push, a ticket's landing, a release. The trace tells each piece's kind, when it joined the queue, when its turn came and whether it ended ok or ko, never its script (IDR telemetry-and-viewer). The viewer counts it before or after the attempt it surrounds, and a ticket's landing and release, and the feature's own work, in the feature's lane.
 _Avoid_: housekeeping, overhead, git ops
 
 **Supervisor**:
-What runs an attempt's process in its working copy, finds it again and stops it, as `adapters.runner.supervisor` names it (ADR-0057): `none`, the default, runs it attached to the run, a child that a stopped run takes with it; `tmux` runs it detached in a step session, which outlives the run. Whatever the supervisor, the attempt writes its step folder. A step's start stops what both supervisors left in its working copy.
+What runs an attempt's process in its working copy, finds it again and stops it, as `adapters.runner.supervisor` names it ([IDR](../idr/runner.md#supervisors-and-step-folders)): `none`, the default, runs it attached to the run, a child that a stopped run takes with it; `tmux` runs it detached in a step session, which outlives the run. Whatever the supervisor, the attempt writes its step folder. A step's start stops what both supervisors left in its working copy.
 _Avoid_: launcher, executor, job runner
 
 **Step session**:
@@ -134,7 +134,7 @@ The `tmux` session an attempt runs in under the `tmux` supervisor, `step-<step>-
 _Avoid_: tmux job, background session
 
 **Run session**:
-The `tmux` session a feature's orchestrator runs in, `run-<feature>`, on the working copy's own run server (`bernard-run-<cksum of the working copy's path>`), apart from the step sessions' server (ADR-0047). The working copy is the checkout with the local runner, the feature's workspace on Coder. `bernard run` and `bernard resume` start it and return; it outlives the developer's terminal, and `bernard attach` follows it.
+What a feature's orchestrator runs in, apart from the command that started it: with the local runner and `supervisor: 'none'`, a process of its own; otherwise the `tmux` session `run-<feature>`, apart from the step sessions ([IDR](../idr/runner.md#the-run-session)). Its working copy is the checkout with the local runner, the feature's workspace on Coder. `bernard run` and `bernard resume` start it and return; it outlives the developer's terminal, and `bernard attach` follows it.
 _Avoid_: background run, detached run
 
 **Left**:
@@ -150,11 +150,11 @@ Where an attempt writes, in its working copy, whatever its supervisor: `<scratch
 _Avoid_: step directory, session folder
 
 **Usage**:
-What an attempt, a harness session or a command, used: its duration, which the runner measures, and the input and output tokens, the cost in dollars or the AI credits its harness reports. On the Coder and the local runner, the runner also measures its machine usage: `cpuMs`, the CPU time of the processes the attempt waited for, from the shell's `times` once it ended, and `peakMemoryBytes`, the highest memory its processes held together, which a **Meter** samples, with `machine`, the `runner`, `platform` and `method` that measured them. A field a harness or a meter cannot give is absent, never 0, and `machine` goes with a figure only. A measure never changes an attempt's result or exit code; a stopped or crashed attempt keeps the peak measured until then, and no CPU time. It is on the trace's `step.end` and on the `result` and `crash` lines of the record, with the model, the **Model tier** and the **Effort** of the session; the viewer and the demo's report sum it per ticket and per feature (ADR-0076).
+What an attempt, a harness session or a command, used: its duration, which the runner measures, and the input and output tokens, the cost in dollars or the AI credits its harness reports. On the Coder and the local runner, the runner also measures its machine usage: `cpuMs`, the CPU time of the processes the attempt waited for, from the shell's `times` once it ended, and `peakMemoryBytes`, the highest memory its processes held together, which a **Meter** samples, with `machine`, the `runner`, `platform` and `method` that measured them. A field a harness or a meter cannot give is absent, never 0, and `machine` goes with a figure only. A measure never changes an attempt's result or exit code; a stopped or crashed attempt keeps the peak measured until then, and no CPU time. It is on the trace's `step.end` and on the `result` and `crash` lines of the record, with the model, the **Model tier** and the **Effort** of the session; the viewer and the demo's report sum it per ticket and per feature (IDR telemetry-and-viewer).
 _Avoid_: cost, consumption, metrics
 
 **Meter**:
-How the runner reads the memory of an attempt's processes on one platform, chosen by a probe in the working copy as a **Supervisor** is, and named by the `method` of the figure: `pss-smaps` on Linux, the proportional set size of each process, which splits a shared page among the processes sharing it; `footprint` on macOS, each process's own peak; none on Windows, where an attempt has no figure. Every two seconds it sums the memory of the attempt's launch script, its descendants and the processes whose environment holds the attempt's `BERNARD_ATTEMPT`, the detached ones among them, and keeps the highest sum in the **Step folder**. It misses a spike shorter than its interval (except `footprint`), the containers a step starts and the orchestrator's own cost. Figures of two methods are never compared (ADR-0076).
+How the runner reads the memory of an attempt's processes on one platform, chosen by a probe in the working copy as a **Supervisor** is, and named by the `method` of the figure: `pss-smaps` on Linux, the proportional set size of each process, which splits a shared page among the processes sharing it; `footprint` on macOS, each process's own peak; none on Windows, where an attempt has no figure. Every two seconds it sums the memory of the attempt's launch script, its descendants and the processes whose environment holds the attempt's `BERNARD_ATTEMPT`, the detached ones among them, and keeps the highest sum in the **Step folder**. It misses a spike shorter than its interval (except `footprint`), the containers a step starts and the orchestrator's own cost. Figures of two methods are never compared (IDR telemetry-and-viewer).
 
 **Effort**:
 The reasoning-effort setting of a step session: `low`, `medium`, `high`, `xhigh` or `max`. Claude Code only: set on a step as `effort`, or on a **Model tier** in `models.claudeCode.effort`, where the step's own wins; a project on Pi or Copilot refuses it, and a local `copilot` over a team on Claude Code ignores it. Unset, the harness's default applies. The record holds the effort a session ran with.
@@ -173,11 +173,11 @@ The value of an env var the factory reads and marks secret, such as a harness's 
 _Avoid_: credential, token
 
 **Redaction**:
-Replacing a secret with `[REDACTED:<name>]` in each line and handoff of a record, before the runner commits it. A secret a session wrote in a file of the record, in a file's name, or in the slug that names the feature branch is not redacted: the commit fails, naming the file and the rule, and nothing is committed or pushed.
+Replacing a secret with `[REDACTED:<name>]` in each line and handoff of a record, before it is stored. A secret a session wrote in a file of the record, in a file's name, or in the slug that names the feature branch is not redacted: the write fails, naming the file and the rule, and nothing is stored.
 _Avoid_: masking, scrubbing
 
 **Trace**:
-A run's telemetry events, one per line, as `bernard run` writes them through the telemetry port: every state the actors pass through, every step's request, outcome, handoff and usage, every decision and environment, and the orchestrator's work between sessions. The run viewer follows it. Unlike a record, it is not committed on a code branch and a run does not resume from it. With the `branch` telemetry adapter, a run's trace, minus its session logs, is archived on the `bernard/runs` branch when the run ends (ADR-0073). With an OpenTelemetry endpoint set, the same events are also pushed as the run's spans (ADR-0048); what such a backend calls a trace is that span tree, not this term.
+A run's telemetry events, one per line, as `bernard run` writes them through the telemetry port: every state the actors pass through, every step's request, outcome, handoff and usage, every decision and environment, and the orchestrator's work between sessions. The run viewer follows it. Unlike a record, it is not committed on a code branch and a run does not resume from it. With the `branch` telemetry adapter, a run's trace, minus its session logs, is archived on the `bernard/runs` branch when the run ends (IDR telemetry-and-viewer). With an OpenTelemetry endpoint set, the same events are also pushed as the run's spans (IDR telemetry-and-viewer); what such a backend calls a trace is that span tree, not this term.
 _Avoid_: journal, record, run log
 
 **Actor**:
@@ -196,7 +196,7 @@ A verdict that the code is right, carrying a proof: a located citation or a conc
 _Avoid_: rebuttal, dispute, won't fix
 
 **Write scope**:
-The paths a step, a command step too, may change, set in the overlay and keyed by the step's id (a segment call's step is `<call>--<step>`). The orchestrator restores any other file the step changed and fails the step. The check runs after the session, as a step of its own: git calls that keep failing block the step with the git error, holding the session's outcome, and `bernard resume --retry` checks again with no second session.
+The paths a step, a command step too, may change, set in the overlay and keyed by the step's id (a segment call's step is `<call>--<step>`). The orchestrator restores any other file the step changed, but those that match a git ignore rule, and fails the step, unless it returned `blocked`. The check runs after the session, as a step of its own: git calls that keep failing block the step with the git error, holding the session's outcome, and `bernard resume --retry` checks again with no second session.
 _Avoid_: permissions, sandbox
 
 **Fresh start**:

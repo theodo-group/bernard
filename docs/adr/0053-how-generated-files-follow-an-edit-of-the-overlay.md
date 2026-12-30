@@ -38,15 +38,14 @@ The hook must never stand in the way of a session. A project can have the genera
 
 A Claude Code PostToolUse hook rendered by sync.
 
-- The claude-code harness emits `.claude/hooks/sync-factory.sh`, a generated file in the lock, and merges into `.claude/settings.json` one `PostToolUse` group: matcher `Edit|Write|MultiEdit|NotebookEdit`, the command `[ -f "$CLAUDE_PROJECT_DIR/.claude/hooks/sync-factory.sh" ] || exit 0; sh "$CLAUDE_PROJECT_DIR/.claude/hooks/sync-factory.sh"`, a 60 s timeout. A sync replaces that command wherever it is and keeps every other setting and hook. It refuses settings whose `hooks` or `hooks.PostToolUse` has another shape rather than overwrite them.
-- The script exits 0 when `CLAUDE_PROJECT_DIR` is empty, when `.factory/node_modules/.bin/bernard` is not an executable file, or when `node` is not on the `PATH`. It skips, without starting node, a payload that does not contain `.factory`, then pipes the payload to `bernard sync --hook`.
-- `bernard sync --hook` syncs only when the payload's `file_path` or `notebook_path`, resolved against the session's directory, lies in `.factory/`, compared as given, through symlinks, and with only its folder resolved, against `.factory/` as given and resolved. `node_modules/` and `factory.lock.json` do not count. When the sync fails, it prints the reason on stderr and exits 2: Claude Code hands it to the session, which fixes the overlay.
-- Every writing `bernard sync` takes a lock, a file in the OS temp folder named after the project's real path, so no checkout sees it. A second sync waits for it, 30 s at most, then fails naming the process that holds it. A lock whose process is gone is taken over.
+- `bernard sync` renders the hook with the other generated files and registers it in the project's Claude Code settings, keeping the rest of them.
+- After a file edit of the session, it syncs when the edited file is in the overlay, and only then.
+- Where bernard cannot run, it does nothing. A sync that refuses hands its reason to the session, which fixes the overlay.
+- Writing syncs of a project run one at a time.
 
 ## Consequences
 
-- A project on Claude Code commits `.claude/hooks/sync-factory.sh` and a `PostToolUse` entry in `.claude/settings.json`; the lock lists both.
-- An edit through `Bash` (`sed -i`, a script) does not trigger the hook: the agent runs `bernard sync` itself, as before.
-- A step whose write scope covers `.factory/**` also needs the generated files in its scope (`.claude/**`), since the hook writes them during the step.
-- A teammate whose installed bernard predates `--hook` gets a usage error on edits of `.factory/` until they reinstall the factory, as `bernard sync` already asks them to.
+- A project on Claude Code commits the hook and its registration.
+- An edit made through a shell command starts no hook: the agent runs `bernard sync` itself.
+- A step that may write the overlay also needs the generated files in its write scope, since the hook writes them during the step.
 - Pi and GitHub Copilot get no hook: their harness packages would each need their own.

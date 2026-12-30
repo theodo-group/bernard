@@ -45,6 +45,17 @@ async function requestsWhenFailingOnce(steps: Record<string, unknown>, failing: 
 }
 
 describe('handoff directories', () => {
+  const lintRequest: StepRequest = {
+    feature: id.FEATURE,
+    ticket: id.FIRST_TICKET,
+    step: StepId.parse('lint'),
+    command: 'pnpm lint',
+    timeout: 600_000,
+    attempt: 2,
+    branch: BranchName.parse('ticket/invoices-01'),
+    baseBranch: BranchName.parse('feat/invoices'),
+  }
+
   it('points a step sent back by a failure to the failed attempt’s handoff', async () => {
     const requests = await requestsWhenFailingOnce(
       {
@@ -69,17 +80,7 @@ describe('handoff directories', () => {
   })
 
   it('gives a command step the handoff directory of its attempt, like a skill step', () => {
-    const request: StepRequest = {
-      feature: id.FEATURE,
-      ticket: id.FIRST_TICKET,
-      step: StepId.parse('lint'),
-      command: 'pnpm lint',
-      timeout: 600_000,
-      attempt: 2,
-      branch: BranchName.parse('ticket/invoices-01'),
-      baseBranch: BranchName.parse('feat/invoices'),
-    }
-    expect(withHandoffDirs('docs/features', request)).toMatchObject({
+    expect(withHandoffDirs('docs/features', lintRequest)).toMatchObject({
       command: 'pnpm lint',
       handoffDir: 'docs/features/invoices/.pipeline/01/lint-2',
     })
@@ -87,14 +88,7 @@ describe('handoff directories', () => {
 
   it('points a step reached after an exhausted step to that step’s handoff, next to its own failed attempt’s', () => {
     const request: StepRequest = {
-      feature: id.FEATURE,
-      ticket: id.FIRST_TICKET,
-      step: StepId.parse('lint'),
-      command: 'pnpm lint',
-      timeout: 600_000,
-      attempt: 2,
-      branch: BranchName.parse('ticket/invoices-01'),
-      baseBranch: BranchName.parse('feat/invoices'),
+      ...lintRequest,
       failures: [
         { step: { id: StepId.parse('code-review'), attempt: 3 }, exhausted: true },
         { step: { id: StepId.parse('lint'), attempt: 1 } },

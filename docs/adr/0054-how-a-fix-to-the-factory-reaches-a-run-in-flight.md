@@ -9,7 +9,7 @@ A run stalls on a bug of the factory, the fix lands on main, and someone resumes
 1. **The launcher**, the `bernard` on the developer's machine that sends `bernard resume` or the viewer's launch: the developer's checkout.
 2. **The orchestrator**, in the feature's working copy (ADR-0047): the `bernard` of `.factory/node_modules/.bin`, so the version the feature branch pins. In this repo it is `packages/cli/src` of the feature branch (ADR-0016): the code the feature works on drives the feature, and a feature that changes the orchestrator drives itself with its unfinished code.
 3. **The steps**, in the tickets' working copies: the `.claude/` rendered on the ticket branch, cut from the feature branch, cut from an older base.
-4. **The workspaces**: the feature's workspace is never updated (`update: false`), and a ticket's is updated to the active template version, on a local Coder only (ADR-0064). The tools the template installs in the home volume, `claude`, `gh`, `coder` and `jq`, are installed only when missing, so they keep their first version.
+4. **The workspaces**: the feature's workspace is never updated (`update: false`), and a ticket's is updated to the active template version, on a local Coder only (ADR-0064). The `coder` CLI the template installs in the home volume is installed only when missing, so it keeps its first version.
 5. **The records**: the attempts the bug failed stay in the record, and count against the step's retries (ADR-0020).
 
 Nothing says so either: a resume prints nothing about the version it runs, and `docs/recipes/operate.md` tells a human to park a ticket and "run it again once it is fixed".
@@ -64,22 +64,23 @@ Which template builds a workspace:
 
 ## Decision
 
-Detect, ask, and update on `--update-factory`; the base tip's `bernard` drives the run; each workspace runs the template its branch's lock pins. They are the only options with no 🔴 and no 🟠.
+Detect, ask, and update when the human says so; the base tip's `bernard` drives the run; each workspace runs the template its branch's lock pins. They are the only options with no 🔴 and no 🟠.
 
-- **The driving `bernard`.** The orchestrator runs the `bernard` of the base branch's tip, installed in the feature's working copy apart from the code under work: a second checkout of `origin/<base>`, with its own install, beside `~/work`. In this repo it is the base's source; in a project, the `.factory/` the base pins. The run session starts it (ADR-0047), and installs it again when the base moved since the last install.
-- **The template's pin.** `bernard sync` writes the hash of the template folder (ADR-0064) in `.factory/factory.lock.json`, and `sync --check` fails when it is stale. A workspace is created with `--template-version <hash>` from its branch's lock, and moved to that version by a build on it, through Coder's API, before a step runs there. A version Coder lacks is pushed without being promoted, on any Coder. Promoting stays a human's, on a shared Coder: bernard prints the command. On a local Coder, bernard promotes it as before.
-- **What is behind.** A run's factory is behind when the base branch's lock names another factory version, another template hash, or other generated files than the feature branch's lock, or when a workspace's home holds a tool at another version than the template pins.
-- **The check.** `bernard resume`, from the terminal or the viewer, checks whether the run's factory is behind before it starts the run session. When it is, it names each gap, with the version the run has and the base's, and says that a resume without the update runs the old factory. At a terminal, or in the viewer, it asks `Update the factory of this run? [Y/n]`. Without either, it refuses, naming `--update-factory`. The message is written for an agent reading the output as much as for a human: it is the context an agent gets, when it needs it.
-- **`--update-factory`.** It merges the base branch into the feature branch, then the feature branch into each ticket branch in flight, and pushes them; a conflict stops the update, naming the branch and its files, with nothing recorded. It moves each workspace of the run to the template its branch's lock now pins, and reinstalls the tools whose version differs. It writes a `factory` line in the feature's record, with the factory version and the template hash. Each step whose last attempt failed, or whose retries are used up, runs again as its next attempt: the attempts before the `factory` line no longer count against its retries, and stay in the record. A block a human set stays (ADR-0049).
-- The run prints each layer it updated, from which version to which.
+- **The driving `bernard`.** The orchestrator runs the `bernard` of the base branch's tip, installed in the feature's working copy apart from the code under work.
+- **The template's pin.** `bernard sync` pins the template in the project's factory lock, and CI refuses a stale pin. A workspace is created from, and moved to, the version its own branch pins, pushed without being promoted when the Coder lacks it. Promoting on a shared Coder stays a human's.
+- **What is behind.** A run's factory is behind when the base pins another factory, template, tool version or generated files than the run has.
+- **The check.** A resume, from the terminal or the viewer, looks for it before the run starts. It names each gap, for an agent reading the output as much as for a human, and asks before updating. Where it cannot ask, it refuses and names the flag that updates.
+- **The update.** It merges the base into the feature branch, then the feature branch into each ticket branch in flight, and pushes them; a conflict stops it, with nothing recorded. It moves the run's workspaces to the pinned template and records the update in the feature's record.
+- **The retries.** A step that failed or ran out of retries runs again: the attempts before the update no longer count, and stay in the record. A block a human set stays (ADR-0049).
+- The run says each layer it updated, from which version to which.
 
-This amends ADR-0016, whose orchestrator ran the source of the feature branch; ADR-0020, whose replay counts a step's retries from its last `factory` line; ADR-0047, whose run session starts the base's `bernard`; and ADR-0064, whose workspaces follow the active version and whose shared Coder got no push.
+This amends ADR-0016, whose orchestrator ran the source of the feature branch; ADR-0020, whose replay counts a step's retries from the last update; ADR-0047, whose run session starts the base's `bernard`; and ADR-0064, whose workspaces follow the active version and whose shared Coder got no push.
 
 ## Consequences
 
 - A fix to the factory reaches a run in flight through one command, which says what it changed.
 - An update brings all of the base into the feature and its tickets, not only the factory: their pull requests show the merge.
 - A feature of this repo that changes the orchestrator is driven by main's orchestrator until it lands.
-- A shared Coder collects unpromoted template versions, one per pinned hash: its admin prunes them.
-- The lock changes whenever core's `main.tf` or the project's Dockerfile does, so `check:sync` fails until it is synced.
-- `docs/recipes/operate.md`'s "run it again once it is fixed" names `--update-factory` once it ships.
+- A shared Coder collects unpromoted template versions, one per pin: its admin prunes them.
+- The lock changes whenever the template does, so a project must sync it.
+- The guide that tells a human to run a parked step again once it is fixed names the update once it ships.

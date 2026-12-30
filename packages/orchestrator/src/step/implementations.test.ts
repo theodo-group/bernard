@@ -16,7 +16,7 @@ describe('running a step', () => {
     aStepRequest({ step: implement, handoff: HandoffName.parse('implement'), ...override })
   const run = (
     pipeline: ReturnType<typeof aPipeline>,
-    { scripted, changes }: { scripted: Parameters<typeof fakeRunner>[0]; changes: string[][] },
+    { scripted, changes }: { scripted?: Parameters<typeof fakeRunner>[0]; changes: string[][] },
   ) => {
     const { runner } = fakeRunner(scripted)
     const { workingCopy, restored, saved } = fakeWorkingCopy({ implement: changes })
@@ -35,7 +35,7 @@ describe('running a step', () => {
   const scoped = aPipeline({ scopes: { implement: { write: ['src/**'] } } })
 
   it('fails the step with the out-of-scope-write class, and restores what was written outside', async () => {
-    const { outcome, restored } = run(scoped, { scripted: {}, changes: [['src/a.ts', 'README.md']] })
+    const { outcome, restored } = run(scoped, { changes: [['src/a.ts', 'README.md']] })
 
     expect(await outcome).toMatchObject({ result: 'failed', failureClass: OUT_OF_SCOPE_WRITE })
     expect(restored).toEqual([['README.md']])
@@ -43,7 +43,6 @@ describe('running a step', () => {
 
   it('leaves the record and the files inside the scope alone', async () => {
     const { outcome, restored } = run(scoped, {
-      scripted: {},
       changes: [['src/a.ts', 'docs/features/x/.pipeline/01/implement-1/handoff.json']],
     })
 

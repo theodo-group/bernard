@@ -815,7 +815,7 @@
     "answer": "Answer",
     "starting": "Starting…",
     "driven": "A process drives the feature: the actions come back when it stops.",
-    "inbox": "A process drives the feature: the gate’s answer goes to it, the other actions come back when it stops.",
+    "inbox": "A process drives the feature: gate answers and retries go to it, the other actions come back when it stops.",
     "resuming": "A process resumes the feature: the page moves to its run as soon as it starts.",
     "allow": {
       "button": "Allow and retry",

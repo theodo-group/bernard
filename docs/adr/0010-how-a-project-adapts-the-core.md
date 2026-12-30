@@ -39,13 +39,7 @@ An overlay with Handlebars slots, declared overrides and a TypeScript config. An
 - add skills, agents and steps;
 - edit the pipeline.
 
-A step's handoff is extended in `handoffs`, with the `z` that `@theodo/bernard/config` re-exports: the project's schemas and the core's come from one Zod, the one the factory's version pins (ADR-0011), so they compose into one schema. Amended by ADR-0052: `handoffs` holds named handoffs, and a step answers with the one of its name, or the one it names in its `handoff` field, whatever skill it runs (ADR-0025):
-
-- an entry with the name of a core handoff adds fields to it: an overlay cannot redeclare a core field, so it can neither remove nor loosen one;
-- any other entry is a handoff of its own;
-- a step with no handoff of its name that names none hands off the default `{ summary }`, and `bernard sync` warns that the next steps get only prose.
-
-Loading the config fails on a step that names a handoff neither the core nor the overlay declares, on an entry no step answers with, on a core field declared again, or on a shape that does not export to draft-7 JSON Schema (ADR-0025).
+An overlay also extends what a step hands off, and never loosens it (ADR-0025).
 
 Replacing a whole core skill or agent is allowed only as a declared `override` with a reason. `bernard sync` flags it whenever the core version of that item changes.
 

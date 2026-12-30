@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSyn
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { FactoryConfig, ModelTier } from '@bernard/contracts/config'
-import { readEnv, variablesOf } from '@bernard/contracts/env'
+import { type EnvSpec, readEnv, variablesOf } from '@bernard/contracts/env'
 import {
   CLAUDE_CODE_ENV,
   type ClaudeCodeEnv,
@@ -14,6 +14,8 @@ import { COPILOT_ENV, type CopilotEnv } from '@bernard/harness-copilot/driver'
 import { ConfigError } from '#cli/config.ts'
 import { exec } from '#cli/processes/process.ts'
 import { probeClaude } from './claude-probe.ts'
+
+const HOME_ENV = { home: { name: 'HOME', secret: false } } as const satisfies EnvSpec
 
 export class CredentialsError extends ConfigError {}
 
@@ -109,7 +111,7 @@ async function useCurrent(
 }
 
 function savedTokenFile(env: Record<string, string | undefined>): string {
-  return join(env.HOME ?? homedir(), '.config', 'bernard', 'claude-oauth-token')
+  return join(readEnv(HOME_ENV, env).home ?? homedir(), '.config', 'bernard', 'claude-oauth-token')
 }
 
 function savedToken(file: string): string | undefined {

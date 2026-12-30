@@ -57,10 +57,11 @@ describe('the counts of the attempt drawer', () => {
   })
 
   it('holds each plural form of every attempt count its language asks for: one and other, and many in French', () => {
-    const flat = (texts: object, path: string): string[] =>
-      Object.entries(texts).flatMap(([key, value]) =>
+    function flat(texts: object, path: string): string[] {
+      return Object.entries(texts).flatMap(([key, value]) =>
         typeof value === 'object' ? flat(value, `${path}.${key}`) : [`${path}.${key}`],
       )
+    }
     const bases = flat(enCatalogue.attempt, 'attempt')
       .filter((key) => key.endsWith('_one'))
       .map((key) => key.slice(0, -'_one'.length))

@@ -1,6 +1,6 @@
 # How an interrupted run resumes
 
-Accepted, amended by ADR-0021, ADR-0049, ADR-0059, ADR-0060, ADR-0063 and ADR-0067 · 2026-10-21
+Accepted · 2026-10-21
 
 ## Context
 
@@ -33,22 +33,15 @@ ADR-0017 committed each ticket's record on its branch, but left resuming an inte
 
 ## Decision
 
-Replay the records. The records become the run's full event log, and a run resumes by replaying them. No state file is stored.
+Replay the records. They become the run's full event log, and a run resumes by folding them into fresh machines, then carrying on. No state file is stored.
 
-- The record's `log.jsonl` also holds every event that moves a machine besides a step's result: gate decisions, `decide-and-log` ones included, human events (`gate.approved`, `gate.changesRequested`, `pr.merged`, `retry`), and, in the feature's record, the landing of a ticket that merges itself (ADR-0041). The orchestrator appends them and the runner commits them like step results.
-- The first line of the `feature/` record holds the pipeline the run started with. A resumed feature replays against it, not against the current config, so it finishes on the graph it started with.
-- `bernard resume <feature>` reads the `feature/` record and each ticket's record, from the local branch first and from the remote branch when there is no local one. It folds their lines into fresh machines, then carries on. It fails when the feature has no record.
-- A step that was running when the run stopped has no result in the record. It is logged as a crash, counts against `maxCrashes`, and runs again. Amended by ADR-0021: a runner that can find the step, still running or finished, follows it or reads it instead.
-- Amended by ADR-0060: an `allow` line, a human event of a ticket, carries the paths its steps may write besides their scope. The replay adds them to the ticket's context and takes the event as a `retry`.
-- Amended by ADR-0067: a `retry` line may carry `from`, a run step of the ticket's graph. The replay takes it as the event the live run took.
-- Amended by ADR-0049: a `block` line, a human event, can follow a step with no result. The replay leaves that step running for the block to take, and logs no crash.
-
-Where gate pull requests point stays open: it belongs with the forge port.
+- **The record holds every event that moves a machine**, not only the results of the steps: what a human decided, and what a policy decided in their place.
+- **A resumed feature runs the pipeline it started with**, which its record holds, not the current config's: it finishes on the graph it started with.
+- **A step that was running when the run stopped has no result.** It is a crash, counted as one, and runs again, unless the runner can find it, still running or finished (ADR-0021), or a human blocked it (ADR-0049).
+- **Resuming and starting over are both explicit.** A run refuses a feature that has a record, rather than guess which one the human wants.
 
 ## Consequences
 
-- `persist()` and `restore()` are deleted.
-- `bernard run` refuses a feature that has a record, and suggests `bernard resume`, or `bernard run --fresh` to start again from the base branch: each ticket's working copy goes and its branches are reset to the base, then the feature's branch is reset to the base and force-pushed, record included. Clearing the records alone is not enough: a branch left on an earlier run's commits brings back their code, and misses what the base gained since. Resuming and discarding are always explicit.
-- `bernard run <feature> -t <id> --fresh` does the same for one ticket, and the started tickets that depend on it: their working copies and branches are reset to their base branches, and their records are kept, with a `fresh` line recording the start. The earlier attempts stay in the records and in their step folders.
-- A ticket's record counts as the feature's, whether or not the feature's record lists the ticket: the runner finds the tickets' records on the branches `ticket/<feature>-*`. A feature's record that lost its `tickets` line, to a rejected push for instance, can no longer leave a ticket's record behind for the next run to append to.
-- A ticket's branch carries a commit for each gate decision and human event, besides one per step.
+- Every new event of a machine needs its line in the record, and its place in the replay.
+- Starting over resets the branches as well as the records: a branch left on an earlier run's commits would bring back their code, and miss what the base gained since.
+- A ticket's record counts as the feature's whether or not the feature's record lists the ticket, so one whose listing was lost is never left behind for the next run to add to.

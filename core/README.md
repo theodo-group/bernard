@@ -1,6 +1,6 @@
 # Core content
 
-`core/` holds the files the package ships beside the engine: the scripts the core's prompts run, and the reference Coder template. The core's prompts, slots and subagents are TypeScript, in [packages/contracts/src/core/](../packages/contracts/src/core/), which projects import as `@theodo/bernard/prompts` (ADR-0078, ADR-0079).
+`core/` holds the files the package ships beside the engine: the scripts the core's prompts run, and the reference Coder template. The core's prompts, slots and subagents are TypeScript, in [packages/contracts/src/core/](../packages/contracts/src/core/), which projects import as `@theodo/bernard/prompts` ([IDR](../docs/idr/overlay-and-harness-rendering.md)).
 
 ## Layout
 

@@ -32,6 +32,27 @@ function holdLock(cwd: string, feature: string) {
   writeFileSync(join(locks, `${feature}.lock`), JSON.stringify({ pid: process.pid, since: new Date().toISOString() }))
 }
 
+const PAYROLL_LOG = 'docs/features/payroll/.pipeline/feature/log.jsonl'
+
+function commitUnparsablePayroll(cwd: string) {
+  commitRecordsOnRemote(cwd, {
+    files: { [PAYROLL_LOG]: `${JSON.stringify({ at: '2026-10-26T10:00:00.000Z', kind: 'start' })}\n` },
+    message: 'a record that does not parse',
+  })
+}
+
+function commitUnparsableAndUnreplayable(cwd: string, { at, message }: { at: string; message: string }) {
+  const result = (step: string) =>
+    JSON.stringify({ at, kind: 'result', step, attempt: 1, outcome: { result: 'passed', decisions: [] } })
+  commitRecordsOnRemote(cwd, {
+    files: {
+      [PAYROLL_LOG]: `${JSON.stringify({ at, kind: 'start' })}\n`,
+      'docs/features/customers/.pipeline/01/log.jsonl': `${result('implement')}\n${result('deploy')}\n`,
+    },
+    message,
+  })
+}
+
 describe.concurrent('the status of a feature', () => {
   let cwd: string
   // WARNING: building the records spawns dozens of git processes, too slow for the default timeout when the suite runs in parallel.
@@ -204,14 +225,8 @@ describe.concurrent('the status of a feature', () => {
 
   it('lists apart, with why, a feature whose record does not parse and one whose record does not replay', async () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z', customers: '2026-10-25T10:00:00.000Z' })
-    const at = '2026-10-26T10:00:00.000Z'
-    const result = (step: string) =>
-      JSON.stringify({ at, kind: 'result', step, attempt: 1, outcome: { result: 'passed', decisions: [] } })
-    commitRecordsOnRemote(cwd, {
-      files: {
-        'docs/features/payroll/.pipeline/feature/log.jsonl': `${JSON.stringify({ at, kind: 'start' })}\n`,
-        'docs/features/customers/.pipeline/01/log.jsonl': `${result('implement')}\n${result('deploy')}\n`,
-      },
+    commitUnparsableAndUnreplayable(cwd, {
+      at: '2026-10-26T10:00:00.000Z',
       message: 'a record that does not parse, and one that does not replay',
     })
 
@@ -233,14 +248,8 @@ describe.concurrent('the status of a feature', () => {
 
   it('lists a feature whose record does not parse beyond the latest, and one whose record does not replay only among them', async () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z', customers: '2026-10-10T10:00:00.000Z' })
-    const at = '2026-10-11T10:00:00.000Z'
-    const result = (step: string) =>
-      JSON.stringify({ at, kind: 'result', step, attempt: 1, outcome: { result: 'passed', decisions: [] } })
-    commitRecordsOnRemote(cwd, {
-      files: {
-        'docs/features/payroll/.pipeline/feature/log.jsonl': `${JSON.stringify({ at, kind: 'start' })}\n`,
-        'docs/features/customers/.pipeline/01/log.jsonl': `${result('implement')}\n${result('deploy')}\n`,
-      },
+    commitUnparsableAndUnreplayable(cwd, {
+      at: '2026-10-11T10:00:00.000Z',
       message: 'an older record that does not replay, and one that does not parse',
     })
 
@@ -274,11 +283,7 @@ describe.concurrent('the status of a feature', () => {
 
   it('names the unreadable features when no other feature is left to resume', async () => {
     const cwd = await project({})
-    const at = '2026-10-26T10:00:00.000Z'
-    commitRecordsOnRemote(cwd, {
-      files: { 'docs/features/payroll/.pipeline/feature/log.jsonl': `${JSON.stringify({ at, kind: 'start' })}\n` },
-      message: 'a record that does not parse',
-    })
+    commitUnparsablePayroll(cwd)
 
     const refused = pickResumable(cwd, branchRecordReads)
 
@@ -290,11 +295,7 @@ describe.concurrent('the status of a feature', () => {
 
   it('prints only the unreadable features, once each, when no feature reads', async () => {
     const cwd = await project({})
-    const at = '2026-10-26T10:00:00.000Z'
-    commitRecordsOnRemote(cwd, {
-      files: { 'docs/features/payroll/.pipeline/feature/log.jsonl': `${JSON.stringify({ at, kind: 'start' })}\n` },
-      message: 'a record that does not parse',
-    })
+    commitUnparsablePayroll(cwd)
     holdLock(cwd, 'payroll')
 
     const { status, stdout, stderr } = spawnSync(process.execPath, [bin, 'status', '--cwd', cwd], { encoding: 'utf8' })
@@ -307,11 +308,7 @@ describe.concurrent('the status of a feature', () => {
 
   it('prints the unreadable features above the features that read', async () => {
     const cwd = await project({ invoices: '2026-10-20T10:00:00.000Z' })
-    const at = '2026-10-26T10:00:00.000Z'
-    commitRecordsOnRemote(cwd, {
-      files: { 'docs/features/payroll/.pipeline/feature/log.jsonl': `${JSON.stringify({ at, kind: 'start' })}\n` },
-      message: 'a record that does not parse',
-    })
+    commitUnparsablePayroll(cwd)
     // WARNING: without a live lock, `bernard status` asks the Coder runner whether it drives the running step of invoices, and CI has no `coder`.
     holdLock(cwd, 'invoices')
 

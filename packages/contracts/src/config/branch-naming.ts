@@ -26,7 +26,7 @@ export const branchNamingOf = (templates: BranchTemplates) => {
   const featureBranchPrefix = (feature: FeatureName) => withFeature(templates.feature, feature).slice(0, -SLUG.length)
   const ticketBranchPrefix = (feature: FeatureName) => withFeature(templates.ticket, feature).slice(0, -TICKET.length)
   return {
-    /** The branch a feature's upstream work and record are committed on, and its tickets start from (ADR-0029). */
+    /** The branch a feature's upstream documents are committed on, and its tickets start from (IDR branches-and-pull-requests). */
     featureBranch: (feature: FeatureName, slug?: string) =>
       BranchName.parse(
         slug === undefined
@@ -40,7 +40,7 @@ export const branchNamingOf = (templates: BranchTemplates) => {
       const prefix = featureBranchPrefix(feature)
       return branch.startsWith(prefix) && branch.length > prefix.length ? branch.slice(prefix.length) : undefined
     },
-    /** The branch a ticket's work and record are committed on. */
+    /** The branch a ticket's work is committed on. */
     ticketBranch: (feature: FeatureName, ticket: TicketId) =>
       BranchName.parse(`${ticketBranchPrefix(feature)}${ticket}`),
     ticketBranchPrefix,

@@ -134,7 +134,7 @@ feature: {
 },
 ```
 
-- **The `description`** sends a ticket to its graph: the core's `tickets` prompt reads it to write each ticket's `graph` ([ADR-0028](../adr/0028-several-ticket-flows-in-one-pipeline.md), [ADR-0065](../adr/0065-how-the-tickets-step-learns-the-graphs.md)).
+- **The `description`** sends a ticket to its graph: the core's `tickets` prompt reads it to write each ticket's `graph` ([ADR-0028](../adr/0028-several-ticket-flows-in-one-pipeline.md), [IDR](../idr/pipeline-graph.md#the-tickets-and-their-graphs)).
 - With several graphs, one without a description is refused, and a ticket that names none fails the `tickets` step.
 
 ## Run different kinds of work through named pipelines
@@ -184,7 +184,7 @@ defaultPipeline: 'feature',
 - `bernard run <slug> -p bugfix` runs the second; without `--pipeline`, `feature` runs.
 - Without a `defaultPipeline`, `bernard run` picks the pipeline at a terminal, and elsewhere lists the declared pipelines when the flag is missing.
 - The record keeps the pipeline's name, and a resumed feature goes on in it.
-- An upstream graph ends at `DELIVER`, from its `tickets` step, or at `DONE`, which [ends the feature without tickets](../overlay/pipeline.md#end-the-feature-without-tickets). A review is a gate step ([ADR-0071](../adr/0071-how-upstream-is-written.md)).
+- An upstream graph ends at `DELIVER`, from its `tickets` step, or at `DONE`, which [ends the feature without tickets](../overlay/pipeline.md#end-the-feature-without-tickets). A review is a gate step ([IDR](../idr/pipeline-graph.md#checks-at-load)).
 
 ## Run a pipeline with no feature to name
 

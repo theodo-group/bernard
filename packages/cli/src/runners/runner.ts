@@ -13,7 +13,7 @@ import type { Choose } from '#cli/terminal/pick.ts'
 
 export type TicketOwner = Required<Pick<RecordOwner, 'feature' | 'ticket'>>
 
-/** A runner adapter (ADR-0004): it runs the harness's sessions where each ticket's working copy lives. */
+/** A runner adapter (IDR ports-and-adapters): it runs the harness's sessions where each ticket's working copy lives. */
 export interface Runner extends StepRunner {
   rejoin: NonNullable<StepRunner['rejoin']>
   /** Checks, before anything else, that the runner can create the environments, and fixes what it may. */
@@ -31,9 +31,10 @@ export interface Runner extends StepRunner {
   park: (feature: FeatureName, ticket: TicketId) => Promise<void>
   /**
    * Frees what the feature's own working copy holds once the feature is delivered. Its branch stays. `archived` tells
-   * whether the run's trace was archived where it outlives its host, once the run wrote its end.
+   * whether the run's trace was archived where it outlives its host, once the run wrote its end, and `pushed` whether
+   * every record it committed reached the remote.
    */
-  releaseFeature: (feature: FeatureName, release: { archived: boolean }) => Promise<void>
+  releaseFeature: (feature: FeatureName, release: { archived: boolean; pushed: boolean }) => Promise<void>
   /**
    * Frees what the feature's own working copy, and the tickets' it still holds, take once the run is over undone, such
    * as a workspace's CPU and memory: their disk and branch stay, and a resumed run starts them again (ADR-0082). Once
@@ -43,7 +44,7 @@ export interface Runner extends StepRunner {
   parkFeature: (feature: FeatureName, park: { archived: boolean }) => Promise<void>
   /**
    * The files of a folder of the owner's working copy, as a base64 tar of paths from its root, for `Records.append`
-   * (ADR-0063). An empty text when the folder or the working copy is missing.
+   * (IDR records-and-resume). An empty text when the folder or the working copy is missing.
    */
   packFiles: (owner: RecordOwner, dir: string) => Promise<string>
   /**
@@ -56,7 +57,7 @@ export interface Runner extends StepRunner {
   ) => Promise<void>
   /**
    * Commits the documents of the feature's folder a passed upstream step wrote, on the feature's branch, and pushes it,
-   * naming it with the slug the step returned: its tickets start from it (ADR-0029). The line is the one that closes the
+   * naming it with the slug the step returned: its tickets start from it (IDR branches-and-pull-requests). The line is the one that closes the
    * step; any other line publishes nothing.
    */
   publishDocuments: (feature: FeatureName, line: RecordLine) => Promise<void>
@@ -80,14 +81,14 @@ export interface Runner extends StepRunner {
   restartFeature: (feature: FeatureName, baseBranch: BranchName) => Promise<void>
   /**
    * The slug of the branch the feature's working copy is on, once a step named it: a run that starts again
-   * keeps it (ADR-0029). Undefined while the branch is unnamed.
+   * keeps it (IDR branches-and-pull-requests). Undefined while the branch is unnamed.
    */
   featureSlug: (feature: FeatureName) => Promise<string | undefined>
 }
 
 /**
  * The request, with where the step writes its handoff and, when a failure sent it there, where the failed
- * attempt wrote its own: `<step>-<attempt>` in the ticket's record (ADR-0017).
+ * attempt wrote its own: `<step>-<attempt>` in the ticket's record (IDR records-and-resume).
  */
 export function withHandoffDirs(features: string, request: StepRequest): StepRequest {
   const dir = (step: StepId, attempt: number) => attemptDir(features, { owner: request, step, attempt })
@@ -103,7 +104,7 @@ export function withHandoffDirs(features: string, request: StepRequest): StepReq
 
 /**
  * Gives each step its handoff directory in the ticket's record, and the failed attempt's that sent it there
- * (ADR-0017).
+ * (IDR records-and-resume).
  */
 export function withHandoffs(runner: Runner, features: string): Runner {
   const { workingCopy } = runner
@@ -187,9 +188,9 @@ export interface RunnerContext {
   naming: BranchNaming
   driver: HarnessDriver
   launchOf: (request: AgentRequest) => Launch
-  /** The run's telemetry, where each session's raw output and readable log are written (ADR-0031). */
+  /** The run's telemetry, where each session's raw output and readable log are written (IDR telemetry-and-viewer). */
   telemetry: RunWriter
-  /** The project's features folder, where each record lives (ADR-0017). */
+  /** The project's features folder, where each record lives (IDR records-and-resume). */
   features: string
   /** The project's checkout on this machine, as an absolute path. */
   root: string
@@ -197,7 +198,7 @@ export interface RunnerContext {
   scratch: string
   /** The environment of the process that runs the factory: the local runner takes the machine's variables from it, the Coder runner runs `coder` in it. */
   env: Record<string, string | undefined>
-  /** What keeps the secrets of the factory's variables out of the records and handoffs it commits (ADR-0042). */
+  /** What keeps the secrets of the factory's variables out of the records and handoffs it commits (IDR records-and-resume). */
   secrets: Secrets
   pollMs?: number | undefined
   onEvent: (event: RunnerEvent) => void

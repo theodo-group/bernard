@@ -12,10 +12,11 @@ const PLURAL = /^(.+)_(zero|one|two|few|many|other)$/
 const VARIABLE = /\{\{\s*([\w.]+)\s*(?:,[^}]*)?\}\}/g
 type Entry = { categories: Set<string>; variables: Set<string> }
 
-const flatten = (value: unknown, prefix: string): [string, string][] =>
-  typeof value === 'object' && value !== null
+function flatten(value: unknown, prefix: string): [string, string][] {
+  return typeof value === 'object' && value !== null
     ? Object.entries(value).flatMap(([key, child]) => flatten(child, prefix === '' ? key : `${prefix}.${key}`))
     : [[prefix, String(value)]]
+}
 
 const entriesOf = (catalogue: unknown) => {
   const entries = new Map<string, Entry>()

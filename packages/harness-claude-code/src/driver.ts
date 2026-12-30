@@ -55,7 +55,7 @@ export function claudeCodeVariables(env: ClaudeCodeEnv): Record<string, string> 
 /**
  * Runs one step as a top-level `claude -p` session (ADR-0005): the step's prompt as the prompt, its subagents as
  * the session's agents, the request and the answer's contract in the system prompt, and the answer as structured
- * output, constrained by the step's schema (ADR-0025).
+ * output, constrained by the step's schema (IDR handoffs-and-review).
  */
 export function claudeCodeDriver(options: {
   model?: string

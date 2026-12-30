@@ -1,3 +1,4 @@
+import { readEnv } from '@bernard/contracts/env'
 import { githubToken } from '#cli/credentials/credentials.ts'
 import { GITHUB_TRACKER_ENV } from './env.ts'
 
@@ -23,11 +24,11 @@ function hostOf(apiUrl: string | undefined): string | undefined {
  * and would keep a token that expires after the login is renewed. The records redact it by its shape (ADR-0042).
  */
 export async function signInToken(env: Record<string, string | undefined>): Promise<string | undefined> {
-  const exported = env[GITHUB_TRACKER_ENV.token.name]
-  if (exported) {
-    return exported
+  const { token, apiUrl } = readEnv(GITHUB_TRACKER_ENV, env)
+  if (token) {
+    return token
   }
-  const hostname = hostOf(env[GITHUB_TRACKER_ENV.apiUrl.name])
+  const hostname = hostOf(apiUrl)
   if (hostname === undefined) {
     return undefined
   }

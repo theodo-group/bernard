@@ -9,6 +9,7 @@ import {
 } from '@bernard/contracts/pipeline/pipeline'
 import { BLOCK, DELIVER, DONE, TICKETS_STEP } from '@bernard/contracts/step/step'
 import {
+  and,
   assertEvent,
   assign,
   type DoneActorEvent,
@@ -50,7 +51,7 @@ export interface FeatureInput {
   feature: FeatureName
   pipeline: Pipeline
   naming: BranchNaming
-  /** The slug of a feature branch named before the run: the branch keeps it (ADR-0029). */
+  /** The slug of a feature branch named before the run: the branch keeps it (IDR branches-and-pull-requests). */
   slug?: string
   /** The tracker issue the feature started from. */
   trackerKey?: string
@@ -72,7 +73,7 @@ export type FeatureEvent =
 
 /**
  * Takes one feature through the project's upstream steps, then delivers its tickets, each in its own
- * child machine, in dependency order (ADR-0005, ADR-0007).
+ * child machine, in dependency order (IDR pipeline-graph, ADR-0007).
  */
 export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions = {}) {
   const shared = stepImplementations(pipeline, options)
@@ -252,7 +253,7 @@ export function createFeatureMachine(pipeline: Pipeline, options: MachineOptions
             'xstate.done.actor.*': { actions: ['markDone', 'startReadyTickets'] },
             'ticket.landed': { actions: ['markLanded', 'startReadyTickets'] },
           },
-          always: { guard: 'allDelivered', target: downstream.start },
+          always: { guard: and(['notHeld', 'allDelivered']), target: downstream.start },
         },
       }),
       [BLOCK]: parkedNode([...topSteps(graph), ...(delivers ? [...topSteps(downstream), TRACKING] : [])], {

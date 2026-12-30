@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the demo's Jaeger (ADR-0048), where a run's spans land: the `bernard-jaeger` container, OTLP/HTTP on
+# Starts the demo's Jaeger (IDR telemetry-and-viewer), where a run's spans land: the `bernard-jaeger` container, OTLP/HTTP on
 # 127.0.0.1:4318 and its UI on 16686. Already running: it is left as it is. `demo/scripts/down.sh` removes it.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"

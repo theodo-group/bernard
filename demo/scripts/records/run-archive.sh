@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shows that a run's trace outlives its workspace (ADR-0073): drives a run in a throwaway project on a fake `coder`, as if
+# Shows that a run's trace outlives its workspace (IDR telemetry-and-viewer): drives a run in a throwaway project on a fake `coder`, as if
 # hosted in its feature's workspace, with the branch telemetry adapter. Once delivered, `bernard/runs` on the remote holds the
 # run's trace ending with `run.end` `done` and no attempt log, the fake `coder` deletes `<feature>-plan` only after the run's
 # process has exited, and `bernard view` lists the run done (delivered) from the branch once its local copy is cut before `run.end`.

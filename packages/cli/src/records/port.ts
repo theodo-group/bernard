@@ -46,7 +46,7 @@ export interface RecordsContext {
   root: string
   /** The project's git-ignored folder for working files, from its root. */
   scratch: string
-  /** The project's features folder, where each record lives (ADR-0017). */
+  /** The project's features folder, where each record lives (IDR records-and-resume). */
   features: string
   secrets: Secrets
   /** The process's environment, where an adapter reads what it connects with. */
@@ -60,5 +60,5 @@ export type CreateRecords = (config: FactoryConfig['adapters']['records'], conte
 
 export type CreateRecordReads = (
   config: FactoryConfig['adapters']['records'],
-  context: Pick<RecordsContext, 'root' | 'features' | 'env'>,
+  context: Pick<RecordsContext, 'root' | 'scratch' | 'features' | 'env'>,
 ) => RecordReads

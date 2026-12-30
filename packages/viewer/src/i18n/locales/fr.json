@@ -840,7 +840,7 @@
     "answer": "Répondre",
     "starting": "Démarrage en cours…",
     "driven": "Un process pilote la feature : les actions reviennent quand il s’arrête.",
-    "inbox": "Un process pilote la feature : la réponse à la gate lui est transmise, les autres actions reviennent quand il s’arrête.",
+    "inbox": "Un process pilote la feature : les réponses aux gates et les relances lui sont transmises, les autres actions reviennent quand il s’arrête.",
     "resuming": "Un process reprend la feature : la page passe à son run dès qu’il démarre.",
     "allow": {
       "button": "Autoriser et relancer",

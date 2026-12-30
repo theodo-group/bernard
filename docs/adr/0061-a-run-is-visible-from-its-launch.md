@@ -33,16 +33,12 @@ The viewer named a run's feature from the `run.start` line of its trace, written
 
 The run's identity is an argument of the port's `start`. This amends ADR-0031, ADR-0045, ADR-0048 and ADR-0050.
 
-- A **run identity** is `{ feature, command, pid, startedAt }`, `command` being `run`, `resume` or `block`. `bernard run`, `resume` and `block` open the telemetry with it right after the feature's lock, before the harness's login and `runner.prepare`.
-- The `jsonl` adapter writes `run.json` in the run's folder, aside then renamed, before any trace line. A folder without a valid `run.json` is not a run.
-- `run.start` is replaced by `run.pipeline`, which holds the pipeline's name, the pipeline and the harness; `feature` and `resumed` leave the trace.
-- A run with no `run.pipeline` yet, not ended and not silent, is `preparing`. The viewer lists it under its feature, with its latest `environment` event. A `block` run is not listed.
-- A resume links to the latest earlier run of its feature by `command`, not by a `resumed` flag.
-- A launch ends once a run its feature's page shows, `preparing` or with its pipeline, lists the pid of its process and its feature, not by a time. A run whose driver the viewer cannot see, as a Coder workspace holds its lock, shows once its pipeline is traced.
-- The OTLP root and feature spans open when the run opens, at the identity's `startedAt`.
+- A run is opened with its identity, its feature, its command, its process and its start time, before its process does anything slow. The telemetry keeps it and lists it.
+- The trace no longer names the feature: the pipeline is on a line of its own, written once it is known.
+- A run with no pipeline yet, whose process still drives it, is preparing, and the viewer lists it under its feature.
+- A launch of the viewer is found by the process it started, not by a time.
 
 ## Consequences
 
-- A run written before has no `run.json`: the viewer does not list it, and the fixtures that hold old runs are rewritten. Nothing is kept for the old format (CLAUDE.md, _Project stage_).
-- A run that crashes in `prepare` ends `failed`, with its error.
-- Every adapter of the telemetry port implements the identity.
+- A run that crashes while it prepares ends failed, with its error.
+- Every adapter of the telemetry port keeps the identity.

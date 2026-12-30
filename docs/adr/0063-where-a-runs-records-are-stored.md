@@ -40,21 +40,19 @@ Three problems follow:
 
 ## Decision
 
-A records port, `adapters.records`, shipped with one adapter: a records branch in the same repo. It is the only option with no 🔴: no record is lost and no review sees one (1, 2), and a project picks its store (3), at the cost of retried pushes and of a resume that needs the store (4, 5).
+A records port, shipped with one adapter: a records branch in the same repo. It is the only option with no 🔴: no record is lost and no review sees one (1, 2), and a project picks its store (3), at the cost of retried pushes and of a resume that needs the store (4, 5).
 
-- **The port.** Every record line, handoff and file a step adds for review is written through `adapters.records`, and every reader reads through it. A record keeps its layout, a `feature/` folder and one folder per ticket (ADR-0017).
-- **The branch adapter**, the default, commits the records on a branch of their own, `bernard/records` unless the adapter names another. No pull request targets it and nothing merges it: it is factory data, not code. Each writer owns its folder, so a rejected push rebases and retries without a conflict. A resume reads the local branch first, then the remote's (ADR-0020).
-- **The working copy.** Steps still read their handoffs from `handoffDir`. `.pipeline/` is git-excluded in every working copy, so no code branch carries a record, under `per-feature` as under `per-ticket`.
-- **The readers.** A resume, `bernard status`, the `optimise` digest, the feature pull request's description (`ready-for-review`, ADR-0056), the tracker's duplicate check and `bernard run --fresh` read through the port.
-- **The digest** analyses a feature once its record says it ended, no longer once its record reaches a base branch, so a feature that ends on `report` is analysed too.
-- **What goes.** The record commits on code branches, the carrying of a `per-ticket` ticket's record to the feature's working copy (ADR-0051), and the `.gitattributes` folding of `.pipeline/`.
+- **The port.** Everything a record holds is written through it, and whoever reads a run from outside its working copies reads through it, a resume included. A step still reads its handoffs in its working copy.
+- **The core fixes the layout of a record**, and a project configures only its root. A layout per project would make every step and every prompt resolve its paths through the config, for a cosmetic gain.
+- **One record per ticket, and one for the feature's own steps.** Each writer owns its record, so tickets in parallel never conflict over one.
+- **The branch adapter**, the default, commits the records on a branch of their own. No pull request targets it and nothing merges it: it is factory data, not code. A run resumes from the machine that ran it when there is no remote.
+- **No code branch carries a record**, whatever the pull request mode.
+- **A record that cannot be written stops the run**, and no line is written after it: a record with a lost line is one no resume can replay.
 
 ## Consequences
 
-- Amends ADR-0017: a record is written through the records port, no longer committed on its ticket's branch. A record that cannot be written still stops the run.
-- Amends ADR-0020: a resume reads the records through the port.
-- Amends ADR-0051: under `per-ticket`, a ticket's record is not on the feature branch but in the records store, and the feature pull request holds the feature's upstream documents and reports.
-- Amends ADR-0055: the digest reads ended features from the records store.
-- ADR-0056's `report` loses no record: whatever the run pushed stays on the remote, and its records are in the store.
+- A feature is analysed once its record says it ended, not once its record reaches a base branch, so one that ends on `report` is analysed too (ADR-0056).
 - The feature's upstream documents, such as its plan, stay on the feature branch: they are not records.
-- Another repo or a database comes as an adapter once a project needs one (ADR-0013). The `mongodb` adapter now exists, beside `branch`: the decision is unchanged.
+- Every run of a project pushes to one branch, so a push may be refused because another landed first, and is tried again.
+- Another repo or a database comes as an adapter once a project needs one (ADR-0013).
+- What is only in a working copy's scratch folder, such as a review bundle, is not in the record and goes with the working copy.

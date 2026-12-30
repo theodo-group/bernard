@@ -66,7 +66,7 @@ function checkingRuns() {
     release = resolve
   })
   const runs: Parameters<Actions['run']>[0][] = []
-  const run = async (request: Parameters<Actions['run']>[0]): Promise<ActionResult> => {
+  async function run(request: Parameters<Actions['run']>[0]): Promise<ActionResult> {
     runs.push(request)
     await held
     return { started: request.feature ?? FeatureName.parse('maintenance-2026-12-23') }

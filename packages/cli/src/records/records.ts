@@ -1,7 +1,7 @@
-import type { BranchName, FeatureName } from '@bernard/contracts/ids'
+import type { BranchName, FeatureName, TicketId } from '@bernard/contracts/ids'
 import { UnparsableError } from '@bernard/contracts/json'
 import { type History, outcomeOf, readHistory } from '@bernard/orchestrator/history/history'
-import { parsePast, type RecordOwner } from '@bernard/orchestrator/record/layout'
+import { parseProgress, type RecordOwner } from '@bernard/orchestrator/record/layout'
 import { type Records, readRecords, ticketsOf } from '@bernard/orchestrator/record/records'
 import { z } from 'zod'
 import type { Runner } from '#cli/runners/runner.ts'
@@ -69,7 +69,7 @@ export async function clearRecords(
   }
   const tickets = [
     ...new Set([
-      ...(record === undefined ? [] : ticketsOf(parsePast(record, { feature }).lines)),
+      ...(record === undefined ? [] : listedTickets(record, { feature, say })),
       ...(await records.tickets(feature)),
     ]),
   ]
@@ -84,6 +84,32 @@ export async function clearRecords(
   say(
     `feature ${feature}: restarted from the base branch${tickets.length === 0 ? '' : `, with its tickets ${tickets.join(', ')}`}`,
   )
+}
+
+/** The tickets the record lists on the lines that parse: a corrupt one must not keep a feature from starting again. */
+function listedTickets(
+  record: string,
+  { feature, say }: { feature: FeatureName; say: (line: string) => void },
+): TicketId[] {
+  let unread = false
+  const lines = record
+    .split('\n')
+    .slice(1)
+    .flatMap((line) => {
+      try {
+        return parseProgress(line, { feature })
+      } catch (error) {
+        if (!(error instanceof UnparsableError)) {
+          throw error
+        }
+        unread = true
+        return []
+      }
+    })
+  if (unread) {
+    say(`feature ${feature}: part of its record does not parse: a ticket listed only there keeps its working copy`)
+  }
+  return ticketsOf(lines)
 }
 
 function refused(feature: FeatureName, { of, resumable }: { of: string; resumable: boolean }): RecordError {

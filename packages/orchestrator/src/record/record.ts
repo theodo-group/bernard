@@ -36,7 +36,7 @@ export class RecordDivergence extends Error {
 }
 
 export interface FeatureRun {
-  /** The name of the pipeline the feature runs on, as the config declares it, kept in the record (ADR-0045). */
+  /** The name of the pipeline the feature runs on, as the config declares it, kept in the record (IDR pipeline-graph). */
   name: string
   /** The pipeline the feature runs on: the one it started with. */
   pipeline: Pipeline
@@ -66,7 +66,7 @@ export interface LaunchOptions {
 
 /**
  * Starts a feature on a fresh record: its first line is the pipeline and its name, and `slug`, the one of a feature branch
- * named before the run. The branch keeps that name: the slugs its steps return are ignored (ADR-0029). A feature
+ * named before the run. The branch keeps that name: the slugs its steps return are ignored (IDR branches-and-pull-requests). A feature
  * started from a tracker issue keeps its key and its input there too.
  */
 export async function startFeature(
@@ -93,8 +93,8 @@ export async function startFeature(
 
 /**
  * Resumes a feature from its records, on the pipeline it started with: fresh machines replay every line, then
- * carry on (ADR-0020). A step the record leaves without a result was running when the run stopped: the runner
- * rejoins it, and its result is recorded. One the runner cannot rejoin is recorded as a crash, and runs again (ADR-0021).
+ * carry on (IDR records-and-resume). A step the record leaves without a result was running when the run stopped: the runner
+ * rejoins it, and its result is recorded. One the runner cannot rejoin is recorded as a crash, and runs again (IDR runner).
  */
 export function resumeFeature(options: LaunchOptions & { records: Records }): FeatureRun {
   return launch(options, { start: startOf(options.feature, options.records), records: options.records })

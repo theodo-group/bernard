@@ -1,0 +1,64 @@
+{
+  "analysedAt": "2026-12-30T08:50:00Z",
+  "causes": [
+    {
+      "lens": "failures",
+      "key": "crash:improve-app",
+      "id": "crash:improve-app",
+      "rank": "minor",
+      "summary": "The run stopped while the step ran (a stopped run, not a fault of the overlay).",
+      "action": "none",
+      "reason": "minor",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "cost": "3 lost in 1 feature(s)"
+    },
+    {
+      "lens": "failures",
+      "key": "crash:improve-tests",
+      "id": "crash:improve-tests",
+      "rank": "minor",
+      "summary": "The run stopped while the step ran (a stopped run, not a fault of the overlay).",
+      "action": "none",
+      "reason": "minor",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "cost": "2 lost in 1 feature(s)"
+    },
+    {
+      "lens": "failures",
+      "key": "crash:address-comments",
+      "id": "crash:address-comments",
+      "rank": "minor",
+      "summary": "The run stopped while the step ran (a stopped run, not a fault of the overlay).",
+      "action": "none",
+      "reason": "minor",
+      "change": "Left alone: a minor cause while major ones exist.",
+      "cost": "2 lost in 1 feature(s)"
+    },
+    {
+      "lens": "failures",
+      "key": "failure:validate:acceptance-gap",
+      "summary": "Followed up resolved.",
+      "id": "validate acceptance gap",
+      "rank": "major",
+      "action": "fixed",
+      "commit": "fa660ec4",
+      "since": "2026-12-28T10:00:07Z",
+      "change": "Resolved after the tests.writing change.",
+      "cost": "resolved",
+      "watch": "none: resolved"
+    },
+    {
+      "lens": "failures",
+      "key": "review:code-review:review-tests:tests:core/agents/review-tests.md § Criteria",
+      "summary": "Followed up resolved.",
+      "id": "code review: test criteria",
+      "rank": "major",
+      "action": "fixed",
+      "commit": "fa660ec4",
+      "since": "2026-12-28T10:00:07Z",
+      "change": "Resolved after the tests.writing change.",
+      "cost": "resolved",
+      "watch": "none: resolved"
+    }
+  ]
+}

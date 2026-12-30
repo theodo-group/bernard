@@ -5,7 +5,7 @@ import { type HandoffContainer, type HandoffNode, handoffTree, isContainer } fro
 
 const table = tableVariants({ variant: 'secondary' })
 
-/** What a step handed off to the next ones, as `handoff.json` in the ticket's record holds it (ADR-0025). */
+/** What a step handed off to the next ones, as `handoff.json` in the ticket's record holds it (IDR handoffs-and-review). */
 export function HandoffView({ handoff }: { handoff: Record<string, unknown> }) {
   const { t } = useTranslation()
   const [raw, setRaw] = useState(false)

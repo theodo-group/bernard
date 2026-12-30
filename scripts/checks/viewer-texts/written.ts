@@ -92,7 +92,7 @@ const translates = (node: Node) => {
 const isLiteral = (node: Node) =>
   isStringLiteral(node) || isNoSubstitutionTemplateLiteral(node) || isTemplateExpression(node)
 
-const literalsOf = (node: Node | undefined): Literal[] => {
+function literalsOf(node: Node | undefined): Literal[] {
   if (node === undefined) {
     return []
   }
@@ -143,7 +143,7 @@ const isId = (node: Node) => {
 
 const lettered = (nodes: Literal[]) => nodes.filter((node) => isText(textOf(node)))
 
-const jsxTexts = (node: Node): Finding[] => {
+function jsxTexts(node: Node): Finding[] {
   if (isJsxText(node)) {
     return !node.containsOnlyTriviaWhiteSpaces && isText(node.text) ? [{ node, what: 'the JSX text' }] : []
   }
@@ -152,7 +152,7 @@ const jsxTexts = (node: Node): Finding[] => {
   return child ? lettered(literalsOf(node)).map((literal) => ({ node: literal, what: 'the JSX text' })) : []
 }
 
-const attributeTexts = (node: Node, file: SourceFile): Finding[] => {
+function attributeTexts(node: Node, file: SourceFile): Finding[] {
   if (!isJsxAttribute(node)) {
     return []
   }
@@ -162,10 +162,11 @@ const attributeTexts = (node: Node, file: SourceFile): Finding[] => {
     : []
 }
 
-const spacedStrings = (node: Node, path: string): Finding[] =>
-  SPACED.test(path) && isLiteral(node) && WORDS.test(textOf(node)) && !isClassList(textOf(node)) && !isId(node)
+function spacedStrings(node: Node, path: string): Finding[] {
+  return SPACED.test(path) && isLiteral(node) && WORDS.test(textOf(node)) && !isClassList(textOf(node)) && !isId(node)
     ? [{ node, what: 'the string' }]
     : []
+}
 
 const skipped = (node: Node, file: SourceFile) =>
   translates(node) ||
@@ -176,7 +177,7 @@ const skipped = (node: Node, file: SourceFile) =>
 
 const writtenTexts = (file: SourceFile, path: string) => {
   const found = new Map<number, string>()
-  const visit = (node: Node): void => {
+  function visit(node: Node): void {
     if (skipped(node, file)) {
       return
     }

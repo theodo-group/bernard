@@ -181,7 +181,7 @@ export function stepImplementations(
           error: event.output.error,
         }),
         history: withAttempt(context, { step: params.step, outcome: event.output }),
-        // The first slug a passed upstream step returns names the feature's branch for good (ADR-0029).
+        // The first slug a passed upstream step returns names the feature's branch for good (IDR branches-and-pull-requests).
         slug: context.slug ?? (context.ticket === undefined ? slugOf(event.output) : undefined),
       })),
       recordFailure: assign(({ context }: { context: StepContext }, params: StepParams) => ({

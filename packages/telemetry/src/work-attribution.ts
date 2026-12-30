@@ -30,7 +30,7 @@ export interface WorkAttribution<Attempt> {
 }
 
 /**
- * The trace names no attempt on a piece of work (ADR-0062): it is attributed by its actor, the ticket it carries or
+ * The trace names no attempt on a piece of work (IDR telemetry-and-viewer): it is attributed by its actor, the ticket it carries or
  * the feature, and when it joined the queue. During a session and after it, it is the attempt's after, until the
  * actor's next `prepare`, its next state or its next attempt. From that `prepare` on, it waits to be the before of the
  * actor's next attempt. A ticket's landing, a release, and the rest are the run's.

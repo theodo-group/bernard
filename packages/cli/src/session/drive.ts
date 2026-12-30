@@ -65,7 +65,13 @@ export function drive(
       dropLeftovers(pulse.inbox, say)
       await featureRun.settled()
       await Promise.all(pulse.releasing)
-      await session.records.settled().catch((error) => say(String(error)))
+      const pushed = await session.records.settled().then(
+        () => true,
+        (error) => {
+          say(String(error))
+          return false
+        },
+      )
       await session.records.close()
       await pulse.mirror?.settled()
       trace({ type: 'run.end', ...report, done: actor.getSnapshot().context.done })
@@ -73,7 +79,7 @@ export function drive(
       const archived = await session.archive()
       if (report.status === 'done') {
         await runner
-          .releaseFeature(options.feature, { archived })
+          .releaseFeature(options.feature, { archived, pushed })
           .catch((error) => say(`release of the feature failed: ${error}`))
       } else {
         await runner

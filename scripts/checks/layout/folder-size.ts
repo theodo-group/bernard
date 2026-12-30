@@ -5,10 +5,10 @@ import { existsSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 const MAX_FILES = 12
-// Numbered logs, and layouts a framework or a target tool imposes.
+// Numbered logs, the IDRs, one per subject, and layouts a framework or a target tool imposes.
 const EXEMPT = [
   /^[^/]+$/,
-  /^docs\/(adr|features)\//,
+  /^docs\/(adr|features|idr)\//,
   /^docs\/assets\//,
   /^fixtures\//,
   /(^|\/)\.claude\//,

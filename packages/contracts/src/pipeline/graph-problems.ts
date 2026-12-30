@@ -84,13 +84,10 @@ function startProblems({ start, steps }: Graph, exits?: readonly string[]): Prob
 
 function loopProblems(steps: Record<string, DeliveryStep>, terminals: Terminals): Problem[] {
   const problems: Problem[] = []
+  const count = Object.keys(steps).length
   for (const name of Object.keys(steps)) {
     let at = steps[name]?.onPass
-    for (
-      let hops = 0;
-      at !== undefined && at !== DONE && at !== DELIVER && at !== name && hops < Object.keys(steps).length;
-      hops++
-    ) {
+    for (let hops = 0; at !== undefined && at !== DONE && at !== DELIVER && at !== name && hops < count; hops++) {
       at = steps[at]?.onPass
     }
     if (at === name) {

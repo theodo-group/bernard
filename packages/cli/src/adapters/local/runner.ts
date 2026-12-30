@@ -25,7 +25,7 @@ export interface LocalSettings {
 /**
  * The runner port on the developer's machine: the feature's steps run in a git worktree on the feature's branch,
  * and each ticket in flight in one on its own branch, all under the scratch folder. The developer's checkout is
- * left as it is. Each step is a fresh harness session. Nothing isolates the steps from the machine (ADR-0030).
+ * left as it is. Each step is a fresh harness session. Nothing isolates the steps from the machine (IDR runner).
  */
 export function createLocalRunner(
   settings: LocalSettings,
@@ -100,7 +100,7 @@ export function createLocalRunner(
     }
     emit({ type: 'environment', where: worktreeName(owner), action: 'stop' })
     await stopLeftAttemptsIn(folder)
-    // A ticket's record under `per-ticket` is untracked here, committed on the feature's branch: it is no work to keep (ADR-0051).
+    // A ticket's record is untracked here, and the record store keeps it: it is no work to keep (IDR records-and-resume).
     if (owner.ticket !== undefined) {
       await exec('git', { args: ['clean', '-fdq', '--', recordDir(features, owner)], cwd: folder })
     }

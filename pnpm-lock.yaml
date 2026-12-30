@@ -96,6 +96,9 @@ importers:
       knip:
         specifier: ^6.39.0
         version: 6.39.0
+      oxc-parser:
+        specifier: ^0.150.0
+        version: 0.150.0
       tsdown:
         specifier: 0.23.1
         version: 0.23.1(oxc-resolver@11.24.2)(typescript@7.0.2)

@@ -1,4 +1,4 @@
-// What the viewer's API returns. The server only reads, and only through the project's telemetry (ADR-0031).
+// What the viewer's API returns of the runs, read through the project's telemetry (IDR telemetry-and-viewer).
 import type { Telemetry } from '@bernard/telemetry/telemetry'
 
 export type Machines = NonNullable<Awaited<ReturnType<Telemetry['machines']>>>

@@ -12,7 +12,7 @@ Make the core's prompts work your way. Fill a slot first; write a prompt when th
 
 ## Slots
 
-A slot is a named text the core's prompts share ([ADR-0079](../adr/0079-how-a-project-adapts-the-cores-prompts.md)). Fill it in `.factory/slots.ts`, which `factory.config.ts` takes as its `slots`, and every prompt that reads it follows:
+A slot is a named text the core's prompts share ([IDR](../idr/overlay-and-harness-rendering.md#slots)). Fill it in `.factory/slots.ts`, which `factory.config.ts` takes as its `slots`, and every prompt that reads it follows:
 
 ```ts
 import { fillSlots } from '@theodo/bernard/config'
@@ -59,7 +59,7 @@ A value is text, or a function of the prompt's context: `slots`, `harness`, `for
 
 ## Write a prompt
 
-An agent step runs a prompt: a core one, or your own ([ADR-0078](../adr/0078-where-an-agent-steps-prompt-comes-from.md)). Your own is plain text, as long as it reads nothing:
+An agent step runs a prompt: a core one, or your own ([IDR](../idr/overlay-and-harness-rendering.md#where-a-prompt-goes)). Your own is plain text, as long as it reads nothing:
 
 ```ts
 // .factory/prompts/measure.ts

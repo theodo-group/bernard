@@ -21,7 +21,7 @@ const isAllowable = (path: string) =>
   !/^[a-zA-Z]:[\\/]/.test(path) &&
   !path.split(/[\\/]/).some((segment) => segment === '..' || segment === '.pipeline')
 
-/** The paths a human allows a ticket's steps to write: relative globs, never a parent folder or a record (ADR-0014). */
+/** The paths a human allows a ticket's steps to write: relative globs, never a parent folder or a record (IDR write-scope). */
 export const AllowedPaths = z.array(
   z.string().refine(isAllowable, 'must be a relative path, with no `..` segment and not under `.pipeline/`'),
 )

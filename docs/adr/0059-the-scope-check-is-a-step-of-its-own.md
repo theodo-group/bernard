@@ -31,12 +31,13 @@ The write scope check ran inside the step's actor, after the session (ADR-0014).
 
 ## Decision
 
-The scope check is a step of its own, recorded. A step with a write scope runs its session, which records its result as pending the check; the check then runs, and a `scope` line records its end. A check whose git calls keep failing blocks the step with the git error, holding the session's outcome: `bernard resume --retry` checks again and routes the outcome the first run would have, with no second session. When the checkpoint is gone the step runs again, as a new attempt. A crash of the session still reruns it, as the next attempt (ADR-0058).
+The scope check is a step of its own, recorded. The session's result is recorded as pending the check, and the end of the check has a line of its own. A check whose git calls keep failing blocks the step with the git error and holds the session's outcome: a human's `retry` checks again and routes the outcome the first run would have, with no second session.
+
+A `blocked` outcome is checked and restored like any other, and stays blocked.
 
 ## Consequences
 
-- ADR-0014's "A crashed run is checked before it is retried" no longer holds: a failure of the check is a block, not a crash. A blocked outcome is now checked and restored too, and stays blocked.
-- ADR-0020: a record holds `scope` lines, and a resume replays a settled check without touching git.
-- An attempt: a crash counts as one; a block of the check does not.
-- ADR-0060: a blocked step's writes outside the scope are restored and kept as a patch, like a failed step's, so an allowance puts them back; a block of the check restores nothing, and an allowance only widens the scope.
+- A failure of the check is a block, not a crash, and spends no attempt.
+- A resume replays a settled check without touching git (ADR-0020).
+- When the state the step started from is gone, the check cannot be made: the step runs again.
 - A person's edit outside the scope between the block and the retry is restored by the retry.

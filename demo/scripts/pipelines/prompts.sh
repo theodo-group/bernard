@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shows the prompts of the agent steps (ADR-0078, ADR-0079): the `agent()` calls of the app's pipelines, each naming
+# Shows the prompts of the agent steps (IDR overlay-and-harness-rendering): the `agent()` calls of the app's pipelines, each naming
 # its prompt, a core one of `@theodo/bernard/prompts` or one of its own with params; the slots those prompts read, as
 # `bernard slots` lists them; a prompt nobody called and a param its schema refuses, which fail the config's load; a run in a throwaway project whose start line records each agent step's params, or
 # `{ freeText: true }` for a text, never the text the session gets; and the drivers' tests of how a session gets its

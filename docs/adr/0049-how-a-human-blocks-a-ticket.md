@@ -36,20 +36,15 @@ The step node's `blocked` child only exists for steps that run a skill. A gate, 
 
 ## Decision
 
-One parking state per machine, a record-level fan-out for a feature block, and a command over the lock. The first and last options are not alternatives of each other: the first two tell how a machine parks, the last two how the event reaches it.
+Two decisions. The first two options tell how a machine parks, the last two how the event reaches it.
 
-- `HumanEvent` gains `block`, with a reason, and with the tickets it parks when it is the feature's. `BLOCK` always exists in a ticket's machine and is added to the feature's. Every step state, a gate included, takes `block` and targets it; a ticket already in `BLOCK` keeps the reason it has. A block is not a failure: it counts none, and `retry` refills the failures. Where the step was running, the block adds a `blocked` attempt, so the next run is attempt `n+1` and its handoff directory stays unique.
-- A feature block parks an upstream step, or, while delivering, holds the feature: no ticket starts, and the tickets that run, are not done and are not parked are parked with it. A ticket blocked by hand before stays as it is, and `retry` of the feature revives the tickets it parked, not that one.
-- Replay: a `block` line follows the step it interrupted, which has no result. The recorder lets that step stay running, as `observing` does, so the block is delivered to it. When a block lands on a live session, the recorder drops the session's late result and records no crash. The runners stop the harness process on the `signal` the step node passes them, when they can.
-- `bernard block <feature> [-t <ticket>] --reason "<why>"` is a command of its own, not a flag of `resume`. The reason is required and not blank. It is built on the pieces of `resume`: the lock, the records, `refusal`, `observing`, `FeatureRun.send`. It drives nothing. It refuses a ticket that is done, not started or already blocked by a human, and a feature with nothing left to block.
-- A second process is refused by the lock, naming the one that drives the feature, with `stop that process, or wait for it to stall`. A human blocks a feature whose run is stopped or stalled; blocking a running one waits for the viewer or `bernard mcp`.
+- **One parking state per machine.** Every step state takes `block` and goes there, a gate included. A block is not a failure, and `retry` leaves the state for the step it parked.
+- **A block of the feature is recorded in each ticket it parks too**, as each record replays on its own (ADR-0020). It holds back the tickets that did not start.
+- **A command over the lock.** `bernard block` takes the feature's lock as a resume does (ADR-0046), replays the records, sends the event and drives nothing. While another process drives the feature it is refused, naming that process.
+- **The reason is required**: whoever revives the ticket reads it.
 
 ## Consequences
 
-- Amends ADR-0020: a `block` line is a human event that follows a step with no result line, and the replay takes it instead of diverging or logging a crash. The log also holds the tickets a feature block parked, in the event.
-- Amends ADR-0046: `bernard block` takes the lock like `bernard run` and `bernard resume`. The rules of the lock are unchanged.
-- Amended later: holding the checkout's lock, `bernard block` also asks the run host and is refused, with nothing recorded, while a run session drives the feature there, naming its process, the run session and the host, with `stop it, or wait for it to stall`.
-- `bernard mcp` and the viewer's Block button call `block()`, and need only a way to reach the process that drives the feature.
-- The feature's record and each ticket's carry a feature block, a line twice written, so each replays on its own.
-- A parked step restarts from scratch: an interactive or `generate` upstream step restarts from its first state, the review pull request of a `generate` step included.
-- A parked step is a `blocked` issue in the tracker, as for a park on a retry.
+- A human blocks a feature whose run is stopped or stalled. A running one has to be stopped first.
+- A `block` line may follow a step with no result, and the replay takes it instead of logging a crash.
+- A step parked while its session ran starts over: what the session had begun is not resumed.
