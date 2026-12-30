@@ -1,0 +1,98 @@
+{
+  "bundle": "tmp/factory/review/ticket-issue-140-03.bundle.md",
+  "reviewers": [
+    {
+      "reviewer": "review-quality",
+      "files": 40,
+      "reviewed": 40
+    },
+    {
+      "reviewer": "review-security-bugs",
+      "files": 40,
+      "reviewed": 40
+    },
+    {
+      "reviewer": "review-tests",
+      "files": 40,
+      "reviewed": 38
+    }
+  ],
+  "findings": [
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/i18n/locales/en.json",
+      "line": 223,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "The change names the same concept, the feature's latest run, in two ways. The new key `feature.notFound.newest` (read in run-not-found.tsx:21) sits next to `feature.runSelect.latest` and `latestRun()`, which feeds it.",
+      "fix": "Rename the key to `feature.notFound.latest` in en.json and fr.json, and the local `newest` in run-not-found.tsx to `latest`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "naming",
+      "file": "packages/viewer/src/run/lanes.test.ts",
+      "line": 26,
+      "rule": "docs/glossary/pipeline.md § Lane",
+      "finding": "In the `it.each` table, `lane` holds a phrase that describes an actor's state ('a running step', 'answers'). In the same file, `lane` (line 13) holds a `TicketStanding`, and the glossary's Lane is a parallel step's branch. One name ends up covering three things.",
+      "fix": "Rename the table field to `standing` (or `case`) and the title placeholder to `$standing`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/src/run/notify.ts",
+      "line": 35,
+      "rule": "CLAUDE.md § Principles",
+      "finding": "useDocumentTitle only works because it knows how Root works inside: Root's layout effect resets document.title whenever `t` changes, so the page puts `language` in its deps, behind a biome-ignore, to write its title again. Ousterhout calls this information leakage: two modules share an ordering rule that neither interface states. Any later page with its own title has to copy the trick. It also reads the raw `i18n.language` instead of the existing `useCurrentLanguage()` hook, so the current language is now read in two ways.",
+      "fix": "Give document.title a single writer. For example, Root takes the page's title through a context or a route `staticData`, falls back to `root.title`, and rewrites on `[t, pageTitle]`. If both effects stay, read the language with `useCurrentLanguage()` instead of destructuring `i18n` from `useTranslation()`.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "minor",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 608,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "RunNotFound (run-not-found.tsx:19-25) has two branches: a link to the feature's newest run, worded by `feature.notFound.newest`, and a link back home. This test only reaches the back-home branch, in both languages. The only test that reaches the newest-run branch (feature-page.int.test.ts:795) finds the link by `new RegExp(LATER)`, which ignores the words around it. As a result, neither 'See the latest run of {{feature}}: {{run}}' nor 'Voir le dernier run de {{feature}} : {{run}}' is asserted anywhere, although acceptance criterion 1 promises the feature page in both languages.",
+      "fix": "Add a case to this `it.each` (or a sibling one) that opens `/features/expense-reports?run=nope` in each locale and asserts the link by its full name: `See the latest run of expense-reports: 20261104-091500` / `Voir le dernier run de expense-reports : 20261104-091500`.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "quality",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 46,
+      "rule": null,
+      "finding": "`hoverUntilTooltip` (line 46) and `icons` (line 228) are copied word for word from feature-page.int.test.ts (lines 80 and 278). Say HeroUI's tooltip changes how it opens and someone fixes the copy in feature-page.int.test.ts: the copy here keeps the old mouse moves, and the kind-tooltip tests for both locales time out.",
+      "fix": "Move `hoverUntilTooltip` and `icons` into `packages/viewer/test/helpers.ts`, next to `newPage`, and import them from both page tests.",
+      "reviewer": "review-quality"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 247,
+      "rule": "packages/contracts/src/core/slots/review.ts § review.tests.criteria",
+      "finding": "Both rows of the header table carry a `title` (lines 247 and 266) that the test body (276-292) never reads. The document title moved to its own test at line 396, but the field stayed behind. A reader of the table expects the tab title to be checked here.",
+      "fix": "Delete the `title` field from both rows of this `it.each` table.",
+      "reviewer": "review-tests"
+    },
+    {
+      "severity": "nit",
+      "category": "tests",
+      "file": "packages/viewer/test/pages/language.int.test.ts",
+      "line": 591,
+      "rule": null,
+      "finding": "`copyOfFixture` (21), `withRetryingTicket` (28) and the second chain built inline at 591-597 restate builders that feature-page.int.test.ts already has (`copyOfFixture` at 65, `withRetryingTicket` at 115, `withSecondChain` at 98). If the fixture's run folders or snapshot layout change, the two copies have to be fixed separately.",
+      "fix": "Move these fixture builders to a module shared by the page tests, such as `packages/viewer/test/fixtures.ts`, and import them in both files.",
+      "reviewer": "review-tests"
+    }
+  ],
+  "counts": {
+    "blocking": 0,
+    "major": 0,
+    "minor": 1,
+    "nit": 6
+  }
+}
